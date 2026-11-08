@@ -27,9 +27,13 @@ jobs:
           python-version: '3.12'
       - name: Check official story releases
         id: data
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: python scripts/update_story_data.py
       - name: Verify candidate data and online build
         if: steps.data.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           npm ci
           npm test

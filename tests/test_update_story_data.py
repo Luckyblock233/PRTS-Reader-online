@@ -2,11 +2,13 @@ from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
+from urllib.error import HTTPError
 import json
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from data_updates import API, DOWNLOAD, REPOSITORY, UpdateError
+from data_updates import API, DOWNLOAD, REPOSITORY, UpdateError, fetch_json
 from update_story_data import discover, update_lock
 
 
@@ -61,6 +63,18 @@ class StoryReleaseTests(TestCase):
         self.manifest["assets"]["zh_CN.zip"]["sha256"] = "a" * 64
         before = self.path.read_bytes()
         self.assertFalse(update_lock(self.root, self.get_json)["changed"])
+        self.assertEqual(before, self.path.read_bytes())
+
+    def test_rate_limit_exhaustion_leaves_lock_unchanged(self):
+        before = self.path.read_bytes()
+        error = HTTPError(API + "/releases", 429, "rate limited", {"Retry-After": "1"}, None)
+        with (
+            patch("data_updates.urlopen", side_effect=error) as request,
+            patch("data_updates.sleep"),
+        ):
+            with self.assertRaisesRegex(UpdateError, "HTTP 429"):
+                update_lock(self.root, fetch_json)
+        self.assertEqual(request.call_count, 3)
         self.assertEqual(before, self.path.read_bytes())
 
     def test_older_release_never_downgrades(self):

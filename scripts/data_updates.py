@@ -1,7 +1,9 @@
 """Manually checked GitHub data releases; stage, verify and switch a reader snapshot."""
 
 from datetime import datetime, timezone
+from http.client import HTTPException
 from pathlib import Path
+from time import sleep, time
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 import hashlib
@@ -19,6 +21,9 @@ from prepare import build
 REPOSITORY = "3aKHP/arknights-data-pipeline"
 API = "https://api.github.com/repos/" + REPOSITORY
 DOWNLOAD = "https://github.com/" + REPOSITORY + "/releases/download/"
+JSON_LIMIT = 16 * 1024 * 1024
+FETCH_ATTEMPTS = 3
+MAX_RETRY_DELAY = 60
 
 
 class UpdateError(ValueError):
@@ -31,27 +36,64 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def _retry_delay(error, attempt):
+    delay = 2**attempt
+    if isinstance(error, HTTPError):
+        headers = error.headers or {}
+        limited = error.code == 429 or (
+            error.code == 403
+            and (headers.get("X-RateLimit-Remaining") == "0" or "Retry-After" in headers)
+        )
+        if not limited and error.code not in (500, 502, 503, 504):
+            return None
+        try:
+            if "Retry-After" in headers:
+                delay = max(delay, int(headers["Retry-After"]))
+            elif limited and headers.get("X-RateLimit-Remaining") == "0":
+                delay = max(delay, int(headers["X-RateLimit-Reset"]) - time() + 1)
+            elif limited:
+                delay = 60 * 2**attempt
+        except (KeyError, ValueError):
+            delay = 60 * 2**attempt if limited else delay
+    # A long rate limit should fail visibly instead of tying up the scheduled job.
+    return delay if delay <= MAX_RETRY_DELAY else None
+
+
 def fetch_json(url):
     request = Request(
         url, headers={"User-Agent": "PRTS-Reader/0.1.0", "Accept": "application/json"}
     )
-    try:
-        with urlopen(request, timeout=30) as response:
-            payload = response.read(16 * 1024 * 1024 + 1)
-            if len(payload) > 16 * 1024 * 1024:
-                raise UpdateError("发布信息过大，无法检查", 502)
-            return json.loads(payload.decode("utf-8-sig"))
-    except HTTPError as error:
-        message = (
-            "GitHub 请求受限，请稍后重试"
-            if error.code in (403, 429)
-            else f"发布信息请求失败（HTTP {error.code}）"
-        )
-        raise UpdateError(message, 502) from None
-    except (URLError, TimeoutError, ValueError) as error:
-        if isinstance(error, UpdateError):
-            raise
-        raise UpdateError("无法读取 GitHub 发布信息，请检查网络后重试", 502) from None
+    token = os.environ.get("GITHUB_TOKEN")
+    if token and url.startswith("https://api.github.com/"):
+        # Release downloads redirect to asset hosts; never forward the API token.
+        request.add_unredirected_header("Authorization", "Bearer " + token)
+    for attempt in range(FETCH_ATTEMPTS):
+        try:
+            with urlopen(request, timeout=30) as response:
+                payload = response.read(JSON_LIMIT + 1)
+                if len(payload) > JSON_LIMIT:
+                    raise UpdateError("发布信息过大，无法检查", 502)
+                return json.loads(payload.decode("utf-8-sig"))
+        except (HTTPError, URLError, TimeoutError, HTTPException) as error:
+            delay = _retry_delay(error, attempt)
+            if isinstance(error, HTTPError):
+                error.close()
+            if attempt < FETCH_ATTEMPTS - 1 and delay is not None:
+                sleep(delay)
+                continue
+            if isinstance(error, HTTPError):
+                message = (
+                    f"GitHub 请求受限（HTTP {error.code}），请稍后重试"
+                    if error.code in (403, 429)
+                    else f"发布信息请求失败（HTTP {error.code}）"
+                )
+            else:
+                message = "无法读取 GitHub 发布信息，请检查网络后重试"
+            raise UpdateError(message, 502) from None
+        except ValueError as error:
+            if isinstance(error, UpdateError):
+                raise
+            raise UpdateError("无法读取 GitHub 发布信息，请检查网络后重试", 502) from None
 
 
 def download_asset(asset, path, progress):
