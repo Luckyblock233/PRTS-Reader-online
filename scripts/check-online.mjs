@@ -51,6 +51,7 @@ for (const name of ['home', 'operators', 'acknowledgements']) {
   assert.doesNotMatch(pages[name], /id="(?:operatorDialog|operatorClose)"/);
 }
 assert.match(pages.reader, /<dialog\b[^>]*\bid="chapterPanel"/);
+assert.doesNotMatch(pages.reader, /id="chapterGallery[^"]*"/);
 assert.equal([...pages.reader.matchAll(/id="catalogToggle"/g)].length, 1);
 assert.match(pages.reader, /<button\b[^>]*id="figureToggle"[^>]*aria-controls="figureCard"/);
 assert.doesNotMatch(pages.reader, /id="(?:figureHide|figureShow)"/);
@@ -76,7 +77,6 @@ for (const file of [
   'reader/application.js',
   'reader/catalog-groups.js',
   'reader/chapter-catalog.js',
-  'reader/chapter-gallery.js',
   'reader/corpus-search.js',
   'reader/excerpt-export.js',
   'reader/music-player.js',

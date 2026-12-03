@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  chapterArtworks,
   createStoryArtworkResolver,
   storyArtworkDetails,
+  storyImageCue,
 } from '../reader/story-art.js';
 
 function cue(index, prop, image) {
@@ -15,26 +15,12 @@ function cue(index, prop, image) {
   };
 }
 
-test('only explicit static artwork references enter the gallery, in first-use order', () => {
-  const lines = [
-    cue(2, 'Image', 'CG_Hall'),
-    cue(3, 'ImageTween', 'cg_other'),
-    cue(4, 'image', 'cg_hall'),
-    cue(5, 'Background', 'cg_hall'),
-    cue(6, 'Image'),
-    cue(7, 'Background', 'street'),
-  ];
-  const artworks = chapterArtworks(lines);
-  assert.deepEqual(
-    artworks.map(({ kind, ref, index }) => [kind, ref, index]),
-    [
-      ['image', 'CG_Hall', 2],
-      ['background', 'cg_hall', 5],
-      ['background', 'street', 7],
-    ],
-  );
+test('scene artwork keeps the explicit image reference and its source record', () => {
+  const artwork = storyImageCue(cue(2, 'Image', 'CG_Hall'));
+  assert.equal(artwork.ref, 'CG_Hall');
+  assert.equal(storyImageCue(cue(3, 'ImageTween', 'cg_other')), null);
   const chapter = { member: 'zh_CN/gamedata/story/chapter.json' };
-  const record = storyArtworkDetails(artworks[0], chapter, '/image.png');
+  const record = storyArtworkDetails(artwork, chapter, '/image.png');
   assert.equal(record.field, 'Image');
   assert.equal(record.pointer, '/storyList/2');
   assert.equal(record.sourceId, 17);

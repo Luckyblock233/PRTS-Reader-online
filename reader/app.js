@@ -2,7 +2,6 @@ import { siteUrl } from './static-data.js';
 import { initReaderNavigation, showView } from './application.js';
 import { initChapterCatalog } from './chapter-catalog.js';
 import { chapterTypeLabels } from './catalog-groups.js';
-import { initChapterGallery } from './chapter-gallery.js';
 import { initCorpusSearch, setSearchSnapshot } from './corpus-search.js';
 import { formatExcerptMarkdown } from './excerpt-export.js';
 import { initOperatorLibrary } from './operator-library.js';
@@ -349,7 +348,6 @@ async function navigate(
     if (version !== request) return;
     current = c;
     scenePreview.setChapter(c);
-    $('chapterGalleryOpen').disabled = false;
     selected = null;
     resumePosition = { chapterId: id, index: null };
     searchHighlight = typeof keyword === 'string' ? keyword.trim() : '';
@@ -555,14 +553,6 @@ const chapterCatalog = initChapterCatalog({
   onSelect: navigate,
   eventsById,
   chaptersByEvent,
-});
-initChapterGallery({
-  getChapter: () => (isReading() ? current : null),
-  openImage,
-  locate(index) {
-    jump(index);
-    $('line-' + index)?.focus({ preventScroll: true });
-  },
 });
 const readingProgress = initReadingProgress({
   isProse,

@@ -14,17 +14,6 @@ export function storyImageCue(line) {
   };
 }
 
-export function chapterArtworks(lines) {
-  const artworks = new Map();
-  for (const line of lines) {
-    const cue = storyImageCue(line);
-    if (!cue?.ref) continue;
-    const key = `${cue.kind}/${cue.ref.toLowerCase()}`;
-    if (!artworks.has(key)) artworks.set(key, cue);
-  }
-  return [...artworks.values()];
-}
-
 export function createStoryArtworkResolver(source) {
   const root = `https://raw.githubusercontent.com/${source.repo}/${source.commit}/`;
   const folders = new Map();
