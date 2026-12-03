@@ -92,6 +92,24 @@
 #readerView #filterStatus {
   margin: 7px 0 0;
 }
+#readingProgress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+#readingProgressBar {
+  width: 100%;
+  min-width: 0;
+  height: 4px;
+  accent-color: var(--accent);
+}
+#readingProgressLabel {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
 #readerView .readingPosition {
   border: 0;
   padding: 0;
@@ -131,6 +149,39 @@
   color: var(--speaker-color, var(--accent));
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+#readerView .line button.speakerName {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 0.2em;
+}
+#readerView .line button.speakerName:hover,
+#readerView .line button.speakerName:focus-visible {
+  text-decoration-color: currentColor;
+}
+#readerView .line button.speakerProfileLink {
+  min-height: 24px;
+  margin-inline-start: 4px;
+  padding: 0 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+  vertical-align: baseline;
+}
+#readerView .line button.speakerProfileLink:hover,
+#readerView .line button.speakerProfileLink:focus-visible {
+  color: var(--accent);
+  background: var(--active);
 }
 #readerView .line .lineNo {
   display: none;

@@ -81,7 +81,7 @@ export function initCorpusSearch(navigate) {
           const text = node('p');
           highlighted(text, line.text, query);
           button.append(text);
-          button.onclick = () => navigate(record.chapter, line.index, query);
+          button.onclick = () => navigate(record.chapter, line.index, query, button);
           body.append(button);
         }
         loaded = true;
@@ -187,7 +187,7 @@ export function initCorpusSearch(navigate) {
         button.append(text);
         const path = node('small', `${record.member}\n${record.pointer}`, 'searchSource');
         button.append(path);
-        button.onclick = () => navigate(record.chapter, record.index, resultQuery);
+        button.onclick = () => navigate(record.chapter, record.index, resultQuery, button);
         const hitCard = node('article', undefined, 'searchHit');
         hitCard.append(button, contextPanel(record, resultQuery, snapshot));
         $('results').append(hitCard);

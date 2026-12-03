@@ -4,6 +4,8 @@ import ChapterLibrary from '../components/reader/ChapterLibrary.astro';
 import ReadingDesk from '../components/reader/ReadingDesk.astro';
 import NotesPanel from '../components/reader/NotesPanel.astro';
 import SearchPanel from '../components/reader/SearchPanel.astro';
+import OperatorLibrary from '../components/reader/OperatorLibrary.astro';
+import OperatorCard from '../components/reader/OperatorCard.astro';
 import FigureViewer from '../components/reader/FigureViewer.astro';
 import '../../reader/style.css';
 import '../../reader/features.css';
@@ -12,6 +14,8 @@ import '../../reader/application.css';
 import '../../reader/reader-layout.css';
 import '../../reader/figure-viewer.css';
 import '../../reader/reader-controls.css';
+import '../../reader/operator-content.css';
+import '../../reader/operator-card.css';
 ---
 
 <SiteLayout page="reader" title="阅读 · 泰拉纪事">
@@ -20,7 +24,10 @@ import '../../reader/reader-controls.css';
     <ReadingDesk />
     <div id="focusFigureSlot" aria-label="专注阅读立绘"></div>
     <NotesPanel />
-    <div class="readerRestoreControls" role="group" aria-label="恢复阅读面板">
+    <div class="readerRestoreControls" role="group" aria-label="阅读快捷操作">
+      <button id="backToSearch" type="button" hidden>
+        ← 返回搜索结果
+      </button>
       <button id="readerToolsShow" type="button" aria-controls="readerTools" hidden>
         显示工具栏
       </button>
@@ -30,6 +37,8 @@ import '../../reader/reader-controls.css';
     </div>
   </div>
   <SearchPanel />
+  <OperatorLibrary />
+  <OperatorCard />
   <FigureViewer />
   <button id="exitFocus" type="button" hidden>
     退出专注 · Esc

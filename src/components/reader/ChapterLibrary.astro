@@ -15,8 +15,15 @@
     <select id="sort" aria-label="目录排序">
       <option value="source">目录顺序</option>
       <option value="release">活动开放时间 ↓</option>
+      <option id="storylineOption" value="storyline" hidden disabled>
+        曲谱
+      </option>
     </select>
   </div>
+  <label id="storylinePicker" hidden>
+    曲谱乐章
+    <select id="storylineSelect"></select>
+  </label>
   <nav id="tree" aria-label="章节目录"></nav>
   <div class="catalogFooter">
     <button id="catalogBackToTop" type="button" aria-label="回到目录最上方">
@@ -51,6 +58,20 @@
   }
   #tree {
     flex-grow: 1;
+  }
+  #storylinePicker {
+    margin: 10px 0 0;
+    font-size: 12px;
+  }
+  #storylinePicker select {
+    width: 100%;
+    margin-top: 4px;
+  }
+  :global(.storylineSplit) {
+    margin: 18px 0 6px;
+    font-size: 12px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
   }
   .catalogFooter {
     position: sticky;

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:prts-source:reader-operator:v1",
+  "title": "干员资料阅读投影",
+  "type": "object",
+  "required": ["id", "name", "forms", "archive", "modules"],
+  "additionalProperties": false,
+  "$defs": {
+    "operatorId": { "type": "string", "pattern": "^char_[0-9a-zA-Z_]+$" },
+    "nonEmptyText": { "type": "string", "minLength": 1 }
+  },
+  "properties": {
+    "id": { "$ref": "#/$defs/operatorId" },
+    "name": { "$ref": "#/$defs/nonEmptyText" },
+    "forms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/operatorId" },
+          "name": { "$ref": "#/$defs/nonEmptyText" }
+        }
+      }
+    },
+    "archive": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title", "entries"],
+        "additionalProperties": false,
+        "properties": {
+          "title": { "$ref": "#/$defs/nonEmptyText" },
+          "entries": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["text", "unlock", "forms", "pointer"],
+              "additionalProperties": false,
+              "properties": {
+                "text": { "$ref": "#/$defs/nonEmptyText" },
+                "unlock": { "type": "string" },
+                "forms": { "type": "array", "items": { "$ref": "#/$defs/operatorId" } },
+                "pointer": {
+                  "type": "string",
+                  "pattern": "^zh_CN/gamedata/excel/handbook_info_table\\.json#/handbookDict/.+/storyText$"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "text", "formId", "unlock", "pointer"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/nonEmptyText" },
+          "name": { "$ref": "#/$defs/nonEmptyText" },
+          "text": { "$ref": "#/$defs/nonEmptyText" },
+          "formId": { "$ref": "#/$defs/operatorId" },
+          "unlock": { "type": "string" },
+          "pointer": {
+            "type": "string",
+            "pattern": "^zh_CN/gamedata/excel/uniequip_table\\.json#/equipDict/.+/uniEquipDesc$"
+          }
+        }
+      }
+    }
+  }
+}

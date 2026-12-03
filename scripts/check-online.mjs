@@ -15,7 +15,14 @@ assert.match(page, /import.*reader\/app\.js/);
 for (const [name, html] of Object.entries(pages)) {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, `${name}: duplicate component IDs`);
-  for (const id of ['homeNav', 'readerNav', 'thanksNav', 'topSearchForm', 'themeToggle'])
+  for (const id of [
+    'homeNav',
+    'readerNav',
+    'operatorNav',
+    'thanksNav',
+    'topSearchForm',
+    'themeToggle',
+  ])
     assert.ok(html.includes(`id="${id}"`), `${name}: missing shared #${id}`);
   assert.match(html, /src="\/PRTS-Reader-online\/preferences\.js\?v=/);
   assert.match(html, /action="\/PRTS-Reader-online\/reader\/"/);
@@ -31,6 +38,8 @@ for (const file of [
   'reader/app.js',
   'reader/application.js',
   'reader/corpus-search.js',
+  'reader/operator-library.js',
+  'reader/operator-card.js',
   'reader/features.js',
   'reader/figure-viewer.js',
   'reader/reading-session.js',
@@ -76,6 +85,13 @@ assert.ok(
 );
 assert.ok(catalog.chapters.length > 0);
 for (const chapter of catalog.chapters) await access(`dist/data/chapters/${chapter.id}.json`);
+for (const operator of catalog.operators ?? []) {
+  const detail = JSON.parse(await read(`dist/data/operators/${operator.id}.json`));
+  assert.equal(detail.id, operator.id);
+  assert.equal(detail.name, operator.name);
+  assert.equal(detail.archive.length > 0, operator.hasArchive);
+  assert.equal(detail.modules.length > 0, operator.hasModules);
+}
 const manifest = JSON.parse(await read('dist/data/search-manifest.json'));
 assert.equal(manifest.snapshot, catalog.snapshot.id);
 for (const shard of manifest.shards) await access(`dist/data/${shard}`);

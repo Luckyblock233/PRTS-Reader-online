@@ -39,6 +39,14 @@ def main():
     base = dataset_dir()
     catalog = load(base / "catalog.json")
     validator("reader-catalog.schema.json").validate(catalog)
+    operators = catalog.get("operators", [])
+    operator_v = validator("reader-operator.schema.json")
+    for operator in operators:
+        profile = load(base / "operators" / (operator["id"] + ".json"))
+        operator_v.validate(profile)
+        assert profile["id"] == operator["id"] and profile["name"] == operator["name"]
+        assert bool(profile["archive"]) == operator["hasArchive"]
+        assert bool(profile["modules"]) == operator["hasModules"]
     ids = [c["id"] for c in catalog["chapters"]]
     assert len(ids) == len(set(ids)), "Route ID collision"
     assert not catalog["inventory"]["unmatchedReferences"]
@@ -95,6 +103,7 @@ def main():
                 "losslessProjectedLines": lines,
                 "projectionSchemasSampledTypes": sorted(sampled),
                 "catalogSchemaValidated": True,
+                "operatorProfilesValidated": len(operators),
                 "searchRecordsChecked": len(search),
                 "notesEnvelopeValidated": True,
             }

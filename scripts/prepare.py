@@ -6,9 +6,25 @@ import hashlib
 import json
 import zipfile
 
+from operator_profiles import (
+    CHARACTER_TABLE,
+    EQUIPMENT_TABLE,
+    FAVOR_TABLE,
+    HANDBOOK_TABLE,
+    PATCH_TABLE,
+    project_operators,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data/raw"
 OUT = ROOT / "reader/data"
+
+# These mainline sets use a retro ID in the storyline table instead of their catalog event ID.
+MAINLINE_RETRO_EVENTS = {
+    "permanent_main_1_Dissociative_Recombination": "main_15",
+    "permanent_main_2_Abnormal_Spectrum": "main_16",
+    "permanent_main_3_One_Day_More": "main_17",
+}
 
 
 def dump(path, value):
@@ -49,6 +65,53 @@ def project_line(line, index):
         "text": text,
         "raw": line,
     }
+
+
+def project_storylines(stage, retro, events, chapters):
+    readable_events = {chapter["eventId"] for chapter in chapters}
+    story_sets = stage.get("storylineStorySets") or {}
+    retro_acts = retro.get("retroActList") or {}
+    storylines = []
+    for line in sorted((stage.get("storylines") or {}).values(), key=lambda line: line["sortId"]):
+        locations = []
+        entries = (line.get("locations") or {}).values()
+        for location in sorted(entries, key=lambda item: item["sortId"]):
+            location_id = location["locationId"]
+            location_type = location["locationType"]
+            story_set_id = location.get("relevantStorySetId")
+            story_set = story_sets.get(story_set_id, {})
+            mainline = story_set.get("mainlineData") or {}
+            retro_id = mainline.get("retroId")
+            candidates = (
+                mainline.get("zoneId"),
+                MAINLINE_RETRO_EVENTS.get(retro_id),
+                story_set.get("relevantActivityId"),
+            )
+            event_id = next((eid for eid in candidates if eid in readable_events), None)
+            split_name = (location.get("mainlineSplitData") or {}).get("subName")
+            if location_type == "MAINLINE_SPLIT":
+                event_id = None
+            name = (
+                split_name
+                or events.get(event_id, {}).get("name")
+                or retro_acts.get(retro_id, {}).get("name")
+                or next((events[eid]["name"] for eid in candidates if eid in events), None)
+                or story_set_id
+                or location_id
+            )
+            locations.append(
+                {
+                    "id": location_id,
+                    "type": location_type,
+                    "name": name,
+                    "storySetId": story_set_id,
+                    "eventId": event_id,
+                }
+            )
+        storylines.append(
+            {"id": line["storylineId"], "name": line["storylineName"], "locations": locations}
+        )
+    return storylines
 
 
 def build(*, raw=RAW, out=OUT, release_path=None, reports=ROOT / "data/reports"):
@@ -197,6 +260,21 @@ def build(*, raw=RAW, out=OUT, release_path=None, reports=ROOT / "data/reports")
                             "text": searchable,
                         }
                     )
+        storylines = project_storylines(
+            load("gamedata/excel/stage_table.json", {}) or {},
+            load("gamedata/excel/retro_table.json", {}) or {},
+            events,
+            chapters,
+        )
+        operators, profiles = project_operators(
+            load(CHARACTER_TABLE, {}) or {},
+            load(PATCH_TABLE, {}) or {},
+            load(HANDBOOK_TABLE, {}) or {},
+            load(EQUIPMENT_TABLE, {}) or {},
+            load(FAVOR_TABLE, {}) or {},
+        )
+        for profile in profiles:
+            dump(out / "operators" / (profile["id"] + ".json"), profile)
         missing = [k for k in refs if k not in referenced]
         inventory = {
             "zipMembers": len(z.namelist()),
@@ -236,6 +314,8 @@ def build(*, raw=RAW, out=OUT, release_path=None, reports=ROOT / "data/reports")
             "snapshot": snapshot,
             "events": list(events.values()),
             "chapters": chapters,
+            "storylines": storylines,
+            "operators": operators,
             "inventory": inventory,
         },
     )

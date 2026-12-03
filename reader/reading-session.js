@@ -14,6 +14,14 @@ export function resolveReadingPosition(chapters, hash, saved, legacyId) {
     saved.sourceHash === savedChapter.sha256 &&
     (saved.index === null ||
       (Number.isInteger(saved.index) && saved.index >= 0 && saved.index < savedChapter.lineCount));
+  const savedAnchor =
+    validSaved &&
+    (saved.anchorIndex === null ||
+      (Number.isInteger(saved.anchorIndex) &&
+        saved.anchorIndex >= 0 &&
+        saved.anchorIndex < savedChapter.lineCount))
+      ? { anchorIndex: saved.anchorIndex }
+      : {};
   const [hashId, hashLine] = hash.replace(/^#/, '').split('/');
   if (lookup.has(hashId)) {
     const meta = lookup.get(hashId);
@@ -24,22 +32,24 @@ export function resolveReadingPosition(chapters, hash, saved, legacyId) {
     return {
       chapterId: hashId,
       index: validSaved && saved.chapterId === hashId ? saved.index : null,
+      ...(savedChapter?.id === hashId ? savedAnchor : {}),
     };
   }
-  if (validSaved) return { chapterId: saved.chapterId, index: saved.index };
+  if (validSaved) return { chapterId: saved.chapterId, index: saved.index, ...savedAnchor };
   const initial = lookup.has(legacyId)
     ? legacyId
     : (chapters.find((ch) => ch.type === 'MAINLINE')?.id ?? chapters[0]?.id);
   return { chapterId: initial, index: null };
 }
 
-export function saveReadingPosition(snapshotId, meta, index) {
+export function saveReadingPosition(snapshotId, meta, index, anchorIndex) {
   try {
     localStorage.setItem(
       'terra-reading-position-' + snapshotId,
       JSON.stringify({
         chapterId: meta.id,
         index,
+        anchorIndex,
         sourceHash: meta.sha256,
         updatedAt: new Date().toISOString(),
       }),
@@ -47,6 +57,88 @@ export function saveReadingPosition(snapshotId, meta, index) {
   } catch {
     /* Reading remains available when site storage is disabled. */
   }
+}
+
+export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
+  const main = document.querySelector('#readerView main');
+  const header = main.querySelector('.readerHeader');
+  const progress = document.getElementById('readingProgress');
+  const bar = document.getElementById('readingProgressBar');
+  const label = document.getElementById('readingProgressLabel');
+  let rows = [];
+  let timer;
+  let frame;
+
+  function visibleEdge() {
+    return main.getBoundingClientRect().top + header.offsetHeight;
+  }
+
+  function updateProgress() {
+    const max = main.scrollHeight - main.clientHeight;
+    const percent =
+      max > 1 ? Math.min(100, Math.max(0, Math.round((100 * main.scrollTop) / max))) : 100;
+    bar.value = percent;
+    label.textContent = `本篇 ${percent}%`;
+  }
+
+  function flush() {
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    timer = undefined;
+    if (!rows.length || !isTracking()) return;
+    if (main.scrollTop < 1) {
+      saveAnchor(null);
+      return;
+    }
+    const edge = visibleEdge();
+    let low = 0;
+    let high = rows.length - 1;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (rows[middle].getBoundingClientRect().bottom <= edge) low = middle + 1;
+      else high = middle;
+    }
+    saveAnchor(Number(rows[low].dataset.readingIndex));
+  }
+
+  function refresh() {
+    clearTimeout(timer);
+    timer = undefined;
+    rows = isProse() ? [...main.querySelectorAll('#content [data-reading-index]')] : [];
+    progress.hidden = !rows.length;
+    if (rows.length) updateProgress();
+  }
+
+  function restore(anchorIndex) {
+    if (anchorIndex === null) main.scrollTop = 0;
+    else if (Number.isInteger(anchorIndex)) {
+      const row = document.getElementById(`line-${anchorIndex}`);
+      if (row?.matches('[data-reading-index]'))
+        main.scrollTop += row.getBoundingClientRect().top - visibleEdge();
+    }
+    if (rows.length) updateProgress();
+  }
+
+  main.addEventListener(
+    'scroll',
+    () => {
+      if (!rows.length || !isTracking()) return;
+      if (frame === undefined)
+        frame = requestAnimationFrame(() => {
+          frame = undefined;
+          if (!progress.hidden && isTracking()) updateProgress();
+        });
+      clearTimeout(timer);
+      timer = setTimeout(flush, 140);
+    },
+    { passive: true },
+  );
+  for (const event of ['resize', 'reader:appearance', 'reader:layoutchange'])
+    window.addEventListener(event, () => {
+      if (rows.length && isTracking()) requestAnimationFrame(updateProgress);
+    });
+  window.addEventListener('pagehide', flush);
+  return { refresh, restore, flush };
 }
 
 export function revealCurrentChapter() {

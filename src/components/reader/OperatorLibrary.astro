@@ -1,0 +1,28 @@
+<section id="operatorView" class="appPage" hidden aria-labelledby="operatorTitle">
+  <div class="operatorContainer">
+    <header class="searchPageHead">
+      <h1 id="operatorTitle" tabindex="-1">
+        干员资料
+      </h1>
+      <nav id="operatorBackLinks" class="operatorLinks" aria-label="资料导航" hidden>
+        <a id="backToOperatorList" href="#operators" hidden>
+          ← 干员资料目录
+        </a>
+        <button id="backToSpeakerResults" type="button" hidden>
+          ← 返回台词结果
+        </button>
+      </nav>
+    </header>
+    <div id="operatorDirectory">
+      <label for="operatorQuery">查找干员</label>
+      <input id="operatorQuery" type="search" placeholder="干员名称或资料 ID" autocomplete="off" />
+      <p id="operatorCount" class="hint" role="status"></p>
+      <ul id="operatorList" class="operatorRoster"></ul>
+    </div>
+    <div id="operatorDetail" hidden>
+      <nav id="operatorSections" class="operatorLinks" aria-label="资料栏目"></nav>
+      <p id="operatorStatus" class="hint" role="status"></p>
+      <div id="operatorBody"></div>
+    </div>
+  </div>
+</section>

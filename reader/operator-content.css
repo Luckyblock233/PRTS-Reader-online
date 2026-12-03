@@ -1,0 +1,43 @@
+.operatorRecord {
+  padding-block: 20px;
+  border-top: 1px solid var(--border);
+}
+.operatorRecord h2 {
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+}
+.operatorEntry + .operatorEntry {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.operatorMeta {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.operatorNarrative {
+  margin: 0;
+  font-family: var(--reading-font);
+  font-size: var(--reading-size);
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.operatorSource {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.operatorSource summary {
+  cursor: pointer;
+}
+.operatorSource code {
+  display: block;
+  margin-block: 6px 0;
+  color: var(--code);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}

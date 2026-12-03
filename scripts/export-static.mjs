@@ -10,6 +10,21 @@ const catalog = await read(`${source}/catalog.json`);
 const lock = await read('config/data-source.json');
 if (catalog.snapshot.id !== lock.sha256)
   throw Error('Data snapshot differs from config/data-source.json; run data:bootstrap');
+const operators = catalog.operators ?? [];
+if (operators.length) await mkdir(`${out}/operators`, { recursive: true });
+for (const operator of operators) {
+  if (!/^char_[0-9a-zA-Z_]+$/.test(operator.id)) throw Error('Invalid operator ID');
+  const path = `operators/${operator.id}.json`;
+  const profile = await read(`${source}/${path}`);
+  if (
+    profile.id !== operator.id ||
+    profile.name !== operator.name ||
+    Boolean(profile.archive.length) !== operator.hasArchive ||
+    Boolean(profile.modules.length) !== operator.hasModules
+  )
+    throw Error(`Operator profile does not match catalog: ${operator.id}`);
+  await write(`${out}/${path}`, profile);
+}
 await write(`${out}/catalog.json`, catalog);
 for (const chapter of catalog.chapters) {
   await write(
