@@ -48,7 +48,8 @@ export function createStoryArtworkResolver(source) {
 
 let artworkResolver;
 export function loadStoryArtworkResolver() {
-  artworkResolver ??= import('../config/scene-source.json', { with: { type: 'json' } })
+  // Vite serves the catalog as a JavaScript module in development.
+  artworkResolver ??= import('../config/scene-source.json')
     .then(({ default: source }) => createStoryArtworkResolver(source))
     .catch((error) => {
       artworkResolver = undefined;
