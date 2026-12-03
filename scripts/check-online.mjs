@@ -52,6 +52,9 @@ for (const name of ['home', 'operators', 'acknowledgements']) {
 }
 assert.match(pages.reader, /<dialog\b[^>]*\bid="chapterPanel"/);
 assert.equal([...pages.reader.matchAll(/id="catalogToggle"/g)].length, 1);
+assert.match(pages.reader, /<button\b[^>]*id="figureToggle"[^>]*aria-controls="figureCard"/);
+assert.doesNotMatch(pages.reader, /id="(?:figureHide|figureShow)"/);
+assert.match(pages.reader, /<\/main>\s*<div\b[^>]*id="readingProgress"/);
 assert.match(
   pages.reader,
   /data-excerpt-base="(?:https?:\/\/[^/"]+)?\/PRTS-Reader-online\/reader\/"/,

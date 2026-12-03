@@ -13,15 +13,6 @@ const coverArt = sitePath('visuals/archive-frontier.jpg');
       <div class="readerDock">
         <div class="readerLocator">
           <p id="breadcrumb">请选择章节</p>
-          <div id="readingProgress" hidden>
-            <progress
-              id="readingProgressBar"
-              aria-label="本篇阅读进度"
-              max="100"
-              value="0"
-            ></progress>
-            <span id="readingProgressLabel">本篇 0%</span>
-          </div>
         </div>
         <div id="readerPagingHome">
           <div class="readerPaging" id="readerPaging" role="group" aria-label="同组切换">
@@ -102,3 +93,11 @@ const coverArt = sitePath('visuals/archive-frontier.jpg');
     <div class="empty">正在释放神经递质……</div>
   </section>
 </main>
+<div id="readingProgress" hidden>
+  <div class="readingProgressMeter">
+    <progress id="readingProgressBar" aria-label="本篇阅读进度" max="100" value="0"></progress>
+    <span id="readingProgressLabel" aria-hidden="true">
+      0%
+    </span>
+  </div>
+</div>

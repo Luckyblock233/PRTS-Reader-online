@@ -77,7 +77,7 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
     const percent =
       max > 1 ? Math.min(100, Math.max(0, Math.round((100 * main.scrollTop) / max))) : 100;
     bar.value = percent;
-    label.textContent = `本篇 ${percent}%`;
+    label.textContent = `${percent}%`;
   }
 
   function visibleIndex() {
@@ -285,28 +285,26 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   railTools.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (button && !button.closest('.railMenu')) closeRailMenus();
-    if (narrow.matches && button?.matches('#storySceneToggle, #figureShow')) setRailCollapsed(true);
+    if (narrow.matches && button?.matches('#storySceneToggle, #figureToggle'))
+      setRailCollapsed(true);
   });
 
   const wide = matchMedia('(min-width: 1151px)');
-  const portrait = document.querySelector('.figureCard');
-  const showPortrait = document.getElementById('figureShow');
+  const portrait = document.getElementById('figureCard');
+  const portraitToggle = document.getElementById('figureToggle');
   function setPortraitHidden(hidden) {
     portrait.hidden = hidden;
-    showPortrait.hidden = !hidden;
+    portraitToggle.setAttribute('aria-pressed', String(!hidden));
   }
   setPortraitHidden(panelPrefs.portraitHidden ?? narrow.matches);
-  document.getElementById('figureHide').onclick = (event) => {
-    event.preventDefault();
-    setPortraitHidden(true);
-    savePanelPreference('portraitHidden', true);
-    (railTools.hidden ? railToggle : showPortrait).focus({ preventScroll: true });
-  };
-  showPortrait.onclick = () => {
-    setPortraitHidden(false);
-    savePanelPreference('portraitHidden', false);
-    portrait.open = true;
-    document.getElementById('figureHide').focus({ preventScroll: true });
+  narrow.addEventListener('change', () => {
+    if (panelPrefs.portraitHidden === undefined) setPortraitHidden(narrow.matches);
+  });
+  portraitToggle.onclick = () => {
+    const hidden = !portrait.hidden;
+    setPortraitHidden(hidden);
+    if (!hidden) portrait.open = true;
+    savePanelPreference('portraitHidden', hidden);
   };
   const portraitHome = document.createComment('portrait home');
   portrait.before(portraitHome);

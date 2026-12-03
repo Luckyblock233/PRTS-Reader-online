@@ -6,7 +6,7 @@
   position: relative;
 }
 :root #readerView #focusFigureSlot .figureCard > summary {
-  padding-right: 108px;
+  padding-inline-end: 56px;
 }
 :root #readerView #focusFigureSlot .figureStage {
   height: min(var(--portrait-size, 180px), calc(100dvh - var(--app-header-height) - 160px));
@@ -18,7 +18,7 @@
   display: block;
   position: absolute;
   top: 4px;
-  right: 49px;
+  right: 5px;
   padding: 3px 7px;
   font-size: 12px;
   font-variant-numeric: tabular-nums;

@@ -2,6 +2,8 @@
   --reader-rail-width: clamp(205px, 19vw, 270px);
   --reader-inset-start: clamp(20px, 3vw, 42px);
   --reader-inset-end: var(--reader-inset-start);
+  --reader-text-width: 900px;
+  --reader-progress-gutter: 26px;
   --reader-bottom-inset: 0px;
   display: grid;
   grid-template-columns: var(--reader-rail-width) minmax(0, 1fr);
@@ -25,7 +27,7 @@
 }
 #readerView main > *,
 #readerView .readerHeaderBody {
-  max-width: 900px;
+  max-width: var(--reader-text-width);
   margin-inline: auto;
 }
 #readerView .readerHeader {
@@ -85,16 +87,38 @@
   white-space: normal;
 }
 #readingProgress {
+  grid-area: 2 / 2;
+  display: grid;
+  grid-template-columns: minmax(0, var(--reader-text-width));
+  grid-template-rows: minmax(0, 1fr);
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding-inline: var(--reader-inset-start) var(--reader-inset-end);
+  z-index: 1;
+  pointer-events: none;
+}
+.readingProgressMeter {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
+  align-self: start;
+  justify-self: end;
+  width: var(--reader-progress-gutter);
+  height: min(55%, 250px);
+  margin-block-start: min(5dvh, 44px);
+  gap: 6px;
+  transform: translateX(100%);
   color: var(--muted);
   font: 11px / 1.4 var(--mono-font);
 }
 #readingProgressBar {
-  width: 100%;
-  min-width: 0;
-  height: 2px;
+  display: block;
+  flex: 1;
+  width: 3px;
+  min-height: 0;
+  writing-mode: vertical-lr;
+  direction: ltr;
   appearance: none;
   border: 0;
   background: var(--border);
@@ -112,6 +136,7 @@
 #readingProgressLabel {
   flex: none;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 #readerView .readingPosition {
   border: 0;
@@ -278,12 +303,16 @@
   #readerView {
     --reader-rail-width: 0px;
     --reader-inset-start: 13px;
+    --reader-progress-gutter: var(--reader-inset-end);
     --reader-bottom-inset: calc(52px + env(safe-area-inset-bottom));
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
   #readerView main {
     padding-bottom: 32px;
     background: var(--bg);
+  }
+  #readingProgressLabel {
+    writing-mode: vertical-rl;
   }
 }
 @media (max-width: 650px) {

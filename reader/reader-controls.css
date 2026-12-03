@@ -42,8 +42,6 @@
 }
 
 .readerLocator {
-  display: grid;
-  gap: 5px;
   min-width: 0;
   max-width: 330px;
 }
@@ -212,21 +210,8 @@
   font-size: 12px;
 }
 
-#readerView .figureCard {
-  position: relative;
-}
-
 #readerView .figureCard > summary {
-  padding-right: 48px;
   min-height: 30px;
-}
-
-#readerView #figureHide {
-  position: absolute;
-  right: 5px;
-  top: 4px;
-  padding: 3px 7px;
-  font-size: 12px;
 }
 
 #readerView #focusFigureSlot:has(.figureCard[hidden]) {
@@ -250,17 +235,13 @@
     min-height: 36px;
   }
   .readerLocator {
-    grid-template-columns: minmax(0, 1fr) minmax(98px, 39%);
+    display: flex;
     align-items: center;
-    gap: 12px;
     max-width: none;
     min-height: 36px;
   }
   #readerView #breadcrumb {
     font-size: 13px;
-  }
-  #readingProgress {
-    gap: 6px;
   }
   .readerFindPanel {
     gap: 7px;
