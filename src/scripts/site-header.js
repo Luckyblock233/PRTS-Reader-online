@@ -37,6 +37,7 @@ function setHidden(hidden) {
 document.addEventListener(
   'scroll',
   (event) => {
+    if (root.dataset.page === 'home') return;
     const target = event.target === document ? document.scrollingElement : event.target;
     if (
       !(target instanceof Element) ||

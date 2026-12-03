@@ -11,7 +11,15 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
 
 <SiteLayout page="home">
   <main id="homeView" data-snapshot-id={snapshot.id} aria-labelledby="homeTitle">
-    <section class="homeHero" aria-labelledby="homeTitle">
+    <nav class="homeSequence" aria-label="首页段落">
+      <a href="#home-intro" aria-current="location">
+        开篇
+      </a>
+      <a href="#home-explore">全文检索</a>
+      <a href="#home-versions">数据版本</a>
+    </nav>
+
+    <section id="home-intro" class="homeScene homeHero" aria-labelledby="homeTitle" data-home-scene>
       <img
         class="heroTerrain"
         src={sitePath('visuals/archive-frontier.jpg')}
@@ -31,42 +39,98 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
           <a id="homeRead" class="button primary" href={sitePath('reader/')}>
             继续阅读 <span aria-hidden="true">↗</span>
           </a>
-          <a id="homeSearch" class="button" href={`${sitePath('reader/')}#search`}>
-            全文检索 <span aria-hidden="true">→</span>
-          </a>
+          <p id="homeResumeLabel">选择一篇剧情，开始阅读</p>
         </div>
-        <p id="homeResumeLabel">选择一篇剧情，开始阅读</p>
       </div>
+      <a class="sceneNext" href="#home-explore" aria-label="向下浏览全文检索">
+        <span aria-hidden="true">↓</span> 浏览档案
+      </a>
     </section>
 
-    <section class="homeUpdates" aria-labelledby="dataUpdateTitle">
-      <div class="updatesInner">
-        <div class="updateHeading">
-          <h2 id="dataUpdateTitle">剧情数据版本</h2>
-          <button id="sources" type="button" aria-haspopup="dialog">
-            来源与版本 <span aria-hidden="true">↗</span>
-          </button>
+    <section
+      id="home-explore"
+      class="homeScene homeExplore"
+      aria-labelledby="homeSearchTitle"
+      data-home-scene
+    >
+      <div class="sceneInner exploreInner">
+        <div class="exploreIntro" data-home-reveal>
+          <h2 id="homeSearchTitle">全文检索</h2>
+          <p>用一句对白、一个称呼或地名查找剧情，从命中记录回到原文。</p>
         </div>
-        <dl class="homeMeta">
-          <div>
-            <dt>收录篇章</dt>
-            <dd id="homeChapterCount">{catalog.chapters.length.toLocaleString('zh-CN')}</dd>
+        <form
+          class="homeSearchBox"
+          action={sitePath('reader/')}
+          method="get"
+          role="search"
+          aria-label="首页剧情检索"
+          data-home-reveal
+        >
+          <label for="homeQuery">剧情关键词</label>
+          <div class="homeSearchControls">
+            <input
+              id="homeQuery"
+              name="q"
+              type="search"
+              placeholder="输入关键词…"
+              maxlength="100"
+            />
+            <button id="homeSearch" class="primary" type="submit">
+              检索 <span aria-hidden="true">↗</span>
+            </button>
           </div>
-          <div>
-            <dt>源记录</dt>
-            <dd id="homeLineCount">{lineCount.toLocaleString('zh-CN')}</dd>
+        </form>
+      </div>
+      <a class="sceneNext" href="#home-versions">
+        <span aria-hidden="true">↓</span> 查看数据版本
+      </a>
+    </section>
+
+    <section
+      id="home-versions"
+      class="homeScene homeUpdates"
+      aria-labelledby="dataUpdateTitle"
+      data-home-scene
+    >
+      <img
+        class="versionTerrain"
+        src={sitePath('visuals/startup-relief.jpg')}
+        alt=""
+        width="1672"
+        height="941"
+        loading="lazy"
+      />
+      <div class="sceneInner updatesInner">
+        <div class="updateHeading" data-home-reveal>
+          <h2 id="dataUpdateTitle">剧情数据版本</h2>
+          <p>本站使用经过校验的固定剧情快照，剧情数据随网站发布更新。</p>
+        </div>
+        <div class="updateData" data-home-reveal>
+          <dl class="homeMeta">
+            <div>
+              <dt>收录篇章</dt>
+              <dd id="homeChapterCount">{catalog.chapters.length.toLocaleString('zh-CN')}</dd>
+            </div>
+            <div>
+              <dt>源记录</dt>
+              <dd id="homeLineCount">{lineCount.toLocaleString('zh-CN')}</dd>
+            </div>
+            <div class="homePublished">
+              <dt>发布时间（UTC+8）</dt>
+              <dd>
+                <time id="homePublishedAt" datetime={snapshot.publishedAt}>
+                  {formatPublishedAt(snapshot.publishedAt)}
+                </time>
+              </dd>
+            </div>
+          </dl>
+          <div class="versionActions">
+            <button id="sources" type="button" aria-haspopup="dialog" aria-controls="sourceDialog">
+              来源与版本 <span aria-hidden="true">↗</span>
+            </button>
+            <p>笔记和阅读位置仅保存在当前浏览器，安全起见，请定期导出备份。</p>
           </div>
-          <div>
-            <dt>发布时间（UTC+8）</dt>
-            <dd class="homePublished">
-              <time id="homePublishedAt" datetime={snapshot.publishedAt}>
-                {formatPublishedAt(snapshot.publishedAt)}
-              </time>
-            </dd>
-          </div>
-        </dl>
-        <p>本站使用经过校验的固定剧情快照，剧情数据随网站发布更新。</p>
-        <p>笔记和阅读位置仅保存在当前浏览器，安全起见，请定期导出备份。</p>
+        </div>
       </div>
     </section>
   </main>
@@ -77,24 +141,101 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
 </SiteLayout>
 
 <style>
-  .homeHero {
+  :global(:root[data-page='home']) {
+    scroll-padding-block-start: var(--app-header-size);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-page='home']) {
+      scroll-behavior: smooth;
+    }
+  }
+  #homeView {
+    --home-gutter: clamp(24px, 8vw, 130px);
+  }
+  .homeSequence {
+    position: fixed;
+    z-index: 4;
+    inset-inline-end: clamp(10px, 2vw, 30px);
+    top: 50%;
+    display: grid;
+    gap: 2px;
+    min-width: 90px;
+    transform: translateY(-50%);
+    padding: 6px;
+    border-inline-end: 1px solid #dceba56e;
+    background: #11160ddf;
+    color: #e7ebd9;
+  }
+  .homeSequence a {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 4px 8px;
+    color: inherit;
+    text-decoration: none;
+    font-size: 12px;
+  }
+  .homeSequence a::before {
+    width: 6px;
+    height: 2px;
+    background: currentColor;
+    content: '';
+  }
+  .homeSequence a:hover,
+  .homeSequence a[aria-current='location'] {
+    color: #d3f55c;
+  }
+  .homeScene {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-items: center;
+    min-height: calc(100svh - var(--app-header-size));
+  }
+  .sceneInner,
+  .heroInner {
+    width: min(100%, 1420px);
+    margin-inline: auto;
+    padding: 70px max(144px, var(--home-gutter)) 80px var(--home-gutter);
+  }
+  .sceneNext {
+    position: absolute;
+    inset-inline-start: var(--home-gutter);
+    bottom: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 43px;
+    padding-inline: 2px 10px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+  }
+  .sceneNext span {
+    color: var(--accent);
+    font: 21px / 1 var(--mono-font);
+  }
+  .sceneNext:hover {
+    color: var(--accent);
+  }
+  .homeHero,
+  .homeExplore {
     --bg: #12140d;
     --text: #f3f5e9;
     --accent: #d3f55c;
     --muted: #c0c5b6;
     --border: #c5cbae55;
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    align-items: center;
-    min-height: max(500px, calc(87svh - var(--app-header-size)));
     overflow: hidden;
     color: var(--text);
     background: #141710;
   }
   .heroTerrain,
+  .versionTerrain,
   .homeHero::before,
-  .homeHero::after {
+  .homeHero::after,
+  .homeExplore::before,
+  .homeUpdates::before {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -105,12 +246,13 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
     z-index: -3;
     object-fit: cover;
     object-position: 65% center;
+    transform: translateY(var(--hero-drift, 0px)) scale(1.025);
   }
   .homeHero::before {
     z-index: -2;
     background:
       linear-gradient(90deg, #0b0e0ad9 0%, #0b0e0a30 60%, transparent 85%),
-      linear-gradient(0deg, #090c08cc 0%, transparent 46%);
+      linear-gradient(0deg, #090c08dd 0%, transparent 43%);
     content: '';
   }
   .homeHero::after {
@@ -124,11 +266,6 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
       #d4dbb314 calc(25% - 1px) 25%
     );
     content: '';
-  }
-  .heroInner {
-    width: min(100%, 1420px);
-    margin-inline: auto;
-    padding: 70px clamp(32px, 8vw, 130px);
   }
   .heroKicker {
     display: flex;
@@ -164,9 +301,10 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
   }
   .homeActions {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 34px;
+    gap: 12px 17px;
+    margin-top: 33px;
   }
   .homeActions .button {
     display: inline-flex;
@@ -175,84 +313,180 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
     gap: 25px;
     min-height: 48px;
     padding: 10px 18px;
-    background: #171a11ae;
-    font-weight: 700;
-  }
-  .homeActions .primary {
     color: #171a0e;
     background: var(--accent);
+    font-weight: 700;
   }
-  .homeActions .primary:hover {
+  .homeActions .button:hover {
     background: #e2ff85;
   }
   #homeResumeLabel {
-    margin: 10px 0 0;
+    margin: 0;
     color: var(--muted);
     font-size: 12px;
+  }
+  .homeExplore {
+    border-top: 1px solid #78834e;
+    background: #151912;
+  }
+  .homeExplore::before {
+    z-index: -1;
+    background:
+      linear-gradient(115deg, transparent 51%, #b4ce3c17 51% 66%, #b4ce3c0a 66%),
+      repeating-linear-gradient(0deg, transparent 0 5px, #e6f6c209 5px 6px),
+      radial-gradient(ellipse at 85% 20%, #53612e, transparent 57%);
+    content: '';
+  }
+  .exploreInner,
+  .updatesInner {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(20px, 6vw, 90px);
+  }
+  .sceneInner h2 {
+    margin: 0;
+    font: 780 clamp(31px, 5vw, 66px) / 1.16 var(--display-font);
+    overflow-wrap: anywhere;
+  }
+  .sceneInner p {
+    margin: 12px 0 0;
+    color: var(--muted);
+    max-width: 27em;
+  }
+  .homeSearchBox {
+    min-width: 0;
+    padding: clamp(12px, 2vw, 28px);
+    border-inline-start: 3px solid var(--accent);
+    border-block: 1px solid var(--border);
+    background: #14180fe8;
+  }
+  .homeSearchBox label {
+    margin: 0 0 8px;
+    color: var(--text);
+  }
+  .homeSearchControls {
+    display: flex;
+    gap: 6px;
+  }
+  .homeSearchControls input {
+    min-width: 0;
+    min-height: 48px;
+    margin: 0;
+    color-scheme: dark;
+    background: #1c2116;
+    font-size: 16px;
+  }
+  .homeSearchControls button {
+    flex: none;
+    padding-inline: 14px;
+    color: #171a0e;
+    font-weight: 650;
+  }
+  .homeUpdates {
+    overflow: hidden;
+    border-top: 1px solid var(--line-accent);
+    background: var(--panel);
+  }
+  .versionTerrain {
+    z-index: -2;
+    inset-inline-start: auto;
+    width: 62%;
+    object-fit: cover;
+    object-position: 73% center;
+    opacity: 0.26;
+  }
+  .homeUpdates::before {
+    z-index: -1;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 calc(12.5% - 1px),
+        var(--grid-ink) calc(12.5% - 1px) 12.5%
+      ),
+      linear-gradient(90deg, var(--panel) 26%, transparent 96%);
+    content: '';
   }
   .homeMeta {
     display: grid;
-    grid-template-columns: 1fr 1fr minmax(0, 1.25fr);
-    margin: 20px 0 22px;
-    border-block: 1px solid var(--border);
-  }
-  .homeMeta > div {
-    padding: 18px 20px;
-    border-inline-start: 1px solid var(--border);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    margin: 0;
+    border-top: 2px solid var(--line-accent);
     background: var(--panel);
   }
-  .homeMeta > div:last-child {
-    border-inline-end: 1px solid var(--border);
+  .homeMeta > div {
+    padding: 14px 15px;
+    border: 1px solid var(--border);
+    border-top: 0;
   }
   .homeMeta dt {
-    font-size: 12px;
     color: var(--muted);
+    font-size: 12px;
   }
   .homeMeta dd {
     margin: 5px 0 0;
     color: var(--text);
-    font: 650 clamp(22px, 3vw, 42px) / 1.2 var(--mono-font);
+    font: 650 clamp(19px, 2.6vw, 38px) / 1.2 var(--mono-font);
     font-variant-numeric: tabular-nums;
   }
-  .homeMeta .homePublished {
-    margin-top: 10px;
+  .homePublished {
+    grid-column: 1 / -1;
+  }
+  .homePublished dd {
     font-size: clamp(13px, 1.5vw, 20px);
   }
-  .homeUpdates {
-    border-top: 3px solid var(--line-accent);
-    background-image: repeating-linear-gradient(
-      90deg,
-      transparent 0 calc(10% - 1px),
-      var(--grid-ink) calc(10% - 1px) 10%
-    );
+  .versionActions {
+    margin-top: 15px;
   }
-  .updatesInner {
-    max-width: 1420px;
-    margin-inline: auto;
-    padding: clamp(28px, 5vw, 66px) clamp(20px, 8vw, 130px) 50px;
+  .versionActions button {
+    min-height: 42px;
   }
-  .updatesInner > p {
-    margin: 5px 0 0;
-    color: var(--muted);
-    font-size: 13px;
+  .versionActions p {
+    font-size: 12px;
   }
-  .updateHeading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
+  @media (prefers-reduced-motion: no-preference) {
+    [data-home-entered] [data-home-reveal] {
+      animation: home-scene-arrive 420ms var(--archive-ease) both;
+    }
+    [data-home-entered] [data-home-reveal] + [data-home-reveal] {
+      animation-delay: 65ms;
+    }
+    @keyframes home-scene-arrive {
+      from {
+        opacity: 0.3;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
   }
-  .updateHeading h2 {
-    margin: 0;
-    font: 750 clamp(20px, 3vw, 32px) / 1.2 var(--display-font);
-  }
-  .updateHeading button {
-    flex-shrink: 0;
-  }
-  @media (max-width: 650px) {
+  @media (max-width: 760px) {
+    :global(:root[data-page='home'] astro-dev-toolbar) {
+      display: none;
+    }
+    .homeSequence {
+      inset: auto auto max(8px, env(safe-area-inset-bottom)) 50%;
+      display: flex;
+      transform: translateX(-50%);
+      padding: 1px;
+      border: 1px solid #dceba56e;
+      white-space: nowrap;
+    }
+    .homeSequence a {
+      min-height: 44px;
+      padding-inline: 9px;
+    }
+    .sceneInner,
+    .heroInner {
+      padding: 48px var(--home-gutter) 105px;
+    }
+    .sceneNext {
+      bottom: 59px;
+    }
     .homeHero {
       align-items: end;
-      min-height: max(500px, calc(86svh - var(--app-header-size)));
     }
     .heroTerrain {
       object-position: 77% center;
@@ -260,30 +494,18 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
     .homeHero::before {
       background: linear-gradient(0deg, #0b0e0af5 0%, #0b0e0ab3 43%, transparent 100%);
     }
-    .heroInner {
-      padding: 44px 27px;
-    }
     .homeHero h1 {
       font-size: clamp(46px, 12vw, 72px);
     }
     .homeActions {
       margin-top: 24px;
     }
-    .homeActions .button {
-      gap: 12px;
+    .exploreInner,
+    .updatesInner {
+      grid-template-columns: minmax(0, 1fr);
     }
-    .homeMeta {
-      grid-template-columns: 1fr 1fr;
-    }
-    .homeMeta > div {
-      padding: 13px;
-    }
-    .homeMeta > div:nth-child(2) {
-      border-inline-end: 1px solid var(--border);
-    }
-    .homeMeta > div:last-child {
-      grid-column: 1 / -1;
-      border-top: 1px solid var(--border);
+    .versionTerrain {
+      width: 100%;
     }
   }
 </style>
