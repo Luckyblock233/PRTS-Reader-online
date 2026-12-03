@@ -48,8 +48,13 @@
       const bind = (id, event, handler) => $(id)?.addEventListener(event, handler);
       function render() {
         const light = prefs.theme === 'light';
-        $('themeToggle').textContent = light ? '☾' : '☀';
-        $('themeToggle').setAttribute('aria-label', light ? '切换到夜间模式' : '切换到白天模式');
+        const themeToggle = $('themeToggle');
+        const themeAction = light ? '切换到夜间模式' : '切换到白天模式';
+        const themeIcon = light ? '☾' : '☀';
+        themeToggle.textContent = themeToggle.hasAttribute('data-theme-text')
+          ? themeAction
+          : themeIcon;
+        themeToggle.setAttribute('aria-label', themeAction);
         // Shared pages have theme controls; reading controls exist only on /reader/.
         if (!$('readingFont')) return;
         $('readingFont').value = prefs.font;

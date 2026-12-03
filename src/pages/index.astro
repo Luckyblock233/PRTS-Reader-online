@@ -7,18 +7,16 @@ import { formatPublishedAt } from '../lib/date.js';
 const catalog = JSON.parse(await readFile('reader/data/catalog.json', 'utf8'));
 const { snapshot } = catalog;
 const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCount, 0);
+const operators = catalog.operators ?? [];
+const operatorStats = [
+  ['收录干员', operators.length],
+  ['含档案', operators.filter((operator) => operator.hasArchive).length],
+  ['含模组', operators.filter((operator) => operator.hasModules).length],
+] as const;
 ---
 
 <SiteLayout page="home">
   <main id="homeView" data-snapshot-id={snapshot.id} aria-labelledby="homeTitle">
-    <nav class="homeSequence" aria-label="首页段落">
-      <a href="#home-intro" aria-current="location">
-        开篇
-      </a>
-      <a href="#home-explore">全文检索</a>
-      <a href="#home-versions">数据版本</a>
-    </nav>
-
     <section id="home-intro" class="homeScene homeHero" aria-labelledby="homeTitle" data-home-scene>
       <img
         class="heroTerrain"
@@ -36,15 +34,27 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
           <cite>————Love from your PRTS.</cite>
         </blockquote>
         <div class="homeActions">
-          <a id="homeRead" class="button primary" href={sitePath('reader/')}>
-            继续阅读 <span aria-hidden="true">↗</span>
+          <a id="homeRead" class="button primary homePrimaryLink" href={sitePath('reader/')}>
+            <span id="homeReadLabel">开始阅读</span>
+            <span aria-hidden="true">↗</span>
           </a>
-          <p id="homeResumeLabel">选择一篇剧情，开始阅读</p>
+          <button id="themeToggle" class="homeThemeToggle" type="button" data-theme-text>
+            切换到白天模式
+          </button>
         </div>
+        <p id="homeResumeLabel">按章节或泰拉纪年选篇，阅读位置自动保存。</p>
       </div>
-      <a class="sceneNext" href="#home-explore" aria-label="向下浏览全文检索">
-        <span aria-hidden="true">↓</span> 浏览档案
-      </a>
+      <nav class="sceneFoot homeSequence" aria-label="浏览首页功能">
+        <a class="sceneNext" href="#home-explore">
+          <span aria-hidden="true">↓</span> 全文检索
+        </a>
+        <a class="sceneNext" href="#home-operators">
+          <span aria-hidden="true">↓</span> 干员资料
+        </a>
+        <a class="sceneNext" href="#home-versions">
+          <span aria-hidden="true">↓</span> 数据与致谢
+        </a>
+      </nav>
     </section>
 
     <section
@@ -53,8 +63,8 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
       aria-labelledby="homeSearchTitle"
       data-home-scene
     >
-      <div class="sceneInner exploreInner">
-        <div class="exploreIntro" data-home-reveal>
+      <div class="sceneInner featureInner">
+        <div class="exploreIntro" data-home-reveal="rise">
           <h2 id="homeSearchTitle">全文检索</h2>
           <p>用一句对白、一个称呼或地名查找剧情，从命中记录回到原文。</p>
         </div>
@@ -64,7 +74,7 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
           method="get"
           role="search"
           aria-label="首页剧情检索"
-          data-home-reveal
+          data-home-reveal="fade"
         >
           <label for="homeQuery">剧情关键词</label>
           <div class="homeSearchControls">
@@ -81,9 +91,45 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
           </div>
         </form>
       </div>
-      <a class="sceneNext" href="#home-versions">
-        <span aria-hidden="true">↓</span> 查看数据版本
-      </a>
+      <div class="sceneFoot">
+        <a class="sceneNext" href="#home-operators">
+          <span aria-hidden="true">↓</span> 浏览干员资料
+        </a>
+      </div>
+    </section>
+
+    <section
+      id="home-operators"
+      class="homeScene homeOperators"
+      aria-labelledby="homeOperatorTitle"
+      data-home-scene
+    >
+      <div class="sceneInner featureInner">
+        <div data-home-reveal="fade">
+          <h2 id="homeOperatorTitle">干员资料</h2>
+          <p>按名字或资料 ID 查找干员，查看档案、模组和历史台词。点选一条台词就能跳回剧情原文。</p>
+          <a
+            id="homeOperatorLibrary"
+            class="button primary homePrimaryLink"
+            href={sitePath('operators/')}
+          >
+            打开干员资料 <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <dl class="operatorLedger" data-home-reveal="rise">
+          {operatorStats.map(([label, value]) => (
+            <div>
+              <dt>{label}</dt>
+              <dd>{value.toLocaleString('zh-CN')}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div class="sceneFoot">
+        <a class="sceneNext" href="#home-versions">
+          <span aria-hidden="true">↓</span> 数据版本与致谢
+        </a>
+      </div>
     </section>
 
     <section
@@ -100,12 +146,12 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
         height="941"
         loading="lazy"
       />
-      <div class="sceneInner updatesInner">
-        <div class="updateHeading" data-home-reveal>
+      <div class="sceneInner featureInner">
+        <div class="updateHeading" data-home-reveal="rise">
           <h2 id="dataUpdateTitle">剧情数据版本</h2>
           <p>本站使用经过校验的固定剧情快照，剧情数据随网站发布更新。</p>
         </div>
-        <div class="updateData" data-home-reveal>
+        <div class="updateData" data-home-reveal="fade">
           <dl class="homeMeta">
             <div>
               <dt>收录篇章</dt>
@@ -125,12 +171,27 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
             </div>
           </dl>
           <div class="versionActions">
-            <button id="sources" type="button" aria-haspopup="dialog" aria-controls="sourceDialog">
-              来源与版本 <span aria-hidden="true">↗</span>
-            </button>
+            <div class="versionLinks">
+              <button
+                id="sources"
+                type="button"
+                aria-haspopup="dialog"
+                aria-controls="sourceDialog"
+              >
+                来源与版本 <span aria-hidden="true">↗</span>
+              </button>
+              <a id="homeThanks" class="button" href={sitePath('acknowledgements/')}>
+                致谢 <span aria-hidden="true">↗</span>
+              </a>
+            </div>
             <p>笔记和阅读位置仅保存在当前浏览器，安全起见，请定期导出备份。</p>
           </div>
         </div>
+      </div>
+      <div class="sceneFoot">
+        <a id="homeBackToIntro" class="sceneNext" href="#home-intro">
+          <span aria-hidden="true">↑</span> 返回开篇
+        </a>
       </div>
     </section>
   </main>
@@ -142,7 +203,7 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
 
 <style>
   :global(:root[data-page='home']) {
-    scroll-padding-block-start: var(--app-header-size);
+    --app-header-height: 0px;
   }
   @media (prefers-reduced-motion: no-preference) {
     :global(:root[data-page='home']) {
@@ -153,61 +214,40 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
     --home-gutter: clamp(24px, 8vw, 130px);
   }
   .homeSequence {
-    position: fixed;
-    z-index: 4;
-    inset-inline-end: clamp(10px, 2vw, 30px);
-    top: 50%;
-    display: grid;
-    gap: 2px;
-    min-width: 90px;
-    transform: translateY(-50%);
-    padding: 6px;
-    border-inline-end: 1px solid #dceba56e;
-    background: #11160ddf;
-    color: #e7ebd9;
-  }
-  .homeSequence a {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    min-height: 34px;
-    padding: 4px 8px;
-    color: inherit;
-    text-decoration: none;
-    font-size: 12px;
-  }
-  .homeSequence a::before {
-    width: 6px;
-    height: 2px;
-    background: currentColor;
-    content: '';
-  }
-  .homeSequence a:hover,
-  .homeSequence a[aria-current='location'] {
-    color: #d3f55c;
+    flex-wrap: wrap;
+    gap: 0 clamp(14px, 3vw, 42px);
   }
   .homeScene {
     position: relative;
     isolation: isolate;
     display: grid;
+    grid-template-rows: 1fr auto;
     align-items: center;
-    min-height: calc(100svh - var(--app-header-size));
+    min-height: 100svh;
+    overflow: clip;
+  }
+  .sceneInner,
+  .heroInner,
+  .sceneFoot {
+    width: min(100%, 1420px);
+    margin-inline: auto;
+    padding-inline: var(--home-gutter);
   }
   .sceneInner,
   .heroInner {
-    width: min(100%, 1420px);
-    margin-inline: auto;
-    padding: 70px max(144px, var(--home-gutter)) 80px var(--home-gutter);
+    padding-block: clamp(40px, 8vh, 92px);
+  }
+  .sceneFoot {
+    display: flex;
+    align-items: center;
+    padding-block-end: max(19px, env(safe-area-inset-bottom));
   }
   .sceneNext {
-    position: absolute;
-    inset-inline-start: var(--home-gutter);
-    bottom: 16px;
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    min-height: 43px;
-    padding-inline: 2px 10px;
+    gap: 7px;
+    min-height: 44px;
+    padding-inline: 1px 4px;
     color: var(--muted);
     text-decoration: none;
     font-size: 13px;
@@ -216,7 +256,7 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
     color: var(--accent);
     font: 21px / 1 var(--mono-font);
   }
-  .sceneNext:hover {
+  .sceneNext:is(:hover, :focus-visible) {
     color: var(--accent);
   }
   .homeHero,
@@ -226,7 +266,6 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
     --accent: #d3f55c;
     --muted: #c0c5b6;
     --border: #c5cbae55;
-    overflow: hidden;
     color: var(--text);
     background: #141710;
   }
@@ -235,6 +274,8 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
   .homeHero::before,
   .homeHero::after,
   .homeExplore::before,
+  .homeExplore::after,
+  .homeOperators::before,
   .homeUpdates::before {
     position: absolute;
     inset: 0;
@@ -246,7 +287,7 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
     z-index: -3;
     object-fit: cover;
     object-position: 65% center;
-    transform: translateY(var(--hero-drift, 0px)) scale(1.025);
+    scale: 1.04;
   }
   .homeHero::before {
     z-index: -2;
@@ -254,6 +295,9 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
       linear-gradient(90deg, #0b0e0ad9 0%, #0b0e0a30 60%, transparent 85%),
       linear-gradient(0deg, #090c08dd 0%, transparent 43%);
     content: '';
+  }
+  :global(:root[data-theme='light']) .homeHero::before {
+    opacity: 0.83;
   }
   .homeHero::after {
     z-index: -1;
@@ -283,6 +327,7 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
     content: '';
   }
   .homeHero h1 {
+    width: fit-content;
     margin: 0;
     font: 850 clamp(60px, 8vw, 128px) / 1.1 var(--display-font);
     letter-spacing: 0.055em;
@@ -303,25 +348,29 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 12px 17px;
+    gap: 8px 14px;
     margin-top: 33px;
   }
-  .homeActions .button {
+  .homePrimaryLink,
+  .homeThemeToggle {
     display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 25px;
-    min-height: 48px;
-    padding: 10px 18px;
-    color: #171a0e;
-    background: var(--accent);
+    min-height: 46px;
+  }
+  .homePrimaryLink {
+    gap: 18px;
+    padding-inline: 16px;
     font-weight: 700;
   }
-  .homeActions .button:hover {
-    background: #e2ff85;
+  .homePrimaryLink:hover {
+    background: color-mix(in srgb, var(--accent) 84%, var(--text));
+  }
+  .homeThemeToggle {
+    background: #121711a6;
+    color: var(--text);
   }
   #homeResumeLabel {
-    margin: 0;
+    margin: 9px 0 0;
     color: var(--muted);
     font-size: 12px;
   }
@@ -330,15 +379,22 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
     background: #151912;
   }
   .homeExplore::before {
-    z-index: -1;
+    z-index: -2;
+    inset-inline: -36px;
+    width: auto;
     background:
       linear-gradient(115deg, transparent 51%, #b4ce3c17 51% 66%, #b4ce3c0a 66%),
       repeating-linear-gradient(0deg, transparent 0 5px, #e6f6c209 5px 6px),
       radial-gradient(ellipse at 85% 20%, #53612e, transparent 57%);
     content: '';
   }
-  .exploreInner,
-  .updatesInner {
+  .homeExplore::after {
+    z-index: -1;
+    background: linear-gradient(115deg, transparent 44%, #dfff672e 50%, transparent 56%);
+    opacity: 0;
+    content: '';
+  }
+  .featureInner {
     display: grid;
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
     align-items: center;
@@ -383,8 +439,70 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
     color: #171a0e;
     font-weight: 650;
   }
+  .homeOperators {
+    --bg: #dceae2;
+    --text: #192d24;
+    --muted: #455e50;
+    --accent: #365f4c;
+    --border: #597d6a66;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+  }
+  .homeOperators::before {
+    z-index: -1;
+    inset-inline: -36px;
+    width: auto;
+    background:
+      linear-gradient(
+        116deg,
+        transparent 55%,
+        #88a99635 55% 76%,
+        #edfff6a6 76% 77%,
+        transparent 77%
+      ),
+      repeating-linear-gradient(90deg, transparent 0 66px, #597d6a1c 66px 67px),
+      radial-gradient(ellipse at 84% 72%, #9fb9ac 0%, transparent 63%);
+    content: '';
+  }
+  .homeOperators .homePrimaryLink {
+    margin-top: 24px;
+  }
+  .operatorLedger {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    border-block-start: 3px solid var(--accent);
+    background: linear-gradient(116deg, #eaf5edee 67%, #d2e4d8af 67%);
+  }
+  .operatorLedger > div {
+    min-width: 0;
+    padding: 12px clamp(14px, 3vw, 34px);
+    border: 1px solid var(--border);
+    border-block-start: 0;
+  }
+  .operatorLedger > div:first-child {
+    grid-column: 1 / -1;
+    padding-block: 18px;
+  }
+  .operatorLedger > div:last-child {
+    border-inline-start: 0;
+  }
+  .operatorLedger dt {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .operatorLedger dd {
+    margin: 4px 0 0;
+    color: var(--accent);
+    font: 650 clamp(22px, 3vw, 39px) / 1 var(--mono-font);
+    font-variant-numeric: tabular-nums;
+  }
+  .operatorLedger > div:first-child dd {
+    font-size: clamp(41px, 7.4vw, 99px);
+    letter-spacing: -0.055em;
+  }
   .homeUpdates {
-    overflow: hidden;
     border-top: 1px solid var(--line-accent);
     background: var(--panel);
   }
@@ -395,6 +513,7 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
     object-fit: cover;
     object-position: 73% center;
     opacity: 0.26;
+    scale: 1.06;
   }
   .homeUpdates::before {
     z-index: -1;
@@ -438,27 +557,119 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
   .versionActions {
     margin-top: 15px;
   }
-  .versionActions button {
+  .versionLinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .versionLinks :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     min-height: 42px;
   }
   .versionActions p {
     font-size: 12px;
   }
   @media (prefers-reduced-motion: no-preference) {
-    [data-home-entered] [data-home-reveal] {
-      animation: home-scene-arrive 420ms var(--archive-ease) both;
+    .heroTerrain,
+    .versionTerrain {
+      translate: 0 var(--home-drift, 0px);
     }
-    [data-home-entered] [data-home-reveal] + [data-home-reveal] {
-      animation-delay: 65ms;
+    .homeExplore::before,
+    .homeOperators::before {
+      translate: calc(var(--home-drift, 0px) * -0.8) 0;
+    }
+    .homeHero::before {
+      transition: opacity 240ms ease;
+    }
+    .sceneNext span {
+      transition: translate 190ms var(--archive-ease);
+    }
+    .sceneNext:is(:hover, :focus-visible) span {
+      translate: 0 3px;
+    }
+    #homeBackToIntro:is(:hover, :focus-visible) span {
+      translate: 0 -3px;
+    }
+    :global(:root:not([data-startup='loading'])) .heroTerrain {
+      animation: home-terrain-in 1500ms var(--archive-ease) both;
+    }
+    :global(:root:not([data-startup='loading'])) .homeHero h1 {
+      animation: home-title-in 910ms var(--archive-ease) 100ms both;
+    }
+    :global(:root:not([data-startup='loading'])) :is(.heroKicker, #homeIntro, #homeResumeLabel),
+    [data-home-entered] [data-home-reveal='rise'] {
+      animation: home-scene-arrive 690ms var(--archive-ease) var(--home-entry-delay, 0ms) both;
+    }
+    :global(:root:not([data-startup='loading']))
+      :is(.homeActions, .homeSequence):not(:focus-within),
+    [data-home-entered] [data-home-reveal='fade']:not(:focus-within) {
+      animation: home-action-arrive 690ms var(--archive-ease) var(--home-entry-delay, 0ms) both;
+    }
+    #homeIntro {
+      --home-entry-delay: 235ms;
+    }
+    .homeActions,
+    #homeResumeLabel {
+      --home-entry-delay: 350ms;
+    }
+    .homeSequence {
+      --home-entry-delay: 445ms;
+    }
+    [data-home-reveal] + [data-home-reveal] {
+      --home-entry-delay: 135ms;
+    }
+    .homeExplore[data-home-entered]::after {
+      animation: home-scan-in 1120ms ease-out both;
+    }
+    @keyframes home-terrain-in {
+      from {
+        scale: 1.15;
+      }
+      to {
+        scale: 1.04;
+      }
+    }
+    @keyframes home-title-in {
+      from {
+        clip-path: polygon(-2% -5%, 8% -5%, -2% 105%, -2% 105%);
+        translate: 0 8px;
+      }
+      to {
+        clip-path: polygon(-2% -5%, 113% -5%, 102% 105%, -2% 105%);
+        translate: 0 0;
+      }
     }
     @keyframes home-scene-arrive {
       from {
-        opacity: 0.3;
-        transform: translateY(18px);
+        opacity: 0;
+        translate: 0 24px;
       }
       to {
         opacity: 1;
-        transform: none;
+        translate: 0 0;
+      }
+    }
+    @keyframes home-action-arrive {
+      from {
+        opacity: 0.5;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+    @keyframes home-scan-in {
+      0% {
+        opacity: 0;
+        translate: -44% 0;
+      }
+      28% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        translate: 45% 0;
       }
     }
   }
@@ -466,24 +677,19 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
     :global(:root[data-page='home'] astro-dev-toolbar) {
       display: none;
     }
-    .homeSequence {
-      inset: auto auto max(8px, env(safe-area-inset-bottom)) 50%;
-      display: flex;
-      transform: translateX(-50%);
-      padding: 1px;
-      border: 1px solid #dceba56e;
-      white-space: nowrap;
-    }
-    .homeSequence a {
-      min-height: 44px;
-      padding-inline: 9px;
-    }
     .sceneInner,
     .heroInner {
-      padding: 48px var(--home-gutter) 105px;
+      padding-block: 40px;
     }
-    .sceneNext {
-      bottom: 59px;
+    .heroInner {
+      padding-block-end: 24px;
+    }
+    .homeSequence {
+      border-block-start: 1px solid var(--border);
+      column-gap: clamp(6px, 2vw, 14px);
+    }
+    .homeSequence .sceneNext {
+      gap: 5px;
     }
     .homeHero {
       align-items: end;
@@ -498,10 +704,13 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
       font-size: clamp(46px, 12vw, 72px);
     }
     .homeActions {
+      gap: 8px;
       margin-top: 24px;
     }
-    .exploreInner,
-    .updatesInner {
+    .homeActions .homePrimaryLink {
+      padding-inline: 12px;
+    }
+    .featureInner {
       grid-template-columns: minmax(0, 1fr);
     }
     .versionTerrain {

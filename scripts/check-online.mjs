@@ -16,20 +16,32 @@ assert.match(page, /import.*reader\/app\.js/);
 for (const [name, html] of Object.entries(pages)) {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, `${name}: duplicate component IDs`);
-  for (const id of [
-    'homeNav',
-    'readerNav',
-    'operatorNav',
-    'thanksNav',
-    'topSearchForm',
-    'themeToggle',
-  ])
-    assert.ok(html.includes(`id="${id}"`), `${name}: missing shared #${id}`);
-  assert.match(html, /<a\b[^>]*\bid="operatorNav"[^>]*\bhref="\/PRTS-Reader-online\/operators\/"/);
+  assert.ok(ids.includes('themeToggle'), `${name}: missing theme control`);
+  for (const id of ['homeNav', 'readerNav', 'operatorNav', 'thanksNav', 'topSearchForm']) {
+    assert.equal(ids.includes(id), name !== 'home', `${name}: unexpected #${id} presence`);
+  }
+  if (name !== 'home') {
+    assert.match(
+      html,
+      /<a\b[^>]*\bid="operatorNav"[^>]*\bhref="\/PRTS-Reader-online\/operators\/"/,
+    );
+  }
   assert.match(html, /src="\/PRTS-Reader-online\/preferences\.js\?v=/);
   assert.match(html, /action="\/PRTS-Reader-online\/reader\/"/);
   assert.match(html, /name="q"/);
   assert.match(html, /href="\/PRTS-Reader-online\/acknowledgements\/"/);
+}
+assert.doesNotMatch(pages.home, /<header\b[^>]*\bappHeader\b/);
+for (const [scene, pattern] of [
+  ['home-intro', /id="homeRead"[^>]*href="\/PRTS-Reader-online\/reader\/"[\s\S]*id="themeToggle"/],
+  ['home-explore', /<form\b[^>]*action="\/PRTS-Reader-online\/reader\/"[\s\S]*id="homeQuery"/],
+  ['home-operators', /id="homeOperatorLibrary"[^>]*href="\/PRTS-Reader-online\/operators\/"/],
+  ['home-versions', /id="homeThanks"[^>]*href="\/PRTS-Reader-online\/acknowledgements\/"/],
+]) {
+  const section = pages.home.match(
+    new RegExp(`<section\\b[^>]*id="${scene}"[^>]*>([\\s\\S]*?)</section>`),
+  );
+  assert.match(section?.[1] ?? '', pattern, `home: unexpected entry points in #${scene}`);
 }
 assert.doesNotMatch(pages.home, /id="(?:readerView|searchView|notesPanel)"/);
 assert.doesNotMatch(pages.reader, /id="homeView"/);
@@ -92,6 +104,7 @@ for (const file of [
 for (const id of [
   'homeView',
   'homeRead',
+  'homeReadLabel',
   'homeResumeLabel',
   'sources',
   'sourceDialog',

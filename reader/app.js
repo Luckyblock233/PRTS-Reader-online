@@ -615,8 +615,8 @@ function resumeReader() {
   }
   if (resumePosition) navigate(resumePosition.chapterId, resumePosition.index, resumePosition);
 }
-function openSearch(query = '', field = 'all') {
-  openPage('search');
+function openSearch(query = '', field = 'all', push = true) {
+  openPage('search', push);
   searchReturn = null;
   const params = new URLSearchParams();
   if (query) params.set('q', query);
@@ -651,7 +651,7 @@ function openSearchFromUrl() {
     return;
   }
   const params = new URLSearchParams(location.search);
-  openSearch(params.get('q') || '', params.get('field') === 'text' ? 'text' : 'all');
+  openSearch(params.get('q') || '', params.get('field') === 'text' ? 'text' : 'all', false);
 }
 const operatorLibrary = initOperatorLibrary(
   () => catalog,
