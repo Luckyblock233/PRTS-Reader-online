@@ -1,6 +1,7 @@
 import { siteUrl } from './static-data.js';
 import { groupActivityReleases } from './activity-calendar.js';
 import { initReaderNavigation, showView } from './application.js';
+import { initChapterGallery } from './chapter-gallery.js';
 import { initCorpusSearch, setSearchSnapshot } from './corpus-search.js';
 import { formatExcerptMarkdown } from './excerpt-export.js';
 import { initOperatorLibrary, operatorRoute } from './operator-library.js';
@@ -360,6 +361,7 @@ async function navigate(
     const c = await json(`${dataBase}/chapters/${id}.json`);
     if (version !== request) return;
     current = c;
+    $('chapterGalleryOpen').disabled = false;
     selected = null;
     resumePosition = { chapterId: id, index: null };
     searchHighlight = typeof keyword === 'string' ? keyword.trim() : '';
@@ -561,9 +563,17 @@ $('import').onchange = async (e) => {
 };
 window.addEventListener('beforeunload', saveDraft);
 window.addEventListener('pagehide', saveDraft);
-initFigureViewer();
+const openImage = initFigureViewer();
 const isProse = () => $('mode').value === 'read' && !$('speaker').value && !$('find').value.trim();
 const isReading = () => !loadingChapter && document.documentElement.dataset.view === 'reader';
+initChapterGallery({
+  getChapter: () => (isReading() ? current : null),
+  openImage,
+  locate(index) {
+    jump(index);
+    $('line-' + index)?.focus({ preventScroll: true });
+  },
+});
 const readingProgress = initReadingProgress({
   isProse,
   isTracking: () => isReading() && isProse(),

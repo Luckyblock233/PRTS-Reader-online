@@ -43,6 +43,9 @@ export function initFigureViewer() {
   let fitting = true;
   let drag = null;
   let returnFocus = null;
+  let restorePosition = true;
+  const main = document.querySelector('#readerView main');
+  const notes = $('notesPanel');
   let readingScroll = 0;
   let notesScroll = 0;
 
@@ -83,15 +86,15 @@ export function initFigureViewer() {
     fitting = false;
     renderZoom(zoom * factor, point);
   }
-  $('figureOpen').onclick = () => {
-    if (!currentFigure) return;
-    const figure = currentFigure;
-    returnFocus = document.activeElement;
-    readingScroll = document.querySelector('#readerView main').scrollTop;
-    notesScroll = $('notesPanel').scrollTop;
+  function openImage(figure, trigger = document.activeElement) {
+    if (!figure || dialog.open) return;
+    returnFocus = trigger;
+    restorePosition = true;
+    readingScroll = main.scrollTop;
+    notesScroll = notes.scrollTop;
     $('figureViewerTitle').textContent = figure.name;
     $('figureViewerSource').textContent = [
-      `figure_art · ${figure.ref}`,
+      `${figure.field ?? 'figure_art'} · ${figure.ref}`,
       figure.member,
       `${figure.pointer ?? ''} · sourceId=${figure.sourceId ?? '—'}`,
     ]
@@ -106,14 +109,24 @@ export function initFigureViewer() {
     dialog.showModal();
     if (image.complete && image.naturalWidth) fit();
     closeButton.focus({ preventScroll: true });
-  };
+  }
+  $('figureOpen').onclick = (event) => openImage(currentFigure, event.currentTarget);
   closeButton.onclick = () => dialog.close();
   dialog.addEventListener('close', () => {
+    if (dialog.open) return;
     drag = null;
     viewport.classList.remove('dragging');
-    returnFocus?.focus({ preventScroll: true });
-    document.querySelector('#readerView main').scrollTop = readingScroll;
-    $('notesPanel').scrollTop = notesScroll;
+    if (restorePosition) {
+      returnFocus?.focus({ preventScroll: true });
+      main.scrollTop = readingScroll;
+      notes.scrollTop = notesScroll;
+    }
+    returnFocus = null;
+  });
+  window.addEventListener('reader:viewchange', () => {
+    if (!dialog.open) return;
+    restorePosition = false;
+    dialog.close();
   });
   $('figureZoomIn').onclick = () => changeZoom(1.25);
   $('figureZoomOut').onclick = () => changeZoom(1 / 1.25);
@@ -170,4 +183,5 @@ export function initFigureViewer() {
   new ResizeObserver(() => {
     if (dialog.open && fitting && image.naturalWidth) fit();
   }).observe(viewport);
+  return openImage;
 }

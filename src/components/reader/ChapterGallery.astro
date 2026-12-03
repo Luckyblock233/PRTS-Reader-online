@@ -1,0 +1,137 @@
+<dialog id="chapterGallery" class="chapterGallery" aria-labelledby="chapterGalleryTitle">
+  <header class="galleryHeader">
+    <div>
+      <h2 id="chapterGalleryTitle">本篇插图</h2>
+      <p id="chapterGalleryContext" class="hint"></p>
+    </div>
+    <button id="chapterGalleryClose" type="button" autofocus>
+      关闭
+    </button>
+  </header>
+  <div class="galleryScroll">
+    <p class="hint">按脚本中首次出现的顺序排列，可能含本篇后续剧情。</p>
+    <p id="chapterGalleryStatus" role="status"></p>
+    <ul id="chapterGalleryList" class="galleryGrid" aria-label="本篇插图与背景"></ul>
+  </div>
+</dialog>
+
+<style>
+  :global(html:has(#chapterGallery[open])) {
+    overflow: hidden;
+  }
+  .chapterGallery {
+    width: min(900px, calc(100% - 24px));
+    max-height: min(820px, calc(100dvh - 24px));
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+  .chapterGallery[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .chapterGallery::backdrop {
+    background: #0008;
+  }
+  .galleryHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px clamp(14px, 4vw, 24px);
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .galleryHeader h2,
+  .galleryHeader p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .galleryHeader button {
+    flex-shrink: 0;
+    min-height: 44px;
+  }
+  .galleryScroll {
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 12px clamp(14px, 4vw, 24px) 20px;
+  }
+  .galleryScroll > p {
+    margin: 0 0 10px;
+  }
+  #chapterGalleryStatus:empty {
+    display: none;
+  }
+  .galleryGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .galleryGrid :global(.galleryCard) {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--panel);
+  }
+  .galleryGrid :global(.galleryThumb) {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+    overflow: hidden;
+  }
+  .galleryGrid :global(.galleryThumb:disabled) {
+    opacity: 1;
+  }
+  .galleryGrid :global(.galleryThumb:enabled) {
+    cursor: zoom-in;
+  }
+  .galleryGrid :global(.galleryThumb:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: -3px;
+  }
+  .galleryGrid :global(.galleryThumb img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+  }
+  .galleryGrid :global(.galleryThumb[data-loaded] img) {
+    opacity: 1;
+  }
+  .galleryGrid :global(.galleryCaption) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+  }
+  .galleryGrid :global(.galleryCaption p) {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+  }
+  .galleryGrid :global(.galleryCaption button) {
+    min-height: 36px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+</style>

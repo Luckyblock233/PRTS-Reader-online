@@ -13,9 +13,11 @@
 - 数据适配源为 [3aKHP/arknights-data-pipeline](https://github.com/3aKHP/arknights-data-pipeline)，读取其 Release 中的 `manifest.json` 与 `zh_CN.zip`。其流水线使用的 ASTR 来源由发布清单记录。
 - 感谢 [050644zf/ASTR-Script](https://github.com/050644zf/ASTR-Script) 提供的剧情脚本转换工作。阅读器展示数据流水线发布的转换结果，具体使用版本以各次发布清单为准。
 
-## 角色立绘
+## 角色立绘、剧情插图与背景
 
 感谢 [ArknightsAssets/ArknightsAssets2](https://github.com/ArknightsAssets/ArknightsAssets2) 的资源整理。AVG 立绘按需从固定资源提交读取，详见 [立绘来源记录](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/config/figure-source.json)。
+
+剧情插图和背景使用该仓库固定提交中的 AVG 资源，按脚本引用加载。资源提交和文件名记录在 [剧情图片来源](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/config/scene-source.json)。
 
 ## 社区参考
 
@@ -24,7 +26,7 @@
 ## 权利说明
 
 - 游戏文本、游戏图片和相关角色等内容的权利归原权利人所有。第三方下载或缓存仓库的代码许可不等于游戏素材许可。
-- 源码仓库不提交剧情发布包、生成的剧情全文、立绘缓存或个人笔记。在线站点的发布构建包含用于阅读的剧情数据，立绘从上游资源按需加载。使用、下载或再分发第三方内容时，应遵守其适用的许可与使用条件。
+- 源码仓库不提交剧情发布包、生成的剧情全文、图片缓存或个人笔记。在线站点的发布构建包含用于阅读的剧情数据，剧情图片从上游资源按需加载。使用、下载或再分发第三方内容时，应遵守其适用的许可与使用条件。
 - 应用代码的 MIT 许可不授予游戏文本、图片、角色或 Wiki 内容的额外使用权。字体单独遵循 SIL Open Font License 1.1。
 
 本项目为非官方阅读工具，不代表游戏官方或数据源维护者；列出来源与致谢不表示获得其背书。
