@@ -1,6 +1,8 @@
 import { siteUrl } from './static-data.js';
+import { groupActivityReleases } from './activity-calendar.js';
 import { initReaderNavigation, showView } from './application.js';
 import { initCorpusSearch, setSearchSnapshot } from './corpus-search.js';
+import { formatExcerptMarkdown } from './excerpt-export.js';
 import { initOperatorLibrary, operatorRoute } from './operator-library.js';
 import { speakerColor, showFigure, clearFigure, setFigureSnapshot } from './features.js';
 import { initFigureViewer } from './figure-viewer.js';
@@ -29,6 +31,7 @@ let catalog,
 const byId = new Map();
 const eventsById = new Map();
 const chaptersByEvent = new Map();
+let activityYears = [];
 let loadingChapter = false;
 let searchHighlight = '';
 let searchReturn;
@@ -94,13 +97,12 @@ function saveDraft() {
   renderNotes();
 }
 function renderNotes() {
-  $('noteCount').textContent = records.filter((r) => r.note || r.bookmark).length;
+  const saved = records.filter((r) => r.note || r.bookmark);
+  $('noteCount').textContent = saved.length;
+  $('exportSavedExcerpts').disabled = !saved.length;
   const list = $('noteList');
   list.replaceChildren();
-  for (const r of records
-    .filter((r) => r.note || r.bookmark)
-    .slice()
-    .reverse()) {
+  for (const r of saved.reverse()) {
     const c = byId.get(r.chapterId);
     const b = make(
       'button',
@@ -119,9 +121,11 @@ function renderTree() {
   tree.replaceChildren();
   const sort = $('sort').value;
   const isStoryline = sort === 'storyline';
+  const isActivityYear = sort === 'activity-year';
   $('storylinePicker').hidden = !isStoryline;
+  $('activityYearPicker').hidden = !isActivityYear;
   let total = 0;
-  function appendEvent(ev, label = ev.name) {
+  function appendEvent(ev, label = ev.name, parent = tree, releaseDate) {
     const chapters = (chaptersByEvent.get(ev.id) || []).filter(
       (c) =>
         (!type || c.type === type) &&
@@ -133,6 +137,11 @@ function renderTree() {
     d.open = !!q || ev.id === current?.meta.eventId;
     const s = make('summary', '', label);
     s.append(make('span', '', chapters.length));
+    if (releaseDate) {
+      const date = make('time', 'activityDate', releaseDate.slice(5));
+      date.dateTime = releaseDate;
+      s.append(date);
+    }
     d.append(s);
     for (const c of chapters) {
       const b = make(
@@ -144,7 +153,7 @@ function renderTree() {
       b.onclick = () => navigate(c.id);
       d.append(b);
     }
-    tree.append(d);
+    parent.append(d);
   }
   if (isStoryline) {
     const storyline = catalog.storylines?.find((line) => line.id === $('storylineSelect').value);
@@ -161,6 +170,16 @@ function renderTree() {
         tree.append(make('p', 'hint', `${label} · 暂无关联章节`));
       }
     }
+  } else if (isActivityYear) {
+    const yearFilter = $('activityYear').value;
+    for (const { year, events } of activityYears) {
+      if (yearFilter && yearFilter !== year) continue;
+      const group = make('section');
+      group.append(make('h3', 'activityYearHeading', `${year} 年`));
+      for (const { event, date } of events)
+        appendEvent(event, event.name, group, `${year}-${date}`);
+      if (group.childElementCount > 1) tree.append(group);
+    }
   } else {
     const events = catalog.events.slice();
     if (sort === 'release') events.sort((a, b) => (b.startTime ?? -1) - (a.startTime ?? -1));
@@ -172,7 +191,7 @@ function renderTree() {
       );
     for (const event of events) appendEvent(event);
   }
-  if (!total) tree.append(make('p', 'hint', '没有匹配章节'));
+  if (!total) tree.append(make('p', 'hint', isActivityYear ? '没有匹配的活动' : '没有匹配章节'));
   revealCurrentChapter();
 }
 function highlight(parent, text, q) {
@@ -302,6 +321,7 @@ function selectLine(index, preserveLocation = false) {
   $('selection').textContent =
     `${current.meta.member}\n${selected.pointer} · sourceId=${selected.sourceId}`;
   $('selectedQuote').textContent = plain(selected.text).slice(0, 240) || '此段为脚本指令';
+  $('exportExcerpt').disabled = false;
   $('lineRaw').textContent = JSON.stringify(selected.raw, null, 2);
   $('note').value = rec()?.note || '';
   $('bookmark').textContent = rec()?.bookmark ? '★ 已收藏' : '☆ 收藏段落';
@@ -348,6 +368,7 @@ async function navigate(
     $('note').value = '';
     $('selection').textContent = '请选择段落';
     $('selectedQuote').textContent = '请选择段落';
+    $('exportExcerpt').disabled = true;
     $('lineRaw').textContent = '';
     $('speaker').replaceChildren(make('option', '', '全部说话人'));
     $('speaker').firstChild.value = '';
@@ -400,7 +421,7 @@ async function navigate(
 }
 for (const id of ['mode', 'speaker', 'find'])
   $(id).addEventListener(id === 'find' ? 'input' : 'change', renderContent);
-for (const id of ['type', 'sort', 'catalogSearch', 'storylineSelect'])
+for (const id of ['type', 'sort', 'catalogSearch', 'storylineSelect', 'activityYear'])
   $(id).addEventListener(
     id === 'catalogSearch' ? 'input' : 'change',
     () => catalog && renderTree(),
@@ -428,29 +449,68 @@ $('bookmark').onclick = () => {
   renderNotes();
   $('bookmark').textContent = r.bookmark ? '★ 已收藏' : '☆ 收藏段落';
 };
+function downloadFile(content, filename, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = make('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 $('export').onclick = () => {
   if (!catalog) return;
   saveDraft();
-  const blob = new Blob(
-    [
-      JSON.stringify(
-        {
-          schemaVersion: 'reader-notes/v1',
-          snapshotId: catalog.snapshot.id,
-          exportedAt: stamp(),
-          records,
-        },
-        null,
-        2,
-      ),
-    ],
-    { type: 'application/json' },
+  const content = JSON.stringify(
+    {
+      schemaVersion: 'reader-notes/v1',
+      snapshotId: catalog.snapshot.id,
+      exportedAt: stamp(),
+      records,
+    },
+    null,
+    2,
   );
-  const a = make('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'terra-notes.json';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  downloadFile(content, 'terra-notes.json', 'application/json');
+};
+function exportExcerpts(entries, filename) {
+  const link = new URL($('notesPane').dataset.excerptBase, location.origin);
+  const cited = entries.map(({ chapter, ...entry }) => {
+    link.hash = `${chapter.id}/${entry.index}`;
+    return { ...entry, chapter, eventName: eventsById.get(chapter.eventId)?.name, href: link.href };
+  });
+  downloadFile(
+    formatExcerptMarkdown(catalog.snapshot, cited),
+    filename,
+    'text/markdown;charset=utf-8',
+  );
+}
+$('exportExcerpt').onclick = () => {
+  if (!selected) return;
+  const { index, sourceId, pointer, speaker, text } = selected;
+  exportExcerpts(
+    [
+      {
+        chapter: current.meta,
+        index,
+        sourceId,
+        pointer,
+        speaker,
+        quote: text,
+        note: $('note').value,
+      },
+    ],
+    `terra-excerpt-${current.meta.id}-${index}.md`,
+  );
+};
+$('exportSavedExcerpts').onclick = () => {
+  saveDraft();
+  const entries = [];
+  for (const record of records) {
+    if (!record.note && !record.bookmark) continue;
+    const chapter = byId.get(record.chapterId);
+    if (chapter) entries.push({ ...record, chapter });
+  }
+  if (entries.length) exportExcerpts(entries, 'terra-excerpts.md');
 };
 $('import').onchange = async (e) => {
   const f = e.target.files[0];
@@ -691,6 +751,7 @@ try {
       {
         MAINLINE: '主线',
         ACTIVITY: '活动',
+        MINI_ACTIVITY: '小型活动',
         ROGUELIKE: '集成战略',
         EXTRA: '补充',
         NONE: '其他 / 密录',
@@ -698,6 +759,12 @@ try {
     );
     o.value = t;
     $('type').append(o);
+  }
+  activityYears = groupActivityReleases(catalog.events);
+  for (const { year } of activityYears) {
+    const option = make('option', '', `${year} 年`);
+    option.value = year;
+    $('activityYear').append(option);
   }
   renderTree();
   renderNotes();

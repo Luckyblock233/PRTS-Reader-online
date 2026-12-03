@@ -36,13 +36,19 @@ for (const [name, html] of Object.entries(pages)) {
 }
 assert.doesNotMatch(pages.home, /id="(?:readerView|searchView|notesPanel)"/);
 assert.doesNotMatch(pages.reader, /id="homeView"/);
+assert.match(
+  pages.reader,
+  /data-excerpt-base="(?:https?:\/\/[^/"]+)?\/PRTS-Reader-online\/reader\/"/,
+);
 assert.doesNotMatch(pages.acknowledgements, /id="(?:readerView|homeView|notesPanel)"/);
 assert.match(pages.home, /id="homePublishedAt"[^>]*datetime=/);
 assert.match(app, /siteUrl\(url\)/);
 for (const file of [
   'reader/app.js',
+  'reader/activity-calendar.js',
   'reader/application.js',
   'reader/corpus-search.js',
+  'reader/excerpt-export.js',
   'reader/operator-library.js',
   'reader/operator-card.js',
   'reader/speaker-search.js',

@@ -540,6 +540,7 @@
 }
 #readerView #notesPane .actions {
   margin-top: 10px;
+  flex-wrap: wrap;
 }
 #readerView .sourceDetails,
 #readerView .savedNotes {
