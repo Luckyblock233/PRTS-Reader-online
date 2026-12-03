@@ -24,6 +24,8 @@ export function initChapterCatalog({ getPosition, onSelect, eventsById, chapters
   const tree = $('tree');
   const search = $('catalogSearch');
   const sortControl = $('sort');
+  const typeControl = $('type');
+  const reset = $('catalogReset');
   const indexScroll = $('catalogIndexScroll');
   const scroll = $('catalogScroll');
   const entries = $('catalogEntries');
@@ -37,6 +39,7 @@ export function initChapterCatalog({ getPosition, onSelect, eventsById, chapters
   let renderedPosition;
   let selectedGroup;
   let selectedButton;
+  let indexReturnScroll = 0;
 
   function choose(id, index) {
     dialog.close();
@@ -45,7 +48,7 @@ export function initChapterCatalog({ getPosition, onSelect, eventsById, chapters
 
   function chapterRow(entry, isCurrent) {
     const { chapter, index, label, reference } = entry;
-    const row = make('div', 'catalogEntry');
+    const row = make('li', 'catalogEntry');
     const button = make('button', 'catalogChapter');
     button.type = 'button';
     const fallback = chapterTypeLabels[chapter.type] ?? chapter.type;
@@ -86,21 +89,24 @@ export function initChapterCatalog({ getPosition, onSelect, eventsById, chapters
       ? `${amount} ${group.entries[0].index === undefined ? '篇' : '条纪年定位'}`
       : '';
     count.hidden = !count.textContent;
-    const ledger = make('div', 'catalogLedger');
     if (group?.entries.length) {
+      const ledger = make('ol', 'catalogLedger');
       const related = group.entries.filter(({ chapter }) => chapter.id === position.chapterId);
       const current = related.find(({ index }) => index === position.index) ?? related[0];
       for (const entry of group.entries) ledger.append(chapterRow(entry, entry === current));
+      entries.replaceChildren(ledger);
     } else {
-      ledger.append(make('p', 'hint', group ? '暂无关联章节。' : '试试其他关键词或筛选条件。'));
+      entries.replaceChildren(
+        make('p', 'hint', group ? '暂无关联章节。' : '试试其他关键词或筛选条件。'),
+      );
     }
-    entries.replaceChildren(ledger);
     scroll.scrollTop = 0;
     revealIn(scroll, entries.querySelector('[aria-current]'));
   }
 
   function renderIndex(position, preferredKey) {
     const sort = sortControl.value;
+    reset.disabled = !search.value && !typeControl.value && sort === 'source';
     const keepUndatedOpen = tree.querySelector('.catalogUndated')?.open;
     $('storylinePicker').hidden = sort !== 'storyline';
     $('activityYearPicker').hidden = sort !== 'activity-year';
@@ -113,7 +119,7 @@ export function initChapterCatalog({ getPosition, onSelect, eventsById, chapters
       storyChronology,
       sort,
       query: search.value,
-      type: $('type').value,
+      type: typeControl.value,
       year: sort === 'chronology' ? $('chronologyYear').value : $('activityYear').value,
       storylineId: $('storylineSelect').value,
     });
@@ -136,26 +142,31 @@ export function initChapterCatalog({ getPosition, onSelect, eventsById, chapters
         const button = make('button', 'catalogGroup');
         button.type = 'button';
         button.setAttribute('aria-controls', 'catalogStage');
-        const meta = make('span', 'catalogGroupMeta', group.entries.length || '暂无');
+        const amount = group.entries.length;
+        const unit = group.entries[0]?.index === undefined ? '篇' : '条';
+        const meta = make('span', 'catalogGroupMeta', amount ? `${amount} ${unit}` : '暂无');
         if (group.date) {
           const time = make('time', '', group.date.slice(5));
           time.dateTime = group.date;
           meta.append(time);
         }
         button.append(make('span', '', group.label), meta);
-        button.onclick = () => {
+        button.onclick = (event) => {
+          indexReturnScroll = indexScroll.scrollTop;
           dialog.dataset.step = 'chapters';
           showGroup(group, button, renderedPosition);
-          if (narrow.matches) title.focus({ preventScroll: true });
+          if (narrow.matches || event.detail === 0) title.focus({ preventScroll: true });
         };
         if (group === target) targetButton = button;
         block.append(button);
       }
       index.append(block);
     }
-    if (!groups.length) index.append(make('p', 'hint', '没有匹配的分组。'));
+    if (!groups.length)
+      index.append(make('p', 'hint', '没有匹配的分组。可以换个关键词或重置筛选。'));
     tree.replaceChildren(index);
     renderedPosition = position;
+    indexReturnScroll = 0;
     indexScroll.scrollTop = 0;
     showGroup(target, targetButton, position);
     revealIn(indexScroll, targetButton);
@@ -197,12 +208,24 @@ export function initChapterCatalog({ getPosition, onSelect, eventsById, chapters
       (sortControl.value === 'chronology' && renderedPosition.index !== position.index)
     ) {
       renderIndex(position);
-    }
+    } else revealIn(indexScroll, selectedButton);
   };
   $('catalogGroupsBack').onclick = () => {
     dialog.dataset.step = 'groups';
+    indexScroll.scrollTop = indexReturnScroll;
     (selectedButton ?? search).focus({ preventScroll: true });
     revealIn(indexScroll, selectedButton);
+  };
+  reset.onclick = () => {
+    search.value = '';
+    sortControl.value = 'source';
+    typeControl.value = '';
+    $('storylineSelect').selectedIndex = 0;
+    $('activityYear').value = '';
+    $('chronologyYear').value = '';
+    dialog.dataset.step = 'groups';
+    renderIndex(getPosition());
+    (selectedButton ?? indexScroll).focus({ preventScroll: true });
   };
   $('catalogClose').onclick = () => dialog.close();
   search.addEventListener('keydown', (event) => {

@@ -5,63 +5,70 @@
   data-step="groups"
 >
   <header class="catalogHeader">
-    <div class="catalogHeading">
-      <h2 id="chapterPanelTitle">章节目录</h2>
-      <p id="catalogMatchCount" role="status"></p>
-    </div>
-    <label class="catalogQuery">
-      <span>查找章节</span>
-      <input id="catalogSearch" type="search" placeholder="活动、篇名、代号" />
-    </label>
+    <h2 id="chapterPanelTitle">章节目录</h2>
     <button id="catalogClose" type="button" autofocus>
       返回正文
     </button>
   </header>
   <div class="catalogNavigator">
-    <div class="catalogFilters">
-      <label>
-        <span>剧情类型</span>
-        <select id="type">
-          <option value="">全部类型</option>
-        </select>
+    <div class="catalogControls">
+      <label class="catalogQuery">
+        <span>查找章节</span>
+        <input id="catalogSearch" type="search" placeholder="活动、篇名、代号" />
       </label>
-      <label>
-        <span>目录排序</span>
-        <select id="sort">
-          <option value="source">目录顺序</option>
-          <option value="release">活动开放时间 ↓</option>
-          <option value="activity-year">活动年份</option>
-          <option value="chronology">泰拉纪年</option>
-          <option id="storylineOption" value="storyline" hidden disabled>
-            曲谱
-          </option>
-        </select>
-      </label>
-      <label id="storylinePicker" hidden>
-        <span>曲谱乐章</span>
-        <select id="storylineSelect"></select>
-      </label>
-      <label id="activityYearPicker" hidden>
-        <span>国服开放年份</span>
-        <select id="activityYear">
-          <option value="">全部年份</option>
-        </select>
-      </label>
-      <label id="chronologyPicker" hidden>
-        <span>剧情内年份</span>
-        <select id="chronologyYear">
-          <option value="">全部年代</option>
-        </select>
-      </label>
+      <div class="catalogFilters">
+        <label>
+          <span>目录排序</span>
+          <select id="sort">
+            <option value="source">目录顺序</option>
+            <option value="release">开放时间 ↓</option>
+            <option value="activity-year">活动年份</option>
+            <option value="chronology">泰拉纪年</option>
+            <option id="storylineOption" value="storyline" hidden disabled>
+              曲谱
+            </option>
+          </select>
+        </label>
+        <label>
+          <span>剧情类型</span>
+          <select id="type">
+            <option value="">全部类型</option>
+          </select>
+        </label>
+        <label id="storylinePicker" hidden>
+          <span>曲谱乐章</span>
+          <select id="storylineSelect"></select>
+        </label>
+        <label id="activityYearPicker" hidden>
+          <span>国服开放年份</span>
+          <select id="activityYear">
+            <option value="">全部年份</option>
+          </select>
+        </label>
+        <label id="chronologyPicker" hidden>
+          <span>剧情内年份</span>
+          <select id="chronologyYear">
+            <option value="">全部年代</option>
+          </select>
+        </label>
+      </div>
     </div>
     <div class="catalogIndexHead">
-      <h3 id="catalogGroupsTitle">剧情分组</h3>
-      <button id="catalogBackToTop" type="button" aria-label="回到分组顶部">
-        ↑ 顶部
-      </button>
+      <div>
+        <h3 id="catalogGroupsTitle">剧情分组</h3>
+        <p id="catalogMatchCount" role="status"></p>
+      </div>
+      <div class="catalogIndexActions">
+        <button id="catalogReset" type="button" aria-label="重置目录筛选和排序" disabled>
+          重置
+        </button>
+        <button id="catalogBackToTop" type="button" aria-label="回到分组顶部">
+          ↑ 顶部
+        </button>
+      </div>
     </div>
-    <div id="catalogIndexScroll">
-      <nav id="tree" aria-labelledby="catalogGroupsTitle"></nav>
+    <div id="catalogIndexScroll" tabindex="0" role="region" aria-labelledby="catalogGroupsTitle">
+      <div id="tree"></div>
     </div>
   </div>
   <section class="catalogStage" id="catalogStage" aria-labelledby="catalogGroupTitle">
@@ -69,13 +76,15 @@
       <button id="catalogGroupsBack" type="button">
         ← 返回分组
       </button>
-      <p id="catalogGroupContext" hidden></p>
       <h3 id="catalogGroupTitle" tabindex="-1">
         篇目
       </h3>
-      <p id="catalogGroupCount" hidden></p>
+      <div class="catalogStageMeta">
+        <p id="catalogGroupContext" hidden></p>
+        <p id="catalogGroupCount" hidden></p>
+      </div>
     </div>
-    <div id="catalogScroll" class="catalogScroll">
+    <div id="catalogScroll" class="catalogScroll" tabindex="0" aria-label="分组篇目" role="region">
       <div id="catalogEntries"></div>
     </div>
   </section>
@@ -87,7 +96,8 @@
   }
   .chapterCatalog {
     --archive-entry-offset: translateX(-72px);
-    --catalog-gutter: clamp(16px, 3vw, 38px);
+    --catalog-gutter: clamp(18px, 3vw, 38px);
+    --catalog-index-gutter: clamp(12px, 1.7vw, 22px);
     position: fixed;
     inset: 0 auto 0 0;
     width: min(1160px, calc(100% - 7vw));
@@ -104,32 +114,38 @@
   }
   .chapterCatalog[open] {
     display: grid;
-    grid-template-columns: clamp(275px, 30%, 350px) minmax(0, 1fr);
+    grid-template-columns: clamp(260px, 31%, 350px) minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
   }
   .catalogHeader {
-    display: grid;
+    display: flex;
     grid-column: 1 / -1;
-    grid-template-columns: minmax(0, 1fr) minmax(160px, 340px) auto;
-    align-items: end;
-    gap: 16px;
-    padding: 24px var(--catalog-gutter) 20px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px var(--catalog-gutter);
     border-bottom: 1px solid var(--line-accent);
-    background: var(--panel);
+    background: linear-gradient(110deg, var(--active), var(--panel) 44%);
   }
-  .catalogHeading h2,
+  .catalogHeader h2,
   #catalogGroupTitle {
     margin: 0;
-    font: 750 clamp(26px, 4vw, 40px) / 1.13 var(--display-font);
     overflow-wrap: anywhere;
   }
+  .catalogHeader h2 {
+    font: 760 clamp(23px, 3vw, 31px) / 1.2 var(--display-font);
+  }
+  #catalogGroupTitle {
+    font: 760 clamp(27px, 4.4vw, 53px) / 1.12 var(--display-font);
+  }
   #catalogMatchCount {
-    margin: 8px 0 0;
+    margin: 3px 0 0;
     color: var(--muted);
     font: 12px / 1.4 var(--mono-font);
   }
   #catalogClose {
-    min-height: 42px;
+    flex-shrink: 0;
+    min-height: 44px;
     white-space: nowrap;
   }
   .catalogQuery,
@@ -153,14 +169,20 @@
     display: grid;
     grid-template-rows: auto auto minmax(0, 1fr);
     min-width: 0;
+    min-height: 0;
     border-inline-end: 1px solid var(--border);
-    background: linear-gradient(180deg, var(--panel), var(--bg) 470px);
+    background: var(--bg);
+  }
+  .catalogControls {
+    display: grid;
+    gap: 10px;
+    padding: 13px var(--catalog-index-gutter);
+    background: var(--panel);
   }
   .catalogFilters {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 9px;
-    padding: 18px 16px;
   }
   .catalogFilters label:nth-child(n + 3) {
     grid-column: 1 / -1;
@@ -170,28 +192,39 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    margin-inline: 16px;
-    padding-block: 7px;
+    padding: 7px var(--catalog-index-gutter);
     border-block: 1px solid var(--border);
+    background: var(--bg);
   }
   .catalogIndexHead h3 {
     margin: 0;
     font: 650 14px / 1.4 var(--display-font);
   }
-  #catalogBackToTop {
-    min-height: 34px;
-    padding: 3px 9px;
+  .catalogIndexActions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 4px;
+  }
+  .catalogIndexActions button {
+    min-height: 36px;
+    padding: 3px 8px;
     font-size: 12px;
+    white-space: nowrap;
   }
   #catalogIndexScroll,
   .catalogScroll {
     min-width: 0;
+    min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
   }
   #catalogIndexScroll {
-    padding: 10px 10px 24px 16px;
+    padding: 7px 7px 24px var(--catalog-index-gutter);
+  }
+  #catalogIndexScroll:focus-visible,
+  .catalogScroll:focus-visible {
+    outline-offset: -3px;
   }
   #tree :global(.catalogIndexLabel) {
     margin: 12px 0 7px;
@@ -206,7 +239,7 @@
     align-items: center;
     gap: 5px 10px;
     width: 100%;
-    min-height: 43px;
+    min-height: 44px;
     margin-block: 3px;
     padding: 8px 10px;
     border: 1px solid transparent;
@@ -214,6 +247,9 @@
     background: transparent;
     text-align: start;
     overflow-wrap: anywhere;
+  }
+  #tree :global(.catalogGroup:hover) {
+    background: var(--hover);
   }
   #tree :global(.catalogGroup[aria-current]) {
     border-color: var(--border);
@@ -233,6 +269,7 @@
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     min-width: 0;
+    min-height: 0;
     background: repeating-linear-gradient(
       90deg,
       transparent 0 calc(25% - 1px),
@@ -240,11 +277,22 @@
     );
   }
   .catalogStageHeading {
-    padding: 26px var(--catalog-gutter) 22px;
+    display: grid;
+    justify-items: start;
+    gap: 9px;
+    padding: 23px var(--catalog-gutter) 18px;
     border-bottom: 1px solid var(--border);
     background:
       linear-gradient(114deg, transparent 74%, var(--grid-ink) 74% 84%, transparent 84%),
       linear-gradient(90deg, var(--bg), var(--active));
+  }
+  .catalogStageMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 15px;
+  }
+  .catalogStageMeta:not(:has(p:not([hidden]))) {
+    display: none;
   }
   #catalogGroupContext,
   #catalogGroupCount {
@@ -253,11 +301,7 @@
     font: 12px / 1.4 var(--mono-font);
   }
   #catalogGroupContext {
-    margin-bottom: 7px;
     color: var(--accent);
-  }
-  #catalogGroupCount {
-    margin-top: 9px;
   }
   #catalogGroupsBack {
     display: none;
@@ -267,6 +311,9 @@
   }
   #catalogEntries :global(.catalogLedger) {
     display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
     animation: archive-pane-in var(--archive-slide-time) var(--archive-ease) both;
   }
   #catalogEntries :global(.catalogEntry) {
@@ -292,6 +339,11 @@
   #catalogEntries :global(.catalogChapter[aria-current]) {
     border-inline-start-color: var(--accent);
     background: var(--active);
+  }
+  #catalogEntries :global(.catalogChapter[aria-current] .catalogChapterMarker) {
+    padding-inline: 5px;
+    border: 1px solid var(--line-accent);
+    white-space: nowrap;
   }
   #catalogEntries :global(.catalogChapterCode),
   #catalogEntries :global(.catalogChapterMarker) {
@@ -319,6 +371,7 @@
     .chapterCatalog {
       --archive-entry-offset: translateY(30px);
       --catalog-gutter: 13px;
+      --catalog-index-gutter: 13px;
       width: 100%;
       border: 0;
     }
@@ -326,27 +379,22 @@
       grid-template-columns: minmax(0, 1fr);
     }
     .catalogHeader {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 9px;
-      padding-block: 12px;
-    }
-    .catalogQuery {
-      grid-column: 1 / -1;
-      grid-row: 2;
+      padding-block: 8px;
     }
     .catalogQuery input,
     .catalogFilters select {
+      min-height: 44px;
       font-size: 16px;
-    }
-    #catalogMatchCount {
-      margin-top: 3px;
     }
     .catalogNavigator {
       border: 0;
     }
-    .catalogFilters {
-      padding-block: 10px;
+    .catalogControls {
+      gap: 8px;
+      padding-block: 9px;
+    }
+    .catalogIndexActions button {
+      min-height: 44px;
     }
     .chapterCatalog[data-step='groups'] .catalogStage,
     .chapterCatalog[data-step='chapters'] .catalogNavigator {
@@ -356,14 +404,29 @@
       display: inline-flex;
       align-items: center;
       min-height: 44px;
-      margin-bottom: 14px;
+      padding: 4px 6px 4px 0;
+      border: 0;
+      background: transparent;
+      color: var(--accent);
     }
     .catalogStageHeading {
-      padding-block: 12px 16px;
+      gap: 6px;
+      padding-block: 6px 13px;
     }
     #catalogEntries :global(.catalogChapter) {
-      grid-template-columns: minmax(4em, 24%) minmax(0, 1fr) auto;
-      gap: 8px;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'code marker' 'title marker';
+      align-items: center;
+      gap: 4px 9px;
+    }
+    #catalogEntries :global(.catalogChapterCode) {
+      grid-area: code;
+    }
+    #catalogEntries :global(.catalogChapterTitle) {
+      grid-area: title;
+    }
+    #catalogEntries :global(.catalogChapterMarker) {
+      grid-area: marker;
     }
   }
 </style>

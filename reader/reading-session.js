@@ -236,7 +236,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     findToggle,
     railToggle,
   ].map((control) => ({ control, home: control.parentElement }));
-  const railMenus = [...rail.querySelectorAll('details')];
+  const railMenus = [...rail.querySelectorAll('.railMenu')];
   const narrow = matchMedia('(max-width: 850px)');
   function closeRailMenus() {
     railMenus.forEach((menu) => (menu.open = false));

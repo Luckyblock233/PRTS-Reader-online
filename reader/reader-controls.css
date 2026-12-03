@@ -118,7 +118,53 @@
   content: '';
 }
 
+#readerView #catalogToggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 9px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  font: 750 14px / 1.25 var(--display-font);
+}
+
+#readerView #catalogToggle:enabled:hover {
+  background: color-mix(in srgb, var(--accent) 86%, var(--text));
+}
+
+.catalogCompactLabel,
+#readerView[data-rail='collapsed'] #readerCatalogHome .catalogLabel,
+:root[data-focus='on'] #readerCatalogHome .catalogLabel,
+#mobileReaderBar .catalogLabel {
+  display: none;
+}
+
+#readerView[data-rail='collapsed'] #readerCatalogHome .catalogCompactLabel,
+:root[data-focus='on'] #readerCatalogHome .catalogCompactLabel,
+#mobileReaderBar .catalogCompactLabel {
+  display: inline;
+}
+
+#readerView[data-rail='collapsed'] #readerCatalogHome #catalogToggle {
+  flex-direction: column;
+  gap: 4px;
+  min-height: 50px;
+  padding-inline: 2px;
+  font-size: 11px;
+}
+
+:root[data-focus='on'] #readerView:not([data-rail='collapsed']) #readerCatalogHome #catalogToggle {
+  gap: 5px;
+  padding-inline: 6px;
+  font-size: 12px;
+}
+
 .catalogIcon {
+  flex: none;
   width: 15px;
   height: 10px;
   border-block: 1px solid currentColor;
@@ -273,7 +319,9 @@
     padding-inline: 8px;
   }
   #mobileReaderBar #catalogToggle {
-    color: var(--accent);
+    gap: 6px;
+    min-height: 44px;
+    font-size: 12px;
   }
   #mobileReaderBar #readerRailToggle {
     border-inline-start: 1px solid var(--border);
