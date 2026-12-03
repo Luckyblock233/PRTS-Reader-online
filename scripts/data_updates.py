@@ -24,6 +24,7 @@ DOWNLOAD = "https://github.com/" + REPOSITORY + "/releases/download/"
 JSON_LIMIT = 16 * 1024 * 1024
 FETCH_ATTEMPTS = 3
 MAX_RETRY_DELAY = 60
+WINDOWS_BUSY_ERRORS = (5, 32, 33)
 
 
 class UpdateError(ValueError):
@@ -199,6 +200,48 @@ def validate_projection(path, snapshot_id):
     return {"chapters": len(chapters), "searchableLines": len(records)}
 
 
+def replace_file(source, destination):
+    for delay in (0.05, 0.1, None):
+        try:
+            os.replace(source, destination)
+            return
+        except PermissionError as error:
+            if getattr(error, "winerror", None) not in WINDOWS_BUSY_ERRORS or delay is None:
+                raise
+            sleep(delay)
+
+
+def publish_directory(source, destination, ready_file):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.replace(source, destination)
+        return
+    except PermissionError as error:
+        if getattr(error, "winerror", None) not in WINDOWS_BUSY_ERRORS or destination.exists():
+            raise
+
+    # Windows can deny a directory rename while still allowing ordinary file copies.
+    # Reserve the destination without overwriting another updater's files. Readers use
+    # catalog.json as the readiness signal, so that file must arrive atomically, last.
+    destination.mkdir()
+    parent = destination.parent.resolve()
+    try:
+        for item in source.iterdir():
+            if item.name == ready_file:
+                continue
+            if item.is_dir():
+                shutil.copytree(item, destination / item.name)
+            else:
+                shutil.copy2(item, destination / item.name)
+        temporary = destination / ("." + ready_file + ".tmp")
+        shutil.copy2(source / ready_file, temporary)
+        replace_file(temporary, destination / ready_file)
+    except Exception:
+        if destination.resolve().parent == parent:
+            shutil.rmtree(destination)
+        raise
+
+
 class UpdateManager:
     def __init__(
         self,
@@ -331,12 +374,13 @@ class UpdateManager:
             manifest = self.get_json(assets["manifest.json"]["browser_download_url"])
             if manifest != candidate["manifest"]:
                 raise UpdateError("发布清单已改变，请重新检查更新")
-            raw = workspace / "raw"
+            release_files = workspace / "release"
+            raw = release_files / "raw"
             raw.mkdir(parents=True)
             (raw / "manifest.json").write_text(
                 json.dumps(manifest, ensure_ascii=False), encoding="utf-8"
             )
-            release_path = workspace / "release.json"
+            release_path = release_files / "release.json"
             release_path.write_text(json.dumps(release, ensure_ascii=False), encoding="utf-8")
             archive = raw / "zh_CN.zip"
             self.progress(
@@ -367,23 +411,26 @@ class UpdateManager:
             self.progress("build", "正在重建篇章、目录与全文检索索引…")
             projection = workspace / "projection"
             self.builder(
-                raw=raw, out=projection, release_path=release_path, reports=workspace / "reports"
+                raw=raw,
+                out=projection,
+                release_path=release_path,
+                reports=release_files / "reports",
             )
             self.progress("validate", "正在核对篇章与检索定位…")
             counts = validate_projection(projection, candidate["sha256"])
             if self.current()["snapshot"]["id"] != candidate["fromSnapshot"]:
                 raise UpdateError("当前版本已改变，未切换，请重新检查")
             self.progress("activate", "校验完成，正在切换资料库…")
+            retained = self.root / "data/releases" / candidate["sha256"]
+            if not retained.exists():
+                publish_directory(release_files, retained, "release.json")
+            elif not (retained / "release.json").is_file():
+                raise UpdateError("剧情数据归档尚未完整，未切换资料库")
             destination = self.root / "reader/snapshots" / candidate["sha256"]
-            destination.parent.mkdir(parents=True, exist_ok=True)
             if destination.exists():
                 validate_projection(destination, candidate["sha256"])
             else:
-                os.replace(projection, destination)
-            retained = self.root / "data/releases" / candidate["sha256"]
-            retained.parent.mkdir(parents=True, exist_ok=True)
-            if not retained.exists():
-                os.replace(workspace, retained)
+                publish_directory(projection, destination, "catalog.json")
             pointer = self.root / "data/active-reader.json"
             temporary = pointer.with_name("active-reader." + uuid.uuid4().hex + ".tmp")
             try:
@@ -399,7 +446,9 @@ class UpdateManager:
                     ),
                     encoding="utf-8",
                 )
-                os.replace(temporary, pointer)
+                if self.current()["snapshot"]["id"] != candidate["fromSnapshot"]:
+                    raise UpdateError("当前版本已改变，未切换，请重新检查")
+                replace_file(temporary, pointer)
             finally:
                 temporary.unlink(missing_ok=True)
             with self.lock:

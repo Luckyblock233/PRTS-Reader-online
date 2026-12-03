@@ -5,12 +5,20 @@ from unittest.mock import patch
 import hashlib
 import io
 import json
+import os
+import shutil
 import sys
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import data_store
 from data_updates import UpdateManager, UpdateError, API, DOWNLOAD, validate_projection
+
+
+def windows_denial():
+    error = PermissionError(13, "Windows denied the rename")
+    error.winerror = 5
+    return error
 
 
 class DataUpdateTests(TestCase):
@@ -178,8 +186,6 @@ class DataUpdateTests(TestCase):
 
     def test_activation_failure_preserves_pointer(self):
         candidate = self.checked()
-        import os
-
         replace = os.replace
 
         def fail_pointer(source, destination):
@@ -190,7 +196,81 @@ class DataUpdateTests(TestCase):
         with patch("data_updates.os.replace", side_effect=fail_pointer):
             self.manager.run(candidate)
         self.assertEqual(self.manager.job["state"], "failed")
+        self.assertIn("pointer write failed", self.manager.job["message"])
         self.assert_old_untouched()
+        self.assertEqual(list((self.root / "data").glob("active-reader.*.tmp")), [])
+
+    def test_windows_denied_directory_renames_use_atomic_readiness_files(self):
+        candidate = self.checked()
+        projection = self.root / "reader/snapshots" / self.new_id
+        retained = self.root / "data/releases" / self.new_id
+        replace = os.replace
+        catalog_attempts = []
+
+        def deny_directory_moves(source, destination):
+            source, destination = Path(source), Path(destination)
+            if source.is_dir():
+                raise windows_denial()
+            if destination == retained / "release.json":
+                self.assertTrue((retained / "raw/zh_CN.zip").is_file())
+                self.assertFalse(destination.exists())
+            if destination == projection / "catalog.json":
+                self.assertTrue((projection / "search.json").is_file())
+                self.assertFalse(destination.exists())
+                catalog_attempts.append(source)
+                if len(catalog_attempts) == 1:
+                    raise windows_denial()
+            if destination.name == "active-reader.json":
+                self.assert_old_untouched()
+                self.assertTrue((retained / "release.json").is_file())
+                validate_projection(projection, self.new_id)
+            return replace(source, destination)
+
+        with (
+            patch("data_updates.os.replace", side_effect=deny_directory_moves),
+            patch("data_updates.sleep") as wait,
+        ):
+            self.manager.run(candidate)
+        wait.assert_called_once()
+        self.assertEqual(len(catalog_attempts), 2)
+        self.assertEqual(self.manager.job["state"], "complete", self.manager.job["message"])
+        self.assertEqual(self.manager.current()["snapshot"]["id"], self.new_id)
+        self.assertEqual(
+            {file.name for file in retained.iterdir()}, {"raw", "release.json", "reports"}
+        )
+        self.assertEqual(list((self.root / "data/update-work").iterdir()), [])
+
+    def test_windows_failed_copy_cleans_projection_and_reuses_release_on_retry(self):
+        candidate = self.checked()
+        projection = self.root / "reader/snapshots" / self.new_id
+        retained = self.root / "data/releases" / self.new_id
+        replace = os.replace
+        copy = shutil.copy2
+
+        def deny_directory_moves(source, destination):
+            if Path(source).is_dir():
+                raise windows_denial()
+            return replace(source, destination)
+
+        def fail_catalog_copy(source, destination):
+            if Path(destination) == projection / ".catalog.json.tmp":
+                raise OSError("catalog copy interrupted")
+            return copy(source, destination)
+
+        with patch("data_updates.os.replace", side_effect=deny_directory_moves):
+            with patch("data_updates.shutil.copy2", side_effect=fail_catalog_copy):
+                self.manager.run(candidate)
+            self.assertEqual(self.manager.job["state"], "failed")
+            self.assertIn("catalog copy interrupted", self.manager.job["message"])
+            self.assert_old_untouched()
+            self.assertFalse(projection.exists())
+            self.assertEqual(list((self.root / "data/update-work").iterdir()), [])
+            release_stat = (retained / "release.json").stat()
+
+            self.manager.run(candidate)
+        self.assertEqual(self.manager.job["state"], "complete", self.manager.job["message"])
+        self.assertEqual(self.manager.current()["snapshot"]["id"], self.new_id)
+        self.assertEqual((retained / "release.json").stat().st_mtime_ns, release_stat.st_mtime_ns)
 
     def test_incompatible_manifest_rejected_before_install(self):
         self.manifest["contractVersion"] = "unknown/v2"
