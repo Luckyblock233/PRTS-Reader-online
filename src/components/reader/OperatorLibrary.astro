@@ -2,34 +2,52 @@
 import OperatorCard from './OperatorCard.astro';
 ---
 
-<dialog id="operatorDialog" class="operatorDialog" aria-labelledby="operatorTitle">
+<dialog id="operatorDialog" class="archiveDrawer operatorDialog" aria-labelledby="operatorTitle">
   <header class="operatorDialogHead">
-    <div class="operatorHeading">
-      <h1 id="operatorTitle" tabindex="-1">
-        干员资料
-      </h1>
-      <a id="backToOperatorList" href="#operators" hidden>
-        ← 干员资料目录
-      </a>
-    </div>
+    <a id="backToOperatorList" href="#operators" hidden>
+      ← 干员资料目录
+    </a>
     <button id="operatorClose" type="button">
       关闭
     </button>
   </header>
-  <div id="operatorScroll" tabindex="0" role="region" aria-label="资料内容">
-    <div id="operatorDirectory">
-      <label for="operatorQuery">查找干员</label>
-      <input id="operatorQuery" type="search" placeholder="干员名称或资料 ID" autocomplete="off" />
-      <p id="operatorCount" class="hint" role="status"></p>
-      <ul id="operatorList" class="operatorRoster"></ul>
-    </div>
-    <div id="operatorDetail" hidden>
-      <nav id="operatorSections" class="operatorLinks" aria-label="资料栏目"></nav>
-      <OperatorCard />
-      <p id="operatorStatus" class="hint" role="status"></p>
-      <div id="operatorBody"></div>
-      <section id="operatorSpeech" aria-label="历史台词" hidden></section>
-    </div>
+  <div class="operatorShell">
+    <aside class="operatorSidebar" aria-label="身份与栏目">
+      <div class="operatorHero">
+        <div class="operatorHeading">
+          <p id="operatorIdentityKind" hidden></p>
+          <h1 id="operatorTitle" tabindex="-1">
+            干员资料
+          </h1>
+          <p id="operatorIdentityMeta" hidden></p>
+        </div>
+        <OperatorCard />
+      </div>
+      <div id="operatorDirectoryControls">
+        <label for="operatorQuery">查找干员</label>
+        <input
+          id="operatorQuery"
+          type="search"
+          placeholder="干员名称或资料 ID"
+          autocomplete="off"
+        />
+        <p id="operatorCount" class="hint" role="status"></p>
+      </div>
+      <nav id="operatorSections" class="operatorLinks" aria-label="资料栏目" hidden></nav>
+    </aside>
+    <section class="operatorStage" aria-labelledby="operatorSectionTitle">
+      <h2 id="operatorSectionTitle">已收录干员</h2>
+      <div id="operatorScroll" tabindex="0" role="region" aria-labelledby="operatorSectionTitle">
+        <div id="operatorDirectory">
+          <ul id="operatorList" class="operatorRoster"></ul>
+        </div>
+        <div id="operatorDetail" hidden>
+          <p id="operatorStatus" class="hint" role="status"></p>
+          <div id="operatorBody"></div>
+          <section id="operatorSpeech" aria-label="历史台词" hidden></section>
+        </div>
+      </div>
+    </section>
   </div>
 </dialog>
 
@@ -38,69 +56,175 @@ import OperatorCard from './OperatorCard.astro';
     overflow: hidden;
   }
   .operatorDialog {
-    --operator-gutter: clamp(14px, 4vw, 28px);
-    width: min(820px, calc(100% - 24px));
-    height: min(720px, calc(100dvh - 24px));
+    --operator-gutter: clamp(15px, 3vw, 32px);
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(985px, calc(100% - 10vw));
+    height: 100dvh;
     max-width: none;
     max-height: none;
+    margin: 0;
     padding: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--corner);
+    border: 0;
+    border-inline-start: 1px solid var(--line-accent);
+    overflow: hidden;
     background: var(--bg);
     color: var(--text);
-    overflow: hidden;
   }
   .operatorDialog[open] {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
   }
-  .operatorDialog::backdrop {
-    background: #0008;
-  }
   .operatorDialogHead {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 12px var(--operator-gutter);
-    border-bottom: 2px solid var(--line-accent);
+    align-items: center;
+    gap: 10px;
+    padding: 10px var(--operator-gutter);
+    border-bottom: 1px solid var(--line-accent);
     background: var(--panel);
-  }
-  .operatorHeading {
-    min-width: 0;
-  }
-  #operatorTitle {
-    margin: 0;
-    font: 750 clamp(22px, 4vw, 30px) / 1.25 var(--display-font);
-    overflow-wrap: anywhere;
   }
   #backToOperatorList {
     display: inline-flex;
     align-items: center;
-    min-height: 32px;
+    min-height: 34px;
     font-size: 13px;
+    text-underline-offset: 4px;
   }
   #operatorClose {
     flex-shrink: 0;
-    min-height: 44px;
+    min-width: 62px;
+    min-height: 42px;
+    margin-inline-start: auto;
+  }
+  .operatorShell {
+    display: grid;
+    grid-template-columns: minmax(235px, 32%) minmax(0, 1fr);
+    min-height: 0;
+  }
+  .operatorSidebar {
+    min-width: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 22px clamp(14px, 2.6vw, 26px) 26px;
+    border-inline-end: 1px solid var(--border);
+    background:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 calc(25% - 1px),
+        var(--grid-ink) calc(25% - 1px) 25%
+      ),
+      linear-gradient(148deg, var(--active), var(--panel) 66%);
+  }
+  .operatorHero {
+    display: grid;
+    align-items: start;
+    gap: 10px;
+    min-width: 0;
+    padding-block: 6px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .operatorHeading {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #operatorIdentityKind,
+  #operatorIdentityMeta {
+    margin: 0;
+    color: var(--muted);
+    font: 12px / 1.4 var(--mono-font);
+  }
+  #operatorIdentityKind {
+    color: var(--accent);
+  }
+  #operatorTitle {
+    margin: 4px 0 5px;
+    font: 780 clamp(27px, 4vw, 46px) / 1.12 var(--display-font);
+  }
+  #operatorDirectoryControls {
+    padding-block-start: 16px;
+  }
+  #operatorDirectoryControls label {
+    margin: 0 0 5px;
+  }
+  #operatorCount {
+    margin: 8px 0 0;
+  }
+  .operatorLinks {
+    margin-top: 17px;
+  }
+  .operatorStage {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-width: 0;
+  }
+  #operatorSectionTitle {
+    margin: 0;
+    padding: 22px var(--operator-gutter) 14px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(110deg, var(--bg) 60%, var(--grid-ink));
+    font: 730 clamp(21px, 3vw, 27px) / 1.25 var(--display-font);
   }
   #operatorScroll {
     min-width: 0;
     overflow: auto;
     overscroll-behavior: contain;
-    padding: 18px var(--operator-gutter) 24px;
+    scrollbar-gutter: stable;
+    padding: 15px var(--operator-gutter) max(24px, env(safe-area-inset-bottom));
   }
   #operatorScroll:focus-visible {
-    outline: 2px solid var(--accent);
     outline-offset: -3px;
   }
-  #operatorDirectory label {
-    margin-top: 0;
+  #operatorStatus {
+    margin: 0 0 10px;
   }
-  #operatorQuery {
-    width: min(100%, 360px);
+  #operatorStatus:empty {
+    display: none;
   }
-  #operatorCount {
-    margin: 12px 0 16px;
+  #operatorSpeech:not([hidden]) {
+    animation: archive-pane-in var(--archive-slide-time) var(--archive-ease) both;
+  }
+  @media (max-width: 760px) {
+    .operatorDialog {
+      --archive-entry-offset: translateY(30px);
+      width: 100%;
+      border: 0;
+    }
+    .operatorDialogHead {
+      padding-block: 6px;
+    }
+    .operatorShell {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    .operatorSidebar {
+      max-height: 45dvh;
+      padding: 10px var(--operator-gutter);
+      border-inline-end: 0;
+      border-bottom: 1px solid var(--line-accent);
+    }
+    .operatorHero {
+      gap: 4px 10px;
+      padding-block: 0 6px;
+      border: 0;
+    }
+    .operatorHero:has(:global(#operatorPreviewPortrait:not([hidden]))) {
+      grid-template-columns: minmax(0, 1fr) minmax(70px, 95px);
+    }
+    #operatorTitle {
+      font-size: clamp(27px, 7vw, 36px);
+    }
+    #operatorDirectoryControls {
+      padding-top: 4px;
+    }
+    #operatorQuery {
+      font-size: 16px;
+    }
+    .operatorLinks {
+      margin-block-start: 6px;
+    }
+    #operatorSectionTitle {
+      padding-block: 10px;
+    }
   }
 </style>

@@ -1,0 +1,70 @@
+:root {
+  --archive-ease: cubic-bezier(0.22, 0.7, 0.2, 1);
+  --archive-slide-time: 280ms;
+}
+
+.archiveDrawer {
+  --archive-entry-offset: translateX(48px);
+  opacity: 0;
+  transform: var(--archive-entry-offset);
+  transition:
+    opacity 180ms ease,
+    transform var(--archive-slide-time) var(--archive-ease),
+    overlay var(--archive-slide-time) allow-discrete,
+    display var(--archive-slide-time) allow-discrete;
+}
+
+.archiveDrawer[open] {
+  opacity: 1;
+  transform: none;
+}
+
+.archiveDrawer:not([open]),
+.archiveDrawer:not([open])::backdrop {
+  pointer-events: none;
+}
+
+.archiveDrawer::backdrop {
+  background: #090c08ad;
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  transition:
+    opacity 220ms ease,
+    overlay var(--archive-slide-time) allow-discrete,
+    display var(--archive-slide-time) allow-discrete;
+}
+
+.archiveDrawer[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .archiveDrawer[open] {
+    opacity: 0;
+    transform: var(--archive-entry-offset);
+  }
+  .archiveDrawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@keyframes archive-pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --archive-slide-time: 0ms;
+  }
+  .archiveDrawer,
+  .archiveDrawer::backdrop {
+    transition: none;
+  }
+}

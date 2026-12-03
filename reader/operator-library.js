@@ -5,6 +5,7 @@ import { readData, siteUrl } from './static-data.js';
 
 const $ = (id) => document.getElementById(id);
 const profiles = new Map();
+const sectionNames = { archive: '干员档案', modules: '干员模组', speech: '历史台词' };
 
 export function loadOperatorProfile(id) {
   if (!profiles.has(id)) {
@@ -51,15 +52,15 @@ export function speakerForOperator(catalog, operator) {
 function operatorLinks(operator, open) {
   const links = [];
   if (!operator) return links;
-  for (const [kind, available, title] of [
-    ['archive', operator.hasArchive, '干员档案'],
-    ['modules', operator.hasModules, '干员模组'],
+  for (const [kind, available] of [
+    ['archive', operator.hasArchive],
+    ['modules', operator.hasModules],
   ]) {
     if (!available) continue;
     const link = document.createElement('a');
     const hash = operatorHash(operator.id, kind);
     link.href = profileUrl(hash);
-    link.textContent = title;
+    link.textContent = sectionNames[kind];
     link.dataset.section = kind;
     bindOperatorLink(link, () => open(kind));
     links.push(link);
@@ -84,6 +85,10 @@ export function initOperatorLibrary(loadCatalog, openLine) {
   const dialog = $('operatorDialog');
   const scroll = $('operatorScroll');
   const title = $('operatorTitle');
+  const identityKind = $('operatorIdentityKind');
+  const identityMeta = $('operatorIdentityMeta');
+  const sectionTitle = $('operatorSectionTitle');
+  const directoryControls = $('operatorDirectoryControls');
   const directory = $('operatorDirectory');
   const detail = $('operatorDetail');
   const back = $('backToOperatorList');
@@ -167,7 +172,6 @@ export function initOperatorLibrary(loadCatalog, openLine) {
     const previous = origin;
     origin = null;
     subject = null;
-    preview.clear();
     version++;
     dialog.close();
     if (!restoreFocus) return;
@@ -176,6 +180,12 @@ export function initOperatorLibrary(loadCatalog, openLine) {
   }
 
   $('operatorClose').onclick = () => close();
+  query.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !event.isComposing) {
+      event.preventDefault();
+      close();
+    }
+  });
   dialog.addEventListener('cancel', (event) => {
     event.preventDefault();
     close();
@@ -213,6 +223,7 @@ export function initOperatorLibrary(loadCatalog, openLine) {
     subject.kind = kind;
     const ticket = ++version;
     const showSpeech = kind === 'speech';
+    sectionTitle.textContent = sectionNames[kind];
     for (const link of sections.querySelectorAll('a')) {
       if (link.dataset.section === kind) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
@@ -243,7 +254,13 @@ export function initOperatorLibrary(loadCatalog, openLine) {
     subject = null;
     preview.clear();
     title.textContent = speaker || '干员资料';
+    identityKind.hidden = isDirectory;
+    identityKind.textContent = speaker ? '发言标签' : '干员记录';
+    identityMeta.hidden = true;
+    identityMeta.textContent = '';
+    sectionTitle.textContent = isDirectory ? '已收录干员' : '人物资料';
     back.hidden = isDirectory || !id;
+    directoryControls.hidden = !isDirectory;
     directory.hidden = !isDirectory;
     detail.hidden = isDirectory;
     sections.replaceChildren();
@@ -277,6 +294,16 @@ export function initOperatorLibrary(loadCatalog, openLine) {
       ? operators.find((candidate) => candidate.id === id)
       : operatorForSpeaker(operators, speaker);
     title.textContent = (entry?.name ?? speaker) || '干员资料';
+    if (entry) {
+      identityKind.textContent = '干员记录';
+      identityMeta.textContent = [
+        entry.id,
+        speaker && speaker !== entry.name && `发言标签「${speaker}」`,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      identityMeta.hidden = false;
+    }
     back.hidden = !entry && !id;
     const label = speaker || (entry && speakerForOperator(catalog, entry));
     subject = { operator: entry, speaker: label, speechScroll: 0 };
@@ -284,7 +311,8 @@ export function initOperatorLibrary(loadCatalog, openLine) {
     if (label) {
       const history = document.createElement('button');
       history.type = 'button';
-      history.textContent = '历史台词';
+      history.textContent = sectionNames.speech;
+      history.setAttribute('aria-controls', 'operatorSpeech');
       history.onclick = () => showSection('speech');
       links.push(history);
     }
@@ -300,7 +328,7 @@ export function initOperatorLibrary(loadCatalog, openLine) {
               ? 'speech'
               : 'archive'),
     );
-    if (entry && line) {
+    if (entry) {
       const opening = subject;
       loadOperatorProfile(entry.id)
         .then((profile) => {

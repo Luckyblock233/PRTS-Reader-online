@@ -1,32 +1,42 @@
-/* The reading surface stays quiet while the controls use the archive's stronger framing. */
 #readerView {
-  --reader-rail-width: 116px;
+  --reader-rail-width: clamp(205px, 21vw, 292px);
+  --reader-inset-start: clamp(20px, 3vw, 42px);
+  --reader-inset-end: var(--reader-inset-start);
   display: grid;
   grid-template-columns: var(--reader-rail-width) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   height: calc(100dvh - var(--app-header-height));
   overflow: hidden;
 }
 #readerView main {
-  grid-area: 1 / 2;
+  grid-area: 2 / 2;
   min-width: 0;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
   height: 100%;
-  padding: 0 28px 40px;
+  margin: 0;
+  padding: 0 var(--reader-inset-end) 56px var(--reader-inset-start);
   scroll-behavior: auto;
-  scroll-padding-top: 170px;
+  scroll-padding-block: 8px;
   overflow-anchor: none;
-  background: linear-gradient(90deg, var(--panel), var(--bg) 46px);
+  background: linear-gradient(90deg, var(--panel), var(--bg) 70px);
 }
-#readerView main > * {
+#readerView main > *,
+#readerView .readerHeaderBody {
   max-width: 900px;
   margin-inline: auto;
 }
 #readerView .readerHeader {
-  position: sticky;
-  top: 0;
+  grid-area: 1 / 2;
+  min-width: 0;
+  position: relative;
   z-index: 5;
-  padding: 16px 0 8px;
+  padding: 8px var(--reader-inset-end) 0 var(--reader-inset-start);
   background: var(--bg);
+}
+#readerView .readerHeaderBody {
+  padding-block-end: 4px;
   border-bottom: 1px solid var(--border);
 }
 #readerView #breadcrumb {
@@ -35,28 +45,47 @@
   border-inline-start: 2px solid var(--line-accent);
   letter-spacing: 0.045em;
 }
-#readerView h1 {
-  margin: 8px 0 14px;
-  font: 730 clamp(26px, 2.8vw, 38px) / 1.22 var(--display-font);
-  letter-spacing: 0.035em;
+#readerView .readerCover {
+  display: grid;
+  align-content: end;
+  min-height: 190px;
+  margin-block: 20px 0;
+  padding: clamp(18px, 4vw, 38px);
+  border-bottom: 3px solid #a2b748;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), #d7deb418 calc(25% - 1px) 25%),
+    linear-gradient(90deg, #10140df2 0%, #10140dcc 38%, #11160f29 100%),
+    linear-gradient(0deg, #10140dc7, transparent 80%),
+    #171c11 var(--chapter-cover) 70% 47% / cover no-repeat;
+  color: #f2f5e9;
 }
-#readerView .readerActions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  border-top: 1px solid var(--border);
+#chapterEvent,
+#chapterDescriptor {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
-#readerView .readerActions button {
-  font-size: 12px;
-  padding: 6px 8px;
+#chapterEvent {
+  color: #d9f477;
+  font: 700 13px / 1.4 var(--display-font);
+  letter-spacing: 0.1em;
 }
-#readerView #find {
-  width: 130px;
-  min-width: 100px;
-  flex: 1;
-  font-size: 12px;
-  padding: 7px;
+#readerView #title {
+  margin: 7px 0;
+  font: 780 clamp(32px, 4.1vw, 58px) / 1.12 var(--display-font);
+  overflow-wrap: anywhere;
+  letter-spacing: 0.04em;
+}
+#chapterDescriptor {
+  color: #d2daca;
+  font: 12px / 1.5 var(--mono-font);
+}
+#readerView #brief {
+  margin-block: 0 10px;
+  border-width: 0 1px 1px;
+  background: var(--panel);
+}
+#readerView :is(#brief, #notice) > summary {
+  white-space: normal;
 }
 #readerView #filterStatus {
   margin: 7px 0 0;
@@ -237,28 +266,24 @@
 #readerView #focusFigureSlot {
   display: none;
 }
-:root[data-focus='on'] #readerView main {
-  max-width: 1000px;
-  margin: auto;
-}
 :root[data-view='reader'] #exitFocus {
   display: none;
 }
-@media (max-width: 1150px) {
-  #readerView main {
-    width: 100%;
-    max-width: 1000px;
-    margin: auto;
-  }
-}
 @media (width > 850px) {
+  :root[data-focus='on'] #readerView {
+    --reader-rail-width: 128px;
+  }
   #readerView[data-rail='collapsed'] {
+    --reader-rail-width: 48px;
+  }
+  :root[data-focus='on'] #readerView[data-rail='collapsed'] {
     --reader-rail-width: 48px;
   }
 }
 @media (max-width: 850px) {
   #readerView {
     --reader-rail-width: 0px;
+    --reader-inset-start: 13px;
   }
   #readerView main {
     padding-bottom: 80px;
@@ -266,24 +291,12 @@
   }
 }
 @media (max-width: 650px) {
-  #readerView main,
-  :root[data-focus='on'] #readerView main {
-    padding-inline: 16px;
-    min-height: 0;
-    scroll-padding-top: 190px;
+  #readerView .readerCover {
+    min-height: 138px;
+    margin-top: 12px;
   }
-  #readerView .readerTop {
-    align-items: center;
-  }
-  #readerView .readerTop > div:last-child {
-    display: flex;
-    flex-shrink: 0;
-  }
-  #readerView #breadcrumb {
-    max-width: 160px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  #readerView #title {
+    font-size: clamp(26px, 8vw, 42px);
   }
   #readerView .line.dialogue {
     grid-template-columns: 4.5em minmax(0, 1fr);
@@ -318,6 +331,17 @@
   z-index: 12;
   overflow: auto;
   box-shadow: -12px 0 32px #0002;
+  animation: reader-inspector-in var(--archive-slide-time) var(--archive-ease) both;
+}
+@keyframes reader-inspector-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 #readerView .inspector .panelClose {
   display: block;
@@ -375,12 +399,11 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-@media (max-width: 1199px) {
+@media (max-width: 1150px) {
   :root #readerView #focusFigureSlot {
     top: auto;
     bottom: 16px;
-    left: 16px;
-    right: auto;
+    right: 16px;
     width: 180px;
   }
 }
@@ -461,20 +484,12 @@
   padding-top: 14px;
 }
 
-/* Reserve equal side space so the portrait cannot push focus reading off center. */
-@media (min-width: 1200px) {
-  :root[data-focus='on'] #readerView main {
-    width: calc(100% - 440px);
-    margin-inline: auto;
-  }
-}
 :root #readerView #focusFigureSlot .figureCard > details {
   display: none;
 }
 /* Keep reading geometry independent of the overlaid notes panel. */
 @media (min-width: 1151px) {
-  :root:not([data-focus='on']) #readerView main {
-    padding-left: 48px;
-    padding-right: calc(48px + clamp(220px, 100vw - 1200px, 240px));
+  #readerView {
+    --reader-inset-end: 220px;
   }
 }

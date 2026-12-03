@@ -22,6 +22,19 @@ function appendEntry(section, entry, forms) {
   section.append(body);
 }
 
+function appendRecord(fragment, label, forms) {
+  const record = element('details', 'operatorRecord');
+  record.open = !fragment.hasChildNodes();
+  const heading = element('span', 'operatorRecordHeading', label);
+  if (forms.length) heading.append(element('small', 'operatorRecordMeta', forms.join('、')));
+  const summary = element('summary', 'operatorRecordTitle');
+  summary.append(heading);
+  const entries = element('div', 'operatorRecordBody');
+  record.append(summary, entries);
+  fragment.append(record);
+  return entries;
+}
+
 export function renderOperatorContent(detail, kind) {
   const fragment = document.createDocumentFragment();
   const formNames = new Map(detail.forms.map((form) => [form.id, form.name]));
@@ -30,24 +43,24 @@ export function renderOperatorContent(detail, kind) {
 
   if (kind === 'modules') {
     for (const record of detail.modules) {
-      const section = element('section', 'operatorRecord');
-      section.append(element('h2', '', record.name));
       const form = record.formId && nameForm(record.formId);
       const forms = form && (multipleForms || form !== detail.name) ? [form] : [];
-      appendEntry(section, record, forms);
-      fragment.append(section);
+      appendEntry(appendRecord(fragment, record.name, forms), record, forms);
     }
   } else {
+    const titles = detail.archive.map(({ title }) => title);
     for (const record of detail.archive) {
-      const section = element('section', 'operatorRecord');
-      section.append(element('h2', '', record.title));
+      const repeated = titles.indexOf(record.title) !== titles.lastIndexOf(record.title);
+      const summaryForms = repeated
+        ? [...new Set(record.entries.flatMap((entry) => entry.forms.map(nameForm)))]
+        : [];
+      const section = appendRecord(fragment, record.title, summaryForms);
       for (const entry of record.entries) {
         const forms = entry.forms
           .map(nameForm)
           .filter((form) => multipleForms || form !== detail.name);
         appendEntry(section, entry, forms);
       }
-      fragment.append(section);
     }
   }
 

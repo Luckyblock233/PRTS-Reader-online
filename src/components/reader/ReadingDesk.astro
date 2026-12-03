@@ -1,48 +1,53 @@
 ---
 import ScenePreview from './ScenePreview.astro';
+import { sitePath } from '../../lib/routes.js';
+const coverArt = sitePath('visuals/archive-frontier.jpg');
 ---
 
-<main>
-  <div class="readerHeader">
-    <button
-      id="readerToolsToggle"
-      class="readerToolsToggle"
-      type="button"
-      aria-controls="readerTools"
-      aria-expanded="true"
-      aria-label="隐藏阅读工具栏"
-    >
-      隐藏
-    </button>
+<div class="readerHeader">
+  <div class="readerHeaderBody">
     <div id="readerTools">
-      <div class="readerTop">
-        <div>
-          <p id="breadcrumb" class="muted">
-            请选择章节
-          </p>
-        </div>
-        <div>
-          <button id="prev" title="同一目录上一章">
-            ← 上一篇
+      <div class="readerDock">
+        <p id="breadcrumb" class="muted">
+          请选择章节
+        </p>
+        <div class="readerPaging" role="group" aria-label="同组切换">
+          <button id="prev" type="button" aria-label="上一篇" disabled>
+            ← 上篇
           </button>
-          <button id="next">下一篇 →</button>
+          <button id="next" type="button" aria-label="下一篇" disabled>
+            下篇 →
+          </button>
+          <button
+            id="readerToolsToggle"
+            type="button"
+            aria-controls="readerTools"
+            aria-expanded="true"
+            aria-label="隐藏阅读工具栏"
+          >
+            隐藏
+          </button>
         </div>
-      </div>
-      <h1 id="title">从原文开始，理解泰拉。</h1>
-      <div class="readerActions">
-        <button id="storySceneToggle" type="button" aria-pressed="false" aria-controls="storyScene">
-          图文模式
-        </button>
-        <button
-          id="chapterGalleryOpen"
-          type="button"
-          aria-haspopup="dialog"
-          aria-controls="chapterGallery"
-          disabled
-        >
-          本篇插图
-        </button>
-        <input id="find" type="search" placeholder="篇内查找…" aria-label="篇内查找" />
+        <div class="readerActions" role="group" aria-label="篇内工具">
+          <button
+            id="storySceneToggle"
+            type="button"
+            aria-pressed="false"
+            aria-controls="storyScene"
+          >
+            图文模式
+          </button>
+          <button
+            id="chapterGalleryOpen"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="chapterGallery"
+            disabled
+          >
+            本篇插图
+          </button>
+          <input id="find" type="search" placeholder="篇内查找…" aria-label="篇内查找" />
+        </div>
       </div>
       <p id="filterStatus" class="hint" role="status" hidden></p>
       <div id="readingProgress" hidden>
@@ -52,6 +57,15 @@ import ScenePreview from './ScenePreview.astro';
     </div>
     <ScenePreview />
   </div>
+</div>
+<main>
+  <header class="readerCover" style={`--chapter-cover: url("${coverArt}")`}>
+    <div class="readerCoverHeading" id="readerCoverHeading">
+      <p id="chapterEvent">剧情阅读</p>
+      <h1 id="title">选择章节</h1>
+      <p id="chapterDescriptor" hidden></p>
+    </div>
+  </header>
   <details id="notice" class="notice" hidden>
     <summary id="noticeTitle"></summary>
     <p id="noticeDetail"></p>

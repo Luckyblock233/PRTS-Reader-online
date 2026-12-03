@@ -57,6 +57,7 @@ for (const file of [
   'reader/app.js',
   'reader/activity-calendar.js',
   'reader/application.js',
+  'reader/catalog-groups.js',
   'reader/chapter-catalog.js',
   'reader/chapter-gallery.js',
   'reader/corpus-search.js',

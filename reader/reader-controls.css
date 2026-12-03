@@ -7,7 +7,10 @@
   z-index: 14;
 }
 #readerView .readerHeader:has(#readerTools[hidden]) {
-  padding: 0;
+  padding-block-start: 0;
+}
+#readerView .readerHeader:has(#readerTools[hidden]) .readerHeaderBody {
+  padding-block-end: 0;
   border: 0;
 }
 #readerView .readerHeader:has(#readerTools[hidden]):has(#storyScene[hidden]) {
@@ -17,38 +20,28 @@
 :root[data-notes='pinned']:not([data-focus='on']) #readerView .readerHeader {
   z-index: 5;
 }
-#readerView .readerTop {
-  flex-wrap: nowrap;
-  padding-right: 48px;
-}
-#readerView .readerTop > div:first-child {
-  min-width: 0;
+#readerView .readerDock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(238px, 1.32fr);
+  align-items: center;
+  gap: 6px 10px;
+  padding-block: 2px 5px;
 }
 #readerView #breadcrumb {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#readerView .readerTop > div:last-child {
+#readerView .readerPaging,
+#readerView .readerActions {
   display: flex;
-  flex-shrink: 0;
+  align-items: center;
   gap: 4px;
 }
-#readerView .readerToolsToggle {
-  position: absolute;
-  right: 0;
-  top: 14px;
-  padding: 5px 7px;
-  font-size: 11px;
-}
-#readerView .readerActions {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  padding-block: 7px;
-  scrollbar-width: thin;
-}
-#readerView .readerActions > * {
-  flex: 0 0 auto;
+#readerView :is(.readerPaging, .readerActions) > button {
+  min-height: 34px;
+  padding: 5px 8px;
+  font-size: 12px;
 }
 #readerView #storySceneToggle[aria-pressed='true'] {
   border-color: var(--accent);
@@ -56,8 +49,12 @@
   color: var(--accent);
 }
 #readerView #find {
-  flex: 1 0 120px;
-  max-width: 235px;
+  flex: 1 1 135px;
+  min-width: 70px;
+  max-width: 265px;
+  min-height: 34px;
+  padding: 5px 9px;
+  font-size: 13px;
 }
 #readerView .figureCard {
   position: relative;
@@ -91,39 +88,30 @@
 #readerView .inspector {
   padding-bottom: 64px;
 }
+@media (max-width: 1150px) {
+  #readerView .readerDock {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #readerView .readerActions {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+}
 @media (max-width: 850px) {
   #readerView .readerRestoreControls {
     max-width: calc(100% - 84px - env(safe-area-inset-left) - env(safe-area-inset-right));
     flex-wrap: wrap;
     justify-content: flex-end;
   }
-  #readerView main {
-    padding-inline: 12px;
-    scroll-padding-top: 120px;
-  }
   #readerView .readerHeader {
-    padding-top: 8px;
-    padding-bottom: 6px;
-  }
-  #readerView .readerToolsToggle {
-    top: 8px;
-  }
-  #readerView .readerTop {
-    gap: 6px;
+    padding-top: 4px;
   }
   #readerView #breadcrumb {
     font-size: 11px;
   }
-  #readerView .readerTop button {
-    font-size: 11px;
-    padding: 5px;
-  }
-  #readerView h1 {
-    font-size: clamp(22px, 4.1vw, 29px);
-    margin-block: 7px 10px;
-  }
-  #readerView .readerActions {
-    gap: 5px;
+  #readerView :is(.readerPaging, .readerActions) > button {
+    min-height: 36px;
+    padding-inline: 6px;
   }
   :root #readerView #focusFigureSlot {
     left: auto;

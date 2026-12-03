@@ -9,7 +9,6 @@ const $ = (id) => document.getElementById(id);
 export function initScenePreview({ visibleIndex, isReading, openImage }) {
   const storageKey = 'terra-illustrated-reading-v1';
   const main = document.querySelector('#readerView main');
-  const header = main.querySelector('.readerHeader');
   const toggle = $('storySceneToggle');
   const panel = $('storyScene');
   const frame = $('storySceneOpen');
@@ -42,7 +41,7 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
       change();
       main.scrollTop = scrollTop;
       if (focus) focus.scrollTop = main.scrollTop;
-      updateReadingLayout();
+      schedule();
     },
   });
 
@@ -114,11 +113,6 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
     if (enabled && scheduled === undefined) scheduled = requestAnimationFrame(updateViewport);
   }
 
-  function updateReadingLayout() {
-    main.style.scrollPaddingTop = enabled ? `${header.offsetHeight}px` : '';
-    schedule();
-  }
-
   function applyMode() {
     panel.hidden = !enabled;
     toggle.setAttribute('aria-pressed', String(enabled));
@@ -128,7 +122,7 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
     art = undefined;
     resetImage(chapter ? '当前段落暂无明确画面' : '正在载入本篇…');
     caption.textContent = '场景随正文切换';
-    updateReadingLayout();
+    schedule();
   }
 
   function toggleMode() {
@@ -157,7 +151,7 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   });
   for (const event of ['reader:appearance', 'reader:layoutchange'])
     window.addEventListener(event, schedule);
-  new ResizeObserver(updateReadingLayout).observe(header);
+  new ResizeObserver(schedule).observe(main);
   applyMode();
 
   return {

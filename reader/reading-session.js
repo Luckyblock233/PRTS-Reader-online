@@ -61,7 +61,6 @@ export function saveReadingPosition(snapshotId, meta, index, anchorIndex) {
 
 export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
   const main = document.querySelector('#readerView main');
-  const header = main.querySelector('.readerHeader');
   const progress = document.getElementById('readingProgress');
   const bar = document.getElementById('readingProgressBar');
   const label = document.getElementById('readingProgressLabel');
@@ -70,7 +69,7 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
   let frame;
 
   function visibleEdge() {
-    return main.getBoundingClientRect().top + header.offsetHeight;
+    return main.getBoundingClientRect().top;
   }
 
   function updateProgress() {
@@ -163,7 +162,6 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   }
   const root = document.documentElement;
   const main = document.querySelector('main');
-  const header = document.querySelector('.readerHeader');
   const tools = document.getElementById('readerTools');
   const toolsToggle = document.getElementById('readerToolsToggle');
   const toolsShow = document.getElementById('readerToolsShow');
@@ -175,18 +173,17 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   }
   setToolsHidden(panelPrefs.toolsHidden ?? false);
   toolsToggle.onclick = toolsShow.onclick = () => {
+    const position = capturePosition();
     window.dispatchEvent(new Event('reader:layoutchange'));
-    const previousHeight = header.offsetHeight;
-    const previousScroll = main.scrollTop;
     setToolsHidden(!tools.hidden);
     savePanelPreference('toolsHidden', tools.hidden);
-    main.scrollTop = Math.max(0, previousScroll + header.offsetHeight - previousHeight);
+    restorePosition(position);
     (tools.hidden ? toolsShow : toolsToggle).focus({ preventScroll: true });
   };
   let anchor;
   function capturePosition() {
     if (main.scrollTop === 0) return { scrollTop: 0 };
-    const edge = main.getBoundingClientRect().top + header.offsetHeight;
+    const edge = main.getBoundingClientRect().top;
     const row = [...main.querySelectorAll('.line')].find(
       (el) => el.getBoundingClientRect().bottom > edge,
     );
@@ -197,7 +194,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   function restorePosition(position) {
     if (!position) return;
     if (position.row?.isConnected) {
-      const edge = main.getBoundingClientRect().top + header.offsetHeight;
+      const edge = main.getBoundingClientRect().top;
       main.scrollTop += position.row.getBoundingClientRect().top - edge - position.offset;
     } else if ('scrollTop' in position) main.scrollTop = position.scrollTop;
   }
@@ -245,7 +242,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   });
   railTools.addEventListener('click', (event) => {
     const button = event.target.closest('button');
-    if (button?.parentElement === railTools) closeRailMenus();
+    if (button && !button.closest('.railMenu')) closeRailMenus();
   });
 
   const wide = matchMedia('(min-width: 1151px)');

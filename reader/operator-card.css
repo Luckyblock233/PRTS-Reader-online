@@ -1,14 +1,9 @@
 .operatorPreview:not([hidden]) {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 12px 0;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner);
-  background: var(--surface);
+  display: grid;
+  gap: 6px;
+  min-width: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -19,13 +14,35 @@
 }
 
 .operatorPreviewPortrait {
-  flex: 0 0 min(34%, 130px);
+  padding: 8px 5px 4px;
   text-align: center;
+  background: radial-gradient(ellipse at 50% 65%, var(--active), var(--panel) 76%);
 }
 
 .operatorPreviewPortrait img {
   display: block;
   width: 100%;
-  height: 110px;
+  height: min(29dvh, 255px);
   object-fit: contain;
+  object-position: center bottom;
+}
+.operatorPreviewPortrait figcaption {
+  color: var(--muted);
+  font: 10px / 1.4 var(--mono-font);
+}
+@media (max-width: 760px) {
+  .operatorPreview:not([hidden]) {
+    display: contents;
+  }
+  .operatorPreviewPortrait {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 4px;
+  }
+  .operatorPreviewPortrait img {
+    height: min(12dvh, 88px);
+  }
+  #operatorPreviewForms {
+    grid-column: 1 / -1;
+  }
 }

@@ -1,16 +1,24 @@
-<dialog id="chapterPanel" class="chapterCatalog" aria-labelledby="chapterPanelTitle">
+<dialog
+  id="chapterPanel"
+  class="archiveDrawer chapterCatalog"
+  aria-labelledby="chapterPanelTitle"
+  data-step="groups"
+>
   <header class="catalogHeader">
     <div class="catalogHeading">
-      <h2 id="chapterPanelTitle">选择章节</h2>
-      <button id="catalogClose" type="button" autofocus>
-        返回正文
-      </button>
+      <h2 id="chapterPanelTitle">章节目录</h2>
+      <p id="catalogMatchCount" role="status"></p>
     </div>
+    <label class="catalogQuery">
+      <span>查找章节</span>
+      <input id="catalogSearch" type="search" placeholder="活动、篇名、代号" />
+    </label>
+    <button id="catalogClose" type="button" autofocus>
+      返回正文
+    </button>
+  </header>
+  <div class="catalogNavigator">
     <div class="catalogFilters">
-      <label class="catalogQuery">
-        <span>查找章节</span>
-        <input id="catalogSearch" type="search" placeholder="活动、章节、代号…" />
-      </label>
       <label>
         <span>剧情类型</span>
         <select id="type">
@@ -46,15 +54,31 @@
         </select>
       </label>
     </div>
-  </header>
-  <div id="catalogScroll" class="catalogScroll">
-    <nav id="tree" aria-label="章节目录"></nav>
+    <div class="catalogIndexHead">
+      <h3 id="catalogGroupsTitle">剧情分组</h3>
+      <button id="catalogBackToTop" type="button" aria-label="回到分组顶部">
+        ↑ 顶部
+      </button>
+    </div>
+    <div id="catalogIndexScroll">
+      <nav id="tree" aria-labelledby="catalogGroupsTitle"></nav>
+    </div>
   </div>
-  <footer class="catalogFooter">
-    <button id="catalogBackToTop" type="button">
-      ↑ 目录顶部
-    </button>
-  </footer>
+  <section class="catalogStage" id="catalogStage" aria-labelledby="catalogGroupTitle">
+    <div class="catalogStageHeading">
+      <button id="catalogGroupsBack" type="button">
+        ← 返回分组
+      </button>
+      <p id="catalogGroupContext" hidden></p>
+      <h3 id="catalogGroupTitle" tabindex="-1">
+        篇目
+      </h3>
+      <p id="catalogGroupCount" hidden></p>
+    </div>
+    <div id="catalogScroll" class="catalogScroll">
+      <div id="catalogEntries"></div>
+    </div>
+  </section>
 </dialog>
 
 <style>
@@ -62,181 +86,284 @@
     overflow: hidden;
   }
   .chapterCatalog {
-    --catalog-padding: clamp(16px, 4vw, 32px);
-    width: min(1040px, calc(100% - 48px));
-    height: min(850px, calc(100dvh - 48px));
+    --archive-entry-offset: translateX(-72px);
+    --catalog-gutter: clamp(16px, 3vw, 38px);
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(1160px, calc(100% - 7vw));
+    height: 100dvh;
     max-width: none;
     max-height: none;
+    margin: 0;
     padding: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--corner);
+    border: 0;
+    border-inline-end: 1px solid var(--line-accent);
     overflow: hidden;
     background: var(--bg);
     color: var(--text);
   }
   .chapterCatalog[open] {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-  }
-  .chapterCatalog::backdrop {
-    background: #0009;
+    grid-template-columns: clamp(275px, 30%, 350px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
   .catalogHeader {
-    padding: 14px var(--catalog-padding);
-    border-bottom: 2px solid var(--line-accent);
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 340px) auto;
+    align-items: end;
+    gap: 16px;
+    padding: 24px var(--catalog-gutter) 20px;
+    border-bottom: 1px solid var(--line-accent);
     background: var(--panel);
   }
-  .catalogHeading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-  .catalogHeading h2 {
+  .catalogHeading h2,
+  #catalogGroupTitle {
     margin: 0;
-    font: 750 clamp(22px, 4vw, 32px) / 1.2 var(--display-font);
+    font: 750 clamp(26px, 4vw, 40px) / 1.13 var(--display-font);
+    overflow-wrap: anywhere;
   }
-  .catalogHeading button {
-    min-height: 44px;
+  #catalogMatchCount {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font: 12px / 1.4 var(--mono-font);
+  }
+  #catalogClose {
+    min-height: 42px;
     white-space: nowrap;
+  }
+  .catalogQuery,
+  .catalogFilters label {
+    min-width: 0;
+    margin: 0;
+  }
+  .catalogQuery span,
+  .catalogFilters label span {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+  }
+  .catalogQuery input,
+  .catalogFilters select {
+    min-height: 42px;
+    margin: 0;
+    font-size: 14px;
+  }
+  .catalogNavigator {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    min-width: 0;
+    border-inline-end: 1px solid var(--border);
+    background: linear-gradient(180deg, var(--panel), var(--bg) 470px);
   }
   .catalogFilters {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
-    gap: 10px 14px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 9px;
+    padding: 18px 16px;
   }
-  .catalogFilters label {
+  .catalogFilters label:nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+  .catalogIndexHead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-inline: 16px;
+    padding-block: 7px;
+    border-block: 1px solid var(--border);
+  }
+  .catalogIndexHead h3 {
     margin: 0;
+    font: 650 14px / 1.4 var(--display-font);
   }
-  .catalogFilters label > span {
-    display: block;
-    margin-bottom: 4px;
+  #catalogBackToTop {
+    min-height: 34px;
+    padding: 3px 9px;
     font-size: 12px;
-    color: var(--muted);
   }
-  .catalogFilters input,
-  .catalogFilters select {
-    width: 100%;
-    min-width: 0;
-    min-height: 40px;
-    margin: 0;
-    background: var(--bg);
-    font-size: 14px;
-  }
+  #catalogIndexScroll,
   .catalogScroll {
+    min-width: 0;
     overflow: auto;
     overscroll-behavior: contain;
-    padding: 12px var(--catalog-padding) 20px;
     scrollbar-gutter: stable;
+  }
+  #catalogIndexScroll {
+    padding: 10px 10px 24px 16px;
+  }
+  #tree :global(.catalogIndexLabel) {
+    margin: 12px 0 7px;
+    padding-inline: 8px;
+    color: var(--muted);
+    font: 650 12px / 1.4 var(--mono-font);
+  }
+  #tree :global(.catalogGroup) {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5px 10px;
+    width: 100%;
+    min-height: 43px;
+    margin-block: 3px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-block-end-color: var(--border);
+    background: transparent;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+  #tree :global(.catalogGroup[aria-current]) {
+    border-color: var(--border);
+    border-inline-start: 3px solid var(--accent);
+    background: linear-gradient(90deg, var(--active), var(--panel));
+    color: var(--accent);
+  }
+  #tree :global(.catalogGroupMeta) {
+    color: var(--muted);
+    font: 11px / 1.3 var(--mono-font);
+    text-align: end;
+  }
+  #tree :global(.catalogGroupMeta time) {
+    display: block;
+  }
+  .catalogStage {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-width: 0;
     background: repeating-linear-gradient(
       90deg,
       transparent 0 calc(25% - 1px),
       var(--grid-ink) calc(25% - 1px) 25%
     );
   }
-  #tree :global(details) {
-    margin: 6px 0;
-    border: 1px solid var(--border);
-    border-radius: var(--corner);
-    background: var(--panel);
+  .catalogStageHeading {
+    padding: 26px var(--catalog-gutter) 22px;
+    border-bottom: 1px solid var(--border);
+    background:
+      linear-gradient(114deg, transparent 74%, var(--grid-ink) 74% 84%, transparent 84%),
+      linear-gradient(90deg, var(--bg), var(--active));
   }
-  #tree :global(details[open]) {
-    border-inline-start: 2px solid var(--line-accent);
+  #catalogGroupContext,
+  #catalogGroupCount {
+    margin: 0;
+    color: var(--muted);
+    font: 12px / 1.4 var(--mono-font);
   }
-  #tree :global(summary) {
-    padding: 12px;
-    color: var(--text);
-    font-size: 14px;
-    overflow-wrap: anywhere;
+  #catalogGroupContext {
+    margin-bottom: 7px;
+    color: var(--accent);
   }
-  #tree :global(summary span) {
-    margin-inline-start: 8px;
-    font-size: 12px;
-    font-family: var(--mono-font);
+  #catalogGroupCount {
+    margin-top: 9px;
   }
-  #tree :global(.catalogEntries) {
+  #catalogGroupsBack {
+    display: none;
+  }
+  .catalogScroll {
+    padding: 12px var(--catalog-gutter) max(26px, env(safe-area-inset-bottom));
+  }
+  #catalogEntries :global(.catalogLedger) {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
-    gap: 4px;
-    padding: 4px 8px 8px;
+    animation: archive-pane-in var(--archive-slide-time) var(--archive-ease) both;
   }
-  #tree :global(.chapter) {
-    min-height: 44px;
-    height: auto;
-    padding: 8px 10px;
-    font-size: 14px;
-    color: var(--text);
-    border-radius: var(--corner);
-    white-space: normal;
+  #catalogEntries :global(.catalogEntry) {
+    border-block-end: 1px solid var(--border);
+  }
+  #catalogEntries :global(.catalogChapter) {
+    display: grid;
+    grid-template-columns: minmax(5em, 20%) minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 10px;
+    width: 100%;
+    min-height: 56px;
+    padding: 12px 10px;
+    border: 0;
+    border-inline-start: 2px solid transparent;
+    background: var(--bg);
+    text-align: start;
     overflow-wrap: anywhere;
   }
-  #tree :global(.chapter.active) {
-    color: var(--accent);
+  #catalogEntries :global(.catalogChapter:hover) {
+    background: var(--hover);
   }
-  #tree :global(.chapter small) {
-    display: block;
+  #catalogEntries :global(.catalogChapter[aria-current]) {
+    border-inline-start-color: var(--accent);
+    background: var(--active);
+  }
+  #catalogEntries :global(.catalogChapterCode),
+  #catalogEntries :global(.catalogChapterMarker) {
+    color: var(--accent);
+    font: 12px / 1.5 var(--mono-font);
+  }
+  #catalogEntries :global(.catalogChapterTitle) {
+    font-size: 15px;
+    font-weight: 650;
+  }
+  #catalogEntries :global(.catalogChapterMeta) {
+    margin-top: 4px;
     color: var(--muted);
     font-size: 12px;
+    font-weight: 400;
+    letter-spacing: normal;
   }
-  #tree :global(.storylineSplit),
-  #tree :global(.activityYearHeading) {
-    margin: 18px 0 8px;
-    font-size: 14px;
-    overflow-wrap: anywhere;
-  }
-  #tree :global(.activityDate),
-  #tree :global(.chronologyDate) {
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-  }
-  #tree :global(.activityDate) {
+  #catalogEntries :global(.chronologyReference) {
     display: inline-block;
-    margin-inline-start: 0.5em;
-    color: var(--muted);
-  }
-  #tree :global(.chronologyDate) {
-    display: block;
-    color: var(--accent);
-  }
-  #tree :global(.chronologyReference) {
-    display: inline-block;
-    margin: 0 0 6px 12px;
+    margin: 0 0 8px 12px;
+    padding-block: 5px;
     font-size: 12px;
   }
-  #tree :global(.chronologyUndated > details) {
-    margin-inline: 8px;
-  }
-  .catalogFooter {
-    display: flex;
-    justify-content: flex-end;
-    padding: 6px var(--catalog-padding) max(6px, env(safe-area-inset-bottom));
-    border-top: 1px solid var(--border);
-    background: var(--panel);
-  }
-  .catalogFooter button {
-    min-height: 36px;
-    font-size: 12px;
-  }
-  @media (max-width: 650px) {
+  @media (max-width: 760px) {
     .chapterCatalog {
+      --archive-entry-offset: translateY(30px);
+      --catalog-gutter: 13px;
       width: 100%;
-      height: 100dvh;
       border: 0;
-      border-radius: 0;
     }
-    .catalogFilters {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .chapterCatalog[open] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .catalogHeader {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 9px;
+      padding-block: 12px;
     }
     .catalogQuery {
       grid-column: 1 / -1;
+      grid-row: 2;
     }
-    .catalogFilters input,
+    .catalogQuery input,
     .catalogFilters select {
       font-size: 16px;
     }
-    #tree :global(.catalogEntries) {
-      grid-template-columns: minmax(0, 1fr);
+    #catalogMatchCount {
+      margin-top: 3px;
+    }
+    .catalogNavigator {
+      border: 0;
+    }
+    .catalogFilters {
+      padding-block: 10px;
+    }
+    .chapterCatalog[data-step='groups'] .catalogStage,
+    .chapterCatalog[data-step='chapters'] .catalogNavigator {
+      display: none;
+    }
+    #catalogGroupsBack {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-bottom: 14px;
+    }
+    .catalogStageHeading {
+      padding-block: 12px 16px;
+    }
+    #catalogEntries :global(.catalogChapter) {
+      grid-template-columns: minmax(4em, 24%) minmax(0, 1fr) auto;
+      gap: 8px;
     }
   }
 </style>

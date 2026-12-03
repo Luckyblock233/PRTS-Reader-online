@@ -1,6 +1,7 @@
 import { siteUrl } from './static-data.js';
 import { initReaderNavigation, showView } from './application.js';
 import { initChapterCatalog } from './chapter-catalog.js';
+import { chapterTypeLabels } from './catalog-groups.js';
 import { initChapterGallery } from './chapter-gallery.js';
 import { initCorpusSearch, setSearchSnapshot } from './corpus-search.js';
 import { formatExcerptMarkdown } from './excerpt-export.js';
@@ -265,6 +266,70 @@ function jump(index, preserveLocation = false) {
   selectLine(index, preserveLocation);
   $('line-' + index)?.scrollIntoView({ block: 'center', behavior: 'instant' });
 }
+function renderChapterContext(meta) {
+  const siblings = chaptersByEvent.get(meta.eventId);
+  const position = siblings.findIndex(({ id }) => id === meta.id);
+  const event = eventsById.get(meta.eventId)?.name || '其他剧情';
+  const type = meta.tag || chapterTypeLabels[meta.type] || meta.type;
+  $('title').textContent = meta.title;
+  $('breadcrumb').textContent = [meta.code, meta.title].filter(Boolean).join(' · ');
+  $('chapterEvent').textContent = event;
+  $('chapterDescriptor').textContent = [meta.code, type, `${meta.textCount} 条含文本记录`]
+    .filter(Boolean)
+    .join(' · ');
+  $('chapterDescriptor').hidden = false;
+  $('subtitle').textContent =
+    `${type} · ${meta.textCount} 条含文本记录 · ${meta.speakers.length} 个发言标签`;
+
+  $('railGroupName').textContent = event;
+  $('railChapterPosition').textContent = `${position + 1} / ${siblings.length}`;
+  const list = $('railChapters');
+  const restoreFocus = list.contains(document.activeElement);
+  const first = Math.max(0, Math.min(position - 2, siblings.length - 5));
+  const nearby = siblings.slice(first, first + 5).map((chapter) => {
+    const active = chapter.id === meta.id;
+    const row = make('li');
+    const entry = make(active ? 'span' : 'button', 'railChapter', chapter.title);
+    const label = [chapter.code, chapter.tag].filter(Boolean).join(' · ');
+    if (label) entry.append(make('small', '', label));
+    if (active) {
+      entry.setAttribute('aria-current', 'page');
+      entry.tabIndex = -1;
+    } else {
+      entry.type = 'button';
+      entry.onclick = () => navigate(chapter.id);
+    }
+    row.append(entry);
+    return row;
+  });
+  list.replaceChildren(...nearby);
+  $('railContext').hidden = false;
+  if (restoreFocus) list.querySelector('[aria-current]')?.focus({ preventScroll: true });
+
+  for (const [control, chapter] of [
+    ['prev', siblings[position - 1]],
+    ['next', siblings[position + 1]],
+  ]) {
+    const button = $(control);
+    button.disabled = !chapter;
+    button.title = chapter?.title ?? '';
+    button.onclick = chapter ? () => navigate(chapter.id) : null;
+  }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const heading = $('readerCoverHeading');
+    for (const animation of heading.getAnimations()) animation.cancel();
+    heading.animate(
+      [
+        { opacity: 0, transform: 'translateY(7px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      {
+        duration: 220,
+        easing: 'ease-out',
+      },
+    );
+  }
+}
 async function navigate(
   id,
   index,
@@ -303,11 +368,7 @@ async function navigate(
       $('speaker').append(o);
     }
     $('find').value = '';
-    const ev = eventsById.get(c.meta.eventId);
-    $('title').textContent = c.meta.title;
-    $('breadcrumb').textContent = `${ev?.name || '其他'} / ${c.meta.code || c.meta.tag || '剧情'}`;
-    $('subtitle').textContent =
-      `${c.meta.tag || c.meta.type} · ${c.meta.textCount} 条含文本记录 · ${c.meta.speakers.length} 个发言标签`;
+    renderChapterContext(c.meta);
     $('briefText').textContent = plain(c.brief) || '未提供';
     $('summaryText').textContent =
       typeof c.summary === 'string' ? c.summary : JSON.stringify(c.summary ?? '未提供');
@@ -318,12 +379,6 @@ async function navigate(
       c.meta.optionTrace === false
         ? '上游标记 OPTIONTRACE=false。分支追踪不可靠，请在源 JSON 中人工核对。'
         : '本篇含选项：正文按文件顺序展示全部分支，点击选项可跳转对应记录。';
-    const siblings = chaptersByEvent.get(c.meta.eventId);
-    const pos = siblings.findIndex((x) => x.id === id);
-    $('prev').disabled = pos === 0;
-    $('next').disabled = pos === siblings.length - 1;
-    $('prev').onclick = () => navigate(siblings[pos - 1].id);
-    $('next').onclick = () => navigate(siblings[pos + 1].id);
     renderContent();
     if (Number.isInteger(index) && index >= 0 && index < c.lines.length)
       jump(index, preserveLocation);

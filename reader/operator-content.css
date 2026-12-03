@@ -1,59 +1,112 @@
 .operatorLinks {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  gap: 4px;
 }
 .operatorLinks > :is(a, button) {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  min-height: 40px;
-  padding: 7px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner);
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 1px solid transparent;
+  border-bottom-color: var(--border);
   text-decoration: none;
-  background: var(--surface);
-  color: var(--accent);
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+}
+.operatorLinks > :is(a, button)::after {
+  width: 6px;
+  height: 6px;
+  border-block-start: 1px solid currentColor;
+  border-inline-end: 1px solid currentColor;
+  transform: rotate(45deg);
+  content: '';
 }
 .operatorLinks > :is(a, button):hover,
 .operatorLinks > a[aria-current],
 .operatorLinks > button[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--active);
+  border-color: var(--line-accent);
+  border-inline-start-width: 3px;
+  padding-inline-start: 9px;
+  background: linear-gradient(90deg, var(--active), var(--panel));
+  color: var(--accent);
 }
 .operatorRoster {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 0 14px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .operatorRoster a {
   display: grid;
+  gap: 3px;
+  min-height: 58px;
   padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--corner);
-  background: var(--surface);
+  border-block-end: 1px solid var(--border);
   color: var(--text);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 .operatorRoster a:hover {
-  border-color: var(--accent);
+  background: var(--hover);
+  color: var(--accent);
 }
 .operatorRoster span {
   font-size: 12px;
   color: var(--muted);
 }
 .operatorRecord {
-  padding-block: 20px;
-  border-top: 1px solid var(--border);
+  margin-block: 0 6px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
 }
-.operatorRecord h2 {
-  margin: 0 0 14px;
-  font-family: var(--display-font);
+.operatorRecordTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  min-height: 44px;
+  padding: 10px 12px;
+  color: var(--text);
+  font: 690 15px / 1.4 var(--display-font);
+  list-style: none;
   overflow-wrap: anywhere;
+  background: var(--panel);
+}
+.operatorRecordTitle::-webkit-details-marker {
+  display: none;
+}
+.operatorRecordHeading {
+  min-width: 0;
+}
+.operatorRecordMeta {
+  margin-top: 3px;
+  color: var(--muted);
+  font: 12px / 1.3 var(--mono-font);
+  letter-spacing: normal;
+}
+.operatorRecordTitle::after {
+  flex: none;
+  color: var(--accent);
+  content: '+';
+}
+.operatorRecord[open] > .operatorRecordTitle {
+  border-inline-start: 2px solid var(--line-accent);
+  color: var(--accent);
+}
+.operatorRecord[open] > .operatorRecordTitle::after {
+  content: '−';
+}
+.operatorRecordBody {
+  padding: 14px 12px 18px;
+}
+.operatorRecord[open] > .operatorRecordBody {
+  animation: archive-pane-in var(--archive-slide-time) var(--archive-ease) both;
 }
 .operatorEntry + .operatorEntry {
   margin-top: 18px;
@@ -91,8 +144,9 @@
   overflow-wrap: anywhere;
 }
 .speakerResults details {
-  border: 1px solid var(--border);
-  border-radius: var(--corner);
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
   margin-block: 8px;
 }
 .speakerResults summary {
@@ -103,6 +157,12 @@
 }
 .speakerResults .speakerGroup > summary {
   font-weight: 600;
+  background: var(--panel);
+  color: var(--text);
+}
+.speakerResults .speakerGroup[open] > summary {
+  border-inline-start: 2px solid var(--line-accent);
+  color: var(--accent);
 }
 .speakerResults .speakerChapter,
 .speakerResults .speakerChapter > .speakerStatus,
@@ -139,4 +199,26 @@
 .speakerResults :is(summary, .speakerLine):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -3px;
+}
+@media (max-width: 760px) {
+  .operatorLinks {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .operatorLinks > :is(a, button) {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+  .operatorLinks > :is(a, button)::after {
+    display: none;
+  }
+  .operatorLinks > :is(a, button):hover,
+  .operatorLinks > a[aria-current],
+  .operatorLinks > button[aria-pressed='true'] {
+    padding-inline: 7px;
+    border-inline-start-width: 1px;
+    border-block-end: 2px solid var(--accent);
+  }
 }

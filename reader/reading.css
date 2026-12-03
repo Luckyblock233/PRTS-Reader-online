@@ -1,9 +1,6 @@
 nav summary {
   color: var(--text);
 }
-.chapter.active {
-  background: var(--active);
-}
 article.line:hover {
   background: var(--hover);
 }
