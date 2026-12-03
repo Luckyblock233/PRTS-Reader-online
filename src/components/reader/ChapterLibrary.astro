@@ -16,6 +16,7 @@
       <option value="source">目录顺序</option>
       <option value="release">活动开放时间 ↓</option>
       <option value="activity-year">活动年份</option>
+      <option value="chronology">泰拉纪年</option>
       <option id="storylineOption" value="storyline" hidden disabled>
         曲谱
       </option>
@@ -29,6 +30,12 @@
     国服开放日期（北京时间）
     <select id="activityYear">
       <option value="">全部年份</option>
+    </select>
+  </label>
+  <label id="chronologyPicker" hidden>
+    剧情内年份
+    <select id="chronologyYear">
+      <option value="">全部年代</option>
     </select>
   </label>
   <nav id="tree" aria-label="章节目录"></nav>
@@ -67,12 +74,14 @@
     flex-grow: 1;
   }
   #storylinePicker,
-  #activityYearPicker {
+  #activityYearPicker,
+  #chronologyPicker {
     margin: 10px 0 0;
     font-size: 12px;
   }
   #storylinePicker select,
-  #activityYearPicker select {
+  #activityYearPicker select,
+  #chronologyPicker select {
     width: 100%;
     margin-top: 4px;
   }
@@ -94,6 +103,24 @@
     color: var(--muted);
     font-size: 11px;
     font-variant-numeric: tabular-nums;
+  }
+  #tree :global(.chronologyChapter) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #tree :global(.chronologyDate) {
+    display: block;
+    color: var(--accent);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  #tree :global(.chronologyReference) {
+    display: inline-block;
+    margin: 0 0 6px 10px;
+    font-size: 11px;
+  }
+  #tree :global(.chronologyUndated > details) {
+    margin-inline-start: 8px;
   }
   .catalogFooter {
     position: sticky;

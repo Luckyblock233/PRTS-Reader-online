@@ -87,6 +87,16 @@ for (const file of [
 const built = await read('dist/index.html');
 assert.match(built, /\/PRTS-Reader-online\/_astro\//);
 const catalog = JSON.parse(await read('dist/data/catalog.json'));
+const chaptersById = new Map(catalog.chapters.map((chapter) => [chapter.id, chapter]));
+for (const mark of catalog.chronology ?? []) {
+  const chapter = chaptersById.get(mark.chapterId);
+  assert.ok(chapter, `Chronology anchor references an unknown chapter: ${mark.chapterId}`);
+  assert.ok(Number.isInteger(mark.index) && mark.index >= 0 && mark.index < chapter.lineCount);
+  assert.ok(
+    Number.isInteger(mark.year) && Number.isInteger(mark.endYear) && mark.endYear >= mark.year,
+  );
+  assert.ok(mark.label);
+}
 const lock = JSON.parse(await read('config/data-source.json'));
 assert.equal(catalog.snapshot.id, lock.sha256);
 const storyMusic = JSON.parse(await read('dist/data/story-music.json'));

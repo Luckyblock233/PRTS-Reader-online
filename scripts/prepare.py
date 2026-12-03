@@ -6,6 +6,7 @@ import hashlib
 import json
 import zipfile
 
+from chronology import chapter_chronology
 from operator_profiles import (
     CHARACTER_TABLE,
     EQUIPMENT_TABLE,
@@ -129,6 +130,10 @@ def build(*, raw=RAW, out=OUT, release_path=None, reports=ROOT / "data/reports")
     if asset.get("digest") and asset["digest"] != "sha256:" + actual:
         raise ValueError("GitHub asset digest mismatch")
     chapters, events, search = [], {}, []
+    chronology = []
+    reviewed_dates = collections.defaultdict(list)
+    for item in json.loads((ROOT / "config/story-chronology.json").read_text(encoding="utf-8")):
+        reviewed_dates[item["chapter"]].append(item)
     props, kinds, top_fields, line_fields, attr_fields = [collections.Counter() for _ in range(5)]
     figure_usage = collections.Counter()
     missing, collisions, referenced = [], [], set()
@@ -214,6 +219,7 @@ def build(*, raw=RAW, out=OUT, release_path=None, reports=ROOT / "data/reports")
                     "summary": event_summaries.get(eid),
                 }
             lines = [project_line(line, i) for i, line in enumerate(doc["storyList"])]
+            chronology.extend(chapter_chronology(cid, lines, reviewed_dates.get(key, ())))
             info = {
                 "id": cid,
                 "key": key,
@@ -323,6 +329,7 @@ def build(*, raw=RAW, out=OUT, release_path=None, reports=ROOT / "data/reports")
             "snapshot": snapshot,
             "events": list(events.values()),
             "chapters": chapters,
+            "chronology": chronology,
             "storylines": storylines,
             "operators": operators,
             "inventory": inventory,

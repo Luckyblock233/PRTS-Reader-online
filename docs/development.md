@@ -11,3 +11,5 @@ Node.js 24+、npm、Python 3.10+。运行 `npm ci`、`npm run data:bootstrap`、
 `config/scene-source.json` 锁定剧情插图与背景的来源提交及目录。更新时可用 Git 的 `--filter=blob:none` 获取目标提交，分别用 `git ls-tree --name-only <提交>:<目录>` 核对 PNG 文件名。构建使用本地索引，站点按需从固定提交读取原图。
 
 `config/story-music-source.json` 锁定配乐音源提交和可用 MP3 文件。更新时可用 `git ls-tree -r --name-only <提交> -- music dialog` 核对文件路径。`scripts/prepare.py` 从剧情包的 `story_variables.json` 提取配乐路径引用，静态导出将引用与固定音源索引一起发布。已有旧版生成数据的工作区可运行 `npm run data:bootstrap` 重新提取引用，再启动开发服务或构建站点。
+
+泰拉纪年由 `scripts/chronology.py` 从国服脚本的地点时间标牌和独立日期行生成。人工核对的日期可加到 `config/story-chronology.json`，填写篇章源路径、本篇唯一的匹配原句和日期。年份取自外部年表时附上来源链接。每次重新生成数据都会重新查找原句，匹配唯一后才生成定位。运行 `npm run data:bootstrap` 可从已有剧情包提取纪年并重新导出。

@@ -1,0 +1,53 @@
+[
+  {
+    "chapter": "obt/guide/beg/0_welcome_to_guide",
+    "match": "12月23日。",
+    "date": "1096年12月23日",
+    "reference": {
+      "title": "PRTS 泰拉年表 · 博士营救行动",
+      "url": "https://prts.wiki/w/泰拉年表#1096_年"
+    }
+  },
+  {
+    "chapter": "obt/main/level_main_02-01_beg",
+    "match": "切尔诺伯格营救行动 结束后4天",
+    "date": "1096年12月27日",
+    "reference": {
+      "title": "PRTS 泰拉年表 · 罗德岛抵达龙门外环",
+      "url": "https://prts.wiki/w/泰拉年表#1096_年"
+    }
+  },
+  {
+    "chapter": "obt/main/level_main_02-01_end",
+    "match": "龙门5区外 检疫口",
+    "date": "1096年12月27日",
+    "reference": {
+      "title": "PRTS 泰拉年表 · 龙门五区检疫口",
+      "url": "https://prts.wiki/w/泰拉年表#1096_年"
+    }
+  },
+  {
+    "chapter": "activities/act9d0/level_act9d0_06_beg",
+    "match": "5:22  A.M.    天气/晴",
+    "date": "1096年12月24日",
+    "reference": {
+      "title": "PRTS 泰拉年表 · 生于黑夜 DM-8",
+      "url": "https://prts.wiki/w/泰拉年表#1096_年"
+    }
+  },
+  {
+    "chapter": "obt/memory/story_nian_1_1",
+    "match": "尚蜀，507年，大寒日，小雪。",
+    "date": "507年"
+  },
+  {
+    "chapter": "activities/act27side/level_act27side_04_beg",
+    "match": "1095年9月3日，莱塔尼亚北部，乌纳火山",
+    "date": "1095年9月3日"
+  },
+  {
+    "chapter": "activities/act16side/level_act16side_08_end",
+    "match": "伊万杰利斯塔十一世于1099年3月18日发表的讲演被后世称为“拉特兰主张”，著录于每一版《万国峰会手册》的第一页。",
+    "date": "1099年3月18日"
+  }
+]

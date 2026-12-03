@@ -145,8 +145,13 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
 export function revealCurrentChapter() {
   const panel = document.getElementById('chapterPanel');
   const chapter = panel?.querySelector('.chapter.active');
-  if (!chapter || !panel.clientHeight) return;
-  chapter.closest('details').open = true;
+  if (!chapter || !panel.clientHeight || chapter.closest('.chronologyUndated:not([open])')) return;
+  for (
+    let group = chapter.closest('details');
+    group && panel.contains(group);
+    group = group.parentElement.closest('details')
+  )
+    group.open = true;
   const bounds = panel.getBoundingClientRect();
   const target = chapter.getBoundingClientRect();
   panel.scrollTop += target.top - bounds.top - (panel.clientHeight - target.height) / 2;

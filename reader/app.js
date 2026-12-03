@@ -2,6 +2,7 @@ import { siteUrl } from './static-data.js';
 import { groupActivityReleases } from './activity-calendar.js';
 import { initReaderNavigation, showView } from './application.js';
 import { initChapterGallery } from './chapter-gallery.js';
+import { chronologyYears, indexStoryChronology, undatedStoryYear } from './chronology.js';
 import { initCorpusSearch, setSearchSnapshot } from './corpus-search.js';
 import { formatExcerptMarkdown } from './excerpt-export.js';
 import { initOperatorLibrary, operatorRoute } from './operator-library.js';
@@ -34,6 +35,7 @@ const byId = new Map();
 const eventsById = new Map();
 const chaptersByEvent = new Map();
 let activityYears = [];
+let storyChronology;
 let loadingChapter = false;
 let searchHighlight = '';
 let searchReturn;
@@ -116,23 +118,34 @@ function renderNotes() {
     list.append(b);
   }
 }
-function renderTree() {
+function renderTree(activeIndex = selected?.index) {
   const q = $('catalogSearch').value.trim().toLocaleLowerCase();
   const type = $('type').value;
   const tree = $('tree');
+  const pendingDatesOpen = Boolean(tree.querySelector('.chronologyUndated[open]'));
   tree.replaceChildren();
   const sort = $('sort').value;
   const isStoryline = sort === 'storyline';
   const isActivityYear = sort === 'activity-year';
+  const isChronology = sort === 'chronology';
   $('storylinePicker').hidden = !isStoryline;
   $('activityYearPicker').hidden = !isActivityYear;
+  $('chronologyPicker').hidden = !isChronology;
   let total = 0;
-  function appendEvent(ev, label = ev.name, parent = tree, releaseDate) {
-    const chapters = (chaptersByEvent.get(ev.id) || []).filter(
-      (c) =>
-        (!type || c.type === type) &&
-        (!q || [label, c.title, c.code, c.key, c.tag].join(' ').toLocaleLowerCase().includes(q)),
+  function matchesChapter(c, label) {
+    return (
+      (!type || c.type === type) &&
+      (!q || [label, c.title, c.code, c.key, c.tag].join(' ').toLocaleLowerCase().includes(q))
     );
+  }
+  function appendEvent(
+    ev,
+    label = ev.name,
+    parent = tree,
+    releaseDate,
+    chapterList = chaptersByEvent.get(ev.id) || [],
+  ) {
+    const chapters = chapterList.filter((c) => matchesChapter(c, label));
     if (!chapters.length) return;
     total += chapters.length;
     const d = make('details');
@@ -181,6 +194,66 @@ function renderTree() {
       for (const { event, date } of events)
         appendEvent(event, event.name, group, `${year}-${date}`);
       if (group.childElementCount > 1) tree.append(group);
+    }
+  } else if (isChronology) {
+    const yearFilter = $('chronologyYear').value;
+    const matches = storyChronology.dated.filter(({ chapter }) =>
+      matchesChapter(chapter, eventsById.get(chapter.eventId)?.name),
+    );
+    const groups = chronologyYears(matches, yearFilter);
+    const currentMarkers = [...groups.values()]
+      .flat()
+      .filter(({ chapter }) => chapter.id === current?.meta.id);
+    const activeMarker =
+      currentMarkers.find(({ index }) => index === activeIndex) ?? currentMarkers[0];
+    for (const [year, markers] of groups) {
+      total += markers.length;
+      const group = make('details', 'chronologyYear');
+      group.open = Boolean(
+        yearFilter || q || markers.includes(activeMarker) || !tree.childElementCount,
+      );
+      const heading = make('summary', '', `${year} 年`);
+      heading.append(make('span', '', markers.length));
+      group.append(heading);
+      for (const marker of markers) {
+        const { chapter, index, label, reference } = marker;
+        const event = eventsById.get(chapter.eventId);
+        const row = make('div', 'chronologyEntry');
+        const button = make(
+          'button',
+          `chapter chronologyChapter${marker === activeMarker ? ' active' : ''}`,
+        );
+        button.append(make('span', 'chronologyDate', label));
+        button.append(document.createTextNode(`${chapter.code} ${chapter.title}`.trim()));
+        button.append(make('small', '', [event?.name, chapter.tag].filter(Boolean).join(' · ')));
+        button.onclick = () => navigate(chapter.id, index);
+        row.append(button);
+        if (typeof reference?.url === 'string' && reference.url.startsWith('https://')) {
+          const source = make('a', 'chronologyReference', '年表参考');
+          source.href = reference.url;
+          source.title = reference.title;
+          source.target = '_blank';
+          source.rel = 'noopener noreferrer';
+          row.append(source);
+        }
+        group.append(row);
+      }
+      tree.append(group);
+    }
+    if (!yearFilter || yearFilter === undatedStoryYear) {
+      const undated = make('details', 'chronologyUndated');
+      const start = total;
+      for (const [eventId, chapters] of storyChronology.undated) {
+        const event = eventsById.get(eventId);
+        if (event) appendEvent(event, event.name, undated, undefined, chapters);
+      }
+      if (total > start) {
+        const heading = make('summary', '', '时间待考');
+        heading.append(make('span', '', total - start));
+        undated.prepend(heading);
+        undated.open = Boolean(pendingDatesOpen || yearFilter || q || !groups.size);
+        tree.append(undated);
+      }
     }
   } else {
     const events = catalog.events.slice();
@@ -406,7 +479,7 @@ async function navigate(
     $('next').disabled = pos === siblings.length - 1;
     $('prev').onclick = () => navigate(siblings[pos - 1].id);
     $('next').onclick = () => navigate(siblings[pos + 1].id);
-    renderTree();
+    renderTree(index);
     renderContent();
     if (Number.isInteger(index) && index >= 0 && index < c.lines.length)
       jump(index, preserveLocation);
@@ -431,7 +504,14 @@ async function navigate(
 }
 for (const id of ['mode', 'speaker', 'find'])
   $(id).addEventListener(id === 'find' ? 'input' : 'change', renderContent);
-for (const id of ['type', 'sort', 'catalogSearch', 'storylineSelect', 'activityYear'])
+for (const id of [
+  'type',
+  'sort',
+  'catalogSearch',
+  'storylineSelect',
+  'activityYear',
+  'chronologyYear',
+])
   $(id).addEventListener(
     id === 'catalogSearch' ? 'input' : 'change',
     () => catalog && renderTree(),
@@ -789,6 +869,16 @@ try {
     option.value = year;
     $('activityYear').append(option);
   }
+  storyChronology = indexStoryChronology(catalog.chapters, catalog.chronology);
+  const chronologyOptions = $('chronologyYear');
+  for (const year of storyChronology.years) {
+    const option = make('option', '', `${year} 年`);
+    option.value = String(year);
+    chronologyOptions.append(option);
+  }
+  const undatedOption = make('option', '', '时间待考');
+  undatedOption.value = undatedStoryYear;
+  chronologyOptions.append(undatedOption);
   renderTree();
   renderNotes();
   let last, previous;
