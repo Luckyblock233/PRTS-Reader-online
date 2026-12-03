@@ -19,14 +19,18 @@
 
 剧情插图和背景使用该仓库固定提交中的 AVG 资源，按脚本引用加载。资源提交和文件名记录在 [剧情图片来源](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/config/scene-source.json)。
 
+## 剧情配乐
+
+配乐引用来自当前中文数据包。读者开启配乐后，站点按需读取 [ThiagoVsky/arknights-sound](https://github.com/ThiagoVsky/arknights-sound/tree/dd4f2a80ff069b6d0d0e96254f5cc232295a1fc2) 固定提交中的 MP3。
+
 ## 社区参考
 
 感谢 PRTS Wiki 编辑者整理的社区资料。本站提供 [PRTS 泰拉年表](https://prts.wiki/w/泰拉年表) 和 [PRTS Wiki 首页](https://prts.wiki/w/首页) 作为外部参考链接，不复制或再许可 Wiki 正文。
 
 ## 权利说明
 
-- 游戏文本、游戏图片和相关角色等内容的权利归原权利人所有。第三方下载或缓存仓库的代码许可不等于游戏素材许可。
+- 游戏文本、图片、音频和相关角色等内容的权利归原权利人所有。第三方下载或缓存仓库的代码许可不等于游戏素材许可。
 - 源码仓库不提交剧情发布包、生成的剧情全文、图片缓存或个人笔记。在线站点的发布构建包含用于阅读的剧情数据，剧情图片从上游资源按需加载。使用、下载或再分发第三方内容时，应遵守其适用的许可与使用条件。
-- 应用代码的 MIT 许可不授予游戏文本、图片、角色或 Wiki 内容的额外使用权。字体单独遵循 SIL Open Font License 1.1。
+- 应用代码的 MIT 许可不授予游戏文本、图片、音频、角色或 Wiki 内容的额外使用权。字体单独遵循 SIL Open Font License 1.1。
 
 本项目为非官方阅读工具，不代表游戏官方或数据源维护者；列出来源与致谢不表示获得其背书。

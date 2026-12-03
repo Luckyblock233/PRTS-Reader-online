@@ -14,10 +14,25 @@
     <p id="storySceneCaption" class="hint">
       场景随正文切换
     </p>
+    <button
+      id="storyMusicToggle"
+      type="button"
+      aria-pressed="false"
+      aria-controls="storyMusicDetails"
+      disabled
+    >
+      配乐
+    </button>
     <button id="storySceneHide" type="button">
       退出图文
     </button>
   </div>
+  <div id="storyMusicDetails" class="storyMusicDetails" hidden>
+    <span id="storyMusicStatus" class="hint" role="status"></span>
+    <label for="storyMusicVolume">音量</label>
+    <input id="storyMusicVolume" type="range" min="0" max="100" value="40" />
+  </div>
+  <audio id="storyMusicAudio" preload="none"></audio>
 </section>
 
 <style>
@@ -66,17 +81,42 @@
     min-height: 28px;
     padding: 2px 8px;
   }
-  #storySceneCaption {
+  #storySceneCaption,
+  #storyMusicStatus {
+    flex: 1;
     min-width: 0;
     margin: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  #storySceneHide {
-    display: none;
+  #storySceneHide,
+  #storyMusicToggle {
     padding: 4px 8px;
     font-size: 12px;
+  }
+  #storySceneHide {
+    display: none;
+  }
+  #storyMusicToggle[aria-pressed='true'] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .storyMusicDetails:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 25px;
+    padding: 0 8px 4px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  #storyMusicVolume {
+    width: clamp(54px, 13vw, 96px);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--accent);
   }
   :global(.readerHeader:has(#readerTools[hidden])) .storyScene {
     margin-top: 0;

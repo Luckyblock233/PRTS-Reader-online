@@ -50,6 +50,7 @@ for (const file of [
   'reader/chapter-gallery.js',
   'reader/corpus-search.js',
   'reader/excerpt-export.js',
+  'reader/music-player.js',
   'reader/operator-library.js',
   'reader/operator-card.js',
   'reader/speaker-search.js',
@@ -87,6 +88,11 @@ assert.match(built, /\/PRTS-Reader-online\/_astro\//);
 const catalog = JSON.parse(await read('dist/data/catalog.json'));
 const lock = JSON.parse(await read('config/data-source.json'));
 assert.equal(catalog.snapshot.id, lock.sha256);
+const storyMusic = JSON.parse(await read('dist/data/story-music.json'));
+const musicSource = JSON.parse(await read('config/story-music-source.json'));
+assert.equal(storyMusic.snapshot, catalog.snapshot.id);
+assert.equal(storyMusic.commit, musicSource.commit);
+assert.deepEqual(storyMusic.files, musicSource.files);
 assert.deepEqual(Object.keys(catalog.snapshot).sort(), [
   'id',
   'publishedAt',

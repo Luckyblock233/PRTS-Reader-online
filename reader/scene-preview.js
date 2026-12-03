@@ -1,5 +1,7 @@
+import { initStoryMusic } from './music-player.js';
 import { buildSceneTimeline, sceneArtworkAt } from './story-scene.js';
 import { loadStoryArtworkResolver, storyArtworkDetails, storyArtworkLabels } from './story-art.js';
+import { buildMusicTimeline, storyMusicAt } from './story-music.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -12,6 +14,7 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   const frame = $('storySceneOpen');
   const placeholder = $('storyScenePlaceholder');
   const caption = $('storySceneCaption');
+  const music = initStoryMusic();
   let enabled = false;
   try {
     enabled = localStorage.getItem(storageKey) === 'on';
@@ -21,6 +24,7 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
 
   let chapter;
   let timeline;
+  let musicTimeline;
   let focus;
   let scheduled;
   let art;
@@ -80,10 +84,16 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
 
   function updateViewport() {
     scheduled = undefined;
-    if (!enabled || !chapter || !isReading()) return;
+    if (!enabled || !chapter || !isReading()) {
+      music.setCue(null);
+      return;
+    }
     if (focus && Math.abs(main.scrollTop - focus.scrollTop) > 0.5) focus = null;
+    const index = focus?.index ?? visibleIndex();
     timeline ??= buildSceneTimeline(chapter.lines);
-    void display(sceneArtworkAt(timeline, focus?.index ?? visibleIndex()));
+    musicTimeline ??= buildMusicTimeline(chapter.lines);
+    void display(sceneArtworkAt(timeline, index));
+    music.setCue(storyMusicAt(musicTimeline, index));
   }
 
   function schedule() {
@@ -93,6 +103,8 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   function applyMode() {
     panel.hidden = !enabled;
     toggle.setAttribute('aria-pressed', String(enabled));
+    if (enabled) void music.prepare();
+    else music.disable();
     main.style.scrollPaddingTop = enabled ? `${header.offsetHeight}px` : '';
     art = undefined;
     resetImage(chapter ? '当前段落暂无明确画面' : '正在载入本篇…');
@@ -120,7 +132,11 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
       openImage(storyArtworkDetails(art, chapter.meta, displayedUrl), frame);
   };
   main.addEventListener('scroll', schedule, { passive: true });
-  for (const event of ['reader:viewchange', 'reader:appearance', 'reader:layoutchange'])
+  window.addEventListener('reader:viewchange', () => {
+    music.setCue(null);
+    schedule();
+  });
+  for (const event of ['reader:appearance', 'reader:layoutchange'])
     window.addEventListener(event, schedule);
   new ResizeObserver(() => {
     if (!enabled) return;
@@ -132,7 +148,8 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   return {
     setChapter(next) {
       chapter = next;
-      timeline = focus = art = undefined;
+      timeline = musicTimeline = focus = art = undefined;
+      music.setCue(null);
       if (enabled) applyMode();
     },
     followViewport() {

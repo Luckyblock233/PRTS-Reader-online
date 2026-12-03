@@ -1,15 +1,7 @@
 import { storyImageCue } from './story-art.js';
+import { singleBranchOption, timelineChangeAt } from './story-timeline.js';
 
 const sceneBoundaries = new Set(['endofopt', 'gridbg', 'largebg', 'verticalbg', 'video']);
-
-function singleOption(value) {
-  if (typeof value !== 'string') return null;
-  const options = value
-    .split(';')
-    .map((option) => option.trim())
-    .filter(Boolean);
-  return options.length === 1 ? options[0] : null;
-}
 
 export function buildSceneTimeline(lines) {
   const changes = [];
@@ -22,14 +14,14 @@ export function buildSceneTimeline(lines) {
     const prop = typeof rawProp === 'string' ? rawProp.toLowerCase() : '';
     const attributes = line.raw?.attributes;
     if (prop === 'decision') {
-      continuation = singleOption(attributes?.values);
+      continuation = singleBranchOption(attributes?.values);
       continue;
     }
     if (prop === 'predicate') {
       // Carry the scene through a single confirmed continuation only. The reader
       // has no execution state to decide which alternative ran before a merge.
       const sameRoute =
-        continuation !== null && singleOption(attributes?.references) === continuation;
+        continuation !== null && singleBranchOption(attributes?.references) === continuation;
       continuation = null;
       if (!sameRoute) image = background = null;
     } else if (sceneBoundaries.has(prop)) {
@@ -52,13 +44,5 @@ export function buildSceneTimeline(lines) {
 }
 
 export function sceneArtworkAt(changes, index) {
-  if (!Number.isInteger(index)) return null;
-  let low = 0;
-  let high = changes.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if (changes[middle].index <= index) low = middle + 1;
-    else high = middle;
-  }
-  return changes[low - 1]?.artwork ?? null;
+  return timelineChangeAt(changes, index)?.artwork ?? null;
 }
