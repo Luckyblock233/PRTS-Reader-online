@@ -147,7 +147,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   const panelPrefs = {};
   try {
     const saved = JSON.parse(localStorage.getItem(panelStorageKey) || '{}');
-    for (const key of ['toolsHidden', 'portraitHidden']) {
+    for (const key of ['toolsHidden', 'portraitHidden', 'railCollapsed']) {
       if (typeof saved?.[key] === 'boolean') panelPrefs[key] = saved[key];
     }
   } catch {
@@ -205,6 +205,49 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     anchor = capturePosition();
   });
   const view = document.getElementById('readerView');
+  const rail = document.getElementById('readerRail');
+  const railTools = document.getElementById('readerRailTools');
+  const railToggle = document.getElementById('readerRailToggle');
+  const railMenus = [...rail.querySelectorAll('details')];
+  const narrow = matchMedia('(max-width: 850px)');
+  function closeRailMenus() {
+    railMenus.forEach((menu) => (menu.open = false));
+  }
+  function setRailCollapsed(collapsed) {
+    const restoreFocus = collapsed && railTools.contains(document.activeElement);
+    if (collapsed) closeRailMenus();
+    view.dataset.rail = collapsed ? 'collapsed' : 'expanded';
+    railTools.hidden = collapsed;
+    const label = collapsed ? '展开侧栏' : '收起侧栏';
+    railToggle.setAttribute('aria-label', label);
+    railToggle.setAttribute('aria-expanded', String(!collapsed));
+    railToggle.title = label;
+    if (restoreFocus) railToggle.focus({ preventScroll: true });
+  }
+  const syncRail = () => setRailCollapsed(narrow.matches || (panelPrefs.railCollapsed ?? false));
+  syncRail();
+  narrow.addEventListener('change', syncRail);
+  railToggle.onclick = () => {
+    const collapsed = !railTools.hidden;
+    if (narrow.matches) {
+      setRailCollapsed(collapsed);
+      return;
+    }
+    const position = capturePosition();
+    window.dispatchEvent(new Event('reader:layoutchange'));
+    setRailCollapsed(collapsed);
+    savePanelPreference('railCollapsed', collapsed);
+    restorePosition(position);
+  };
+  window.addEventListener('reader:viewchange', () => {
+    if (narrow.matches) setRailCollapsed(true);
+    else closeRailMenus();
+  });
+  railTools.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (button?.parentElement === railTools) closeRailMenus();
+  });
+
   const wide = matchMedia('(min-width: 1151px)');
   const portrait = document.querySelector('.figureCard');
   const showPortrait = document.getElementById('figureShow');
@@ -256,7 +299,10 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   }
   let lastFocus = root.dataset.focus;
   window.addEventListener('reader:appearance', () => {
-    if (root.dataset.focus === 'on' && lastFocus !== 'on') closePanel(false);
+    if (root.dataset.focus === 'on' && lastFocus !== 'on') {
+      closePanel(false);
+      if (narrow.matches) setRailCollapsed(true);
+    }
     lastFocus = root.dataset.focus;
     syncPanels();
     restorePosition(anchor);
@@ -266,10 +312,11 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   syncPanels();
   function closePanel(restoreFocus = true) {
     const position = capturePosition();
-    const previous = view.dataset.panel;
+    const wasOpen = view.dataset.panel === 'notes' || notesClose === document.activeElement;
     delete view.dataset.panel;
     syncPanels();
-    if (previous && restoreFocus) inspectorToggle.focus({ preventScroll: true });
+    if (wasOpen && restoreFocus)
+      (railTools.hidden ? railToggle : inspectorToggle).focus({ preventScroll: true });
     restorePosition(position);
   }
   notesClose.onclick = () => {
@@ -285,6 +332,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     const position = capturePosition();
     view.dataset.panel = 'notes';
     syncPanels();
+    if (narrow.matches) setRailCollapsed(true);
     notesClose.focus({ preventScroll: true });
     restorePosition(position);
   };
@@ -293,39 +341,34 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     if (!(event.target instanceof Element)) return;
     if (
       view.dataset.panel === 'notes' &&
-      !event.target.closest('#notesPanel, #inspectorToggle, .readerRestoreControls') &&
+      !event.target.closest('#notesPanel, #readerRail, .readerRestoreControls') &&
       root.dataset.notes !== 'pinned'
     )
       closePanel(false);
-    for (const id of ['readingSettings', 'readerFilters']) {
-      if (!event.target.closest('#' + id)) document.getElementById(id).open = false;
+    if (!rail.contains(event.target)) {
+      if (narrow.matches && !railTools.hidden) setRailCollapsed(true);
+      else closeRailMenus();
     }
   });
   document.addEventListener('keydown', (event) => {
-    if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
-    if (event.key === 'Escape' && view.dataset.panel) {
-      closePanel();
-      event.preventDefault();
-    }
+    if (
+      event.key !== 'Escape' ||
+      event.isComposing ||
+      event.defaultPrevented ||
+      document.querySelector('dialog[open]')
+    )
+      return;
+    const menu = railMenus.find((item) => item.open);
+    if (menu) {
+      menu.open = false;
+      menu.querySelector('summary').focus({ preventScroll: true });
+    } else if (narrow.matches && !railTools.hidden) {
+      setRailCollapsed(true);
+      railToggle.focus({ preventScroll: true });
+    } else if (view.dataset.panel === 'notes') closePanel();
+    else return;
+    event.preventDefault();
   });
-  for (const id of ['readingSettings', 'readerFilters']) {
-    document.getElementById(id).addEventListener('toggle', (event) => {
-      if (event.target.open)
-        header.style.setProperty(
-          '--reader-menu-right',
-          `${Math.max(16, innerWidth - header.getBoundingClientRect().right)}px`,
-        );
-      if (event.target.open)
-        header.style.setProperty(
-          '--reader-menu-top',
-          `${Math.max(8, header.getBoundingClientRect().bottom + 4)}px`,
-        );
-      if (event.target.open)
-        document.getElementById(
-          id === 'readingSettings' ? 'readerFilters' : 'readingSettings',
-        ).open = false;
-    });
-  }
   document.getElementById('exitFocus').onclick = () =>
     document.getElementById('focusToggle').click();
   document.addEventListener('keydown', (event) => {

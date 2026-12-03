@@ -1,6 +1,7 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import ChapterLibrary from '../components/reader/ChapterLibrary.astro';
+import ReaderRail from '../components/reader/ReaderRail.astro';
 import ReadingDesk from '../components/reader/ReadingDesk.astro';
 import NotesPanel from '../components/reader/NotesPanel.astro';
 import SearchPanel from '../components/reader/SearchPanel.astro';
@@ -17,19 +18,7 @@ import '../../reader/reader-controls.css';
 
 <SiteLayout page="reader" title="阅读 · 泰拉纪事">
   <div id="readerView" class="workspace">
-    <nav class="readerRail" aria-label="阅读侧栏">
-      <button
-        id="catalogToggle"
-        type="button"
-        aria-haspopup="dialog"
-        aria-controls="chapterPanel"
-        aria-expanded="false"
-        disabled
-      >
-        <span class="catalogIcon" aria-hidden="true"></span>
-        目录
-      </button>
-    </nav>
+    <ReaderRail />
     <ReadingDesk />
     <div id="focusFigureSlot" aria-label="专注阅读立绘"></div>
     <NotesPanel />

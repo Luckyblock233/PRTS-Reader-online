@@ -1,38 +1,11 @@
 /* Reading workspace only: home and search keep their existing presentation. */
 #readerView {
-  --reader-rail-width: 68px;
+  --reader-rail-width: 116px;
   display: grid;
   grid-template-columns: var(--reader-rail-width) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   height: calc(100dvh - var(--app-header-height));
   overflow: hidden;
-}
-#readerView .readerRail {
-  grid-area: 1 / 1;
-  padding: 12px 8px;
-  border-inline-end: 1px solid var(--border);
-  background: var(--panel);
-}
-#readerView #catalogToggle {
-  display: grid;
-  place-items: center;
-  gap: 5px;
-  width: 100%;
-  min-width: 44px;
-  min-height: 48px;
-  padding: 5px;
-  font-size: 12px;
-}
-.catalogIcon {
-  width: 14px;
-  height: 10px;
-  border-block: 1px solid currentColor;
-}
-.catalogIcon::after {
-  display: block;
-  margin-top: 3px;
-  border-top: 1px solid currentColor;
-  content: '';
 }
 #readerView main {
   grid-area: 1 / 2;
@@ -65,18 +38,13 @@
   margin: 6px 0 10px;
   font-size: 25px;
 }
-#readerView #subtitle {
-  margin: 0;
-  width: 100%;
-}
 #readerView .readerActions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
 }
-#readerView .readerActions button,
-#readerView .readerMenu summary {
+#readerView .readerActions button {
   font-size: 12px;
   padding: 6px 8px;
 }
@@ -86,39 +54,6 @@
   flex: 1;
   font-size: 12px;
   padding: 7px;
-}
-#readerView .readerMenu {
-  position: relative;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-#readerView .readerMenu > summary {
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  color: var(--text);
-}
-#readerView .menuBody {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  width: 275px;
-  max-width: 85vw;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  padding: 14px;
-  margin: 6px 0 0;
-  z-index: 8;
-}
-#readerView .menuBody label {
-  width: 100%;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-#readerView .menuBody select {
-  max-width: 100%;
 }
 #readerView #filterStatus {
   margin: 7px 0 0;
@@ -297,29 +232,17 @@
     margin: auto;
   }
 }
+@media (width > 850px) {
+  #readerView[data-rail='collapsed'] {
+    --reader-rail-width: 48px;
+  }
+}
 @media (max-width: 850px) {
   #readerView {
     --reader-rail-width: 0px;
   }
   #readerView main {
     padding-bottom: 80px;
-  }
-  #readerView .readerRail {
-    position: fixed;
-    inset-inline-start: max(8px, env(safe-area-inset-left));
-    bottom: max(8px, env(safe-area-inset-bottom));
-    z-index: 10;
-    padding: 0;
-    border: 0;
-    border-radius: 6px;
-  }
-  #readerView #catalogToggle {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    padding-inline: 9px;
-    background: var(--panel);
-    box-shadow: 0 2px 8px #0002;
   }
 }
 @media (max-width: 650px) {
@@ -341,13 +264,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  #readerView .readerMenu {
-    position: static;
-  }
-  #readerView .menuBody {
-    right: 0;
-    top: calc(100% - 6px);
   }
   #readerView .line.dialogue {
     grid-template-columns: 4.5em minmax(0, 1fr);
@@ -372,10 +288,6 @@
 }
 #readerView .inspector {
   display: none;
-}
-#readerView #inspectorToggle[aria-expanded='true'] {
-  background: var(--active);
-  border-color: var(--accent);
 }
 #readerView[data-panel='notes'] .inspector,
 :root[data-notes='pinned']:not([data-focus='on']) #readerView .inspector {
@@ -402,28 +314,6 @@
 }
 #readerView #notesBehavior {
   width: 140px;
-  font-size: 12px;
-}
-#readerView #readingSettings .readingControls {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 14px 12px;
-  align-items: center;
-  width: 300px;
-  padding: 18px;
-}
-#readerView #readingSettings label:has(select) {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 12px;
-}
-#readerView #readingSettings select,
-#readerView #readingSettings button {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 8px 10px;
   font-size: 12px;
 }
 /* Portraits float outside the text flow, so loading or expanding them cannot move prose. */

@@ -26,28 +26,6 @@ main {
   font-size: 11px;
   padding: 6px;
 }
-.toolbar {
-  display: flex;
-  gap: 7px;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  padding: 14px 0;
-  margin: 25px 0 16px;
-  flex-wrap: wrap;
-}
-.toolbar select {
-  width: auto;
-  max-width: 180px;
-  font-size: 12px;
-}
-.toolbar input {
-  flex: 1;
-  min-width: 100px;
-  width: 120px;
-}
-.toolbar button {
-  font-size: 12px;
-}
 .notice {
   border-left: 3px solid var(--gold);
   background: #29281f;
@@ -299,8 +277,5 @@ mark {
   }
   .inspector {
     padding: 25px 16px;
-  }
-  .toolbar select {
-    max-width: 140px;
   }
 }

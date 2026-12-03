@@ -169,6 +169,7 @@ export function initSceneWindow({ panel, workspace, changeReadingLayout }) {
   applyPlacement();
   const resizeObserver = new ResizeObserver(render);
   resizeObserver.observe(workspace);
+  resizeObserver.observe(workspace.querySelector('main'));
   resizeObserver.observe(panel);
   return {
     refresh() {
