@@ -1,44 +1,107 @@
-<div id="readerRail" class="readerRail" role="group" aria-label="阅读侧栏">
-  <button
-    id="readerRailToggle"
-    type="button"
-    aria-expanded="false"
-    aria-controls="readerRailTools"
-    aria-label="展开侧栏"
-    title="展开侧栏"
-  >
-    <span class="railChevron" aria-hidden="true"></span>
-    <span class="railCollapseLabel" aria-hidden="true">
-      收起
-    </span>
-    <span class="railExpandLabel" aria-hidden="true">
-      侧栏
-    </span>
-  </button>
-  <div id="readerRailTools" class="railTools" hidden>
-    <div class="railNavigation">
+<aside id="readerRail" class="readerRail" aria-label="阅读侧栏">
+  <div class="railHeading">
+    <div id="readerCatalogHome">
       <button
         id="catalogToggle"
         type="button"
+        aria-label="目录"
         aria-haspopup="dialog"
         aria-controls="chapterPanel"
         aria-expanded="false"
         disabled
       >
         <span class="catalogIcon" aria-hidden="true"></span>
-        目录
+        <span class="catalogLabel" aria-hidden="true">
+          目录
+        </span>
       </button>
-      <section class="railContext" id="railContext" aria-label="同组章节" hidden>
-        <div class="railContextHead">
-          <h2 id="railGroupName"></h2>
-          <span id="railChapterPosition"></span>
-        </div>
-        <ol id="railChapters" class="railChapters"></ol>
-      </section>
     </div>
-    <div class="railUtilities" role="group" aria-label="阅读工具">
+    <div id="readerRailToggleHome">
+      <button
+        id="readerRailToggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="readerRailTools"
+        aria-label="展开侧栏"
+        title="展开侧栏"
+      >
+        <span class="railChevron" aria-hidden="true"></span>
+        <span class="railToggleLabel" aria-hidden="true">
+          工具
+        </span>
+      </button>
+    </div>
+  </div>
+  <div id="readerRailTools" class="railTools" hidden>
+    <h2 class="railMobileHeading">阅读工具</h2>
+    <section class="railContext" id="railContext" aria-label="同组章节" hidden>
+      <div class="railContextHead">
+        <h2 id="railGroupName"></h2>
+        <span id="railChapterPosition"></span>
+      </div>
+      <ol id="railChapters" class="railChapters"></ol>
+    </section>
+    <div class="railSection" role="group" aria-label="段落与原文">
+      <button
+        id="inspectorToggle"
+        class="railRow railDestination"
+        type="button"
+        aria-controls="notesPanel"
+        aria-expanded="false"
+      >
+        笔记与出处
+      </button>
+      <details id="readerFilters" class="railMenu" name="reader-rail-menu">
+        <summary class="railRow">筛选与原文</summary>
+        <div class="railMenuBody filterControls">
+          <p class="muted" id="subtitle"></p>
+          <select id="mode" aria-label="显示内容">
+            <option value="read">正文阅读</option>
+            <option value="all">正文与脚本指令</option>
+            <option value="raw">查看源 JSON</option>
+          </select>
+          <select id="speaker" aria-label="说话人筛选">
+            <option value="">全部说话人</option>
+          </select>
+          <button id="clearFilters" type="button">
+            清除筛选与查找
+          </button>
+        </div>
+      </details>
+    </div>
+    <section class="railSection railMedia" aria-labelledby="readerMediaTitle">
+      <h2 id="readerMediaTitle">画面</h2>
+      <div class="railMediaActions">
+        <button
+          id="storySceneToggle"
+          class="railSwitch"
+          type="button"
+          aria-pressed="false"
+          aria-controls="storyScene"
+        >
+          图文模式
+        </button>
+        <button
+          id="chapterGalleryOpen"
+          class="railDestination"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="chapterGallery"
+          disabled
+        >
+          本篇插图
+        </button>
+      </div>
+      <button id="figureShow" class="railRow railDestination" type="button" hidden>
+        显示立绘
+      </button>
+    </section>
+    <div class="railSection" role="group" aria-label="阅读外观">
+      <button id="focusToggle" class="railRow railSwitch" type="button" aria-pressed="false">
+        专注阅读
+      </button>
       <details id="readingSettings" class="railMenu" name="reader-rail-menu">
-        <summary>阅读设置</summary>
+        <summary class="railRow">阅读设置</summary>
         <div class="railMenuBody readingControls">
           <label>
             字体
@@ -64,138 +127,122 @@
           <button id="compactToggle" type="button" aria-pressed="false">
             紧凑模式
           </button>
+          <div class="railSettingActions">
+            <button
+              id="readerToolsToggle"
+              type="button"
+              aria-controls="readerTools"
+              aria-expanded="true"
+            >
+              收起顶部栏
+            </button>
+            <button
+              id="readerToolsShow"
+              type="button"
+              aria-controls="readerTools"
+              aria-expanded="false"
+              hidden
+            >
+              显示顶部栏
+            </button>
+          </div>
         </div>
       </details>
-      <details id="readerFilters" class="railMenu" name="reader-rail-menu">
-        <summary>筛选与原文</summary>
-        <div class="railMenuBody filterControls">
-          <p class="muted" id="subtitle"></p>
-          <select id="mode" aria-label="显示内容">
-            <option value="read">正文阅读</option>
-            <option value="all">正文与脚本指令</option>
-            <option value="raw">查看源 JSON</option>
-          </select>
-          <select id="speaker" aria-label="说话人筛选">
-            <option value="">全部说话人</option>
-          </select>
-          <button id="clearFilters" type="button">
-            清除筛选与查找
-          </button>
-        </div>
-      </details>
-      <button id="focusToggle" type="button" aria-pressed="false" title="收起笔记，保留阅读位置">
-        专注阅读
-      </button>
-      <button id="inspectorToggle" type="button" aria-controls="notesPanel" aria-expanded="false">
-        笔记与出处
-      </button>
     </div>
   </div>
-</div>
+</aside>
 
 <style>
   .readerRail {
     grid-area: 1 / 1 / -1 / 2;
     position: relative;
     z-index: 15;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
     min-width: 0;
-    padding: 14px clamp(10px, 1.35vw, 20px);
+    padding: 12px clamp(10px, 1.35vw, 18px) 25px;
     overflow: auto;
+    overscroll-behavior: contain;
     scrollbar-width: thin;
     border-inline-end: 1px solid var(--border);
     background:
-      radial-gradient(ellipse at 0 20%, var(--active), transparent 52%),
+      linear-gradient(165deg, var(--active), transparent 280px),
       repeating-linear-gradient(0deg, var(--grid-ink) 0 1px, transparent 1px 36px) var(--panel);
   }
-  .railTools {
-    display: grid;
-    gap: 20px;
-  }
-  .railNavigation,
-  .railUtilities {
-    display: grid;
-    gap: 6px;
-    min-width: 0;
-  }
-  .railUtilities {
-    padding-block-start: 11px;
-    border-top: 1px solid var(--border);
-  }
-  #readerRailToggle,
-  .railNavigation > button,
-  .railUtilities > button,
-  .railMenu > summary {
+  .railHeading {
     display: flex;
     align-items: center;
-    justify-content: start;
-    gap: 6px;
+    justify-content: space-between;
+    gap: 4px;
+    padding-bottom: 7px;
+  }
+  .railHeading button,
+  .railRow,
+  .railMediaActions > button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     min-height: 40px;
-    padding: 5px 12px;
-    border: 1px solid var(--border);
-    border-radius: var(--corner);
-    background: var(--panel);
-    color: var(--text);
-    font-size: 13px;
+    padding: 5px 7px;
+    border: 0;
+    background: transparent;
+    text-align: start;
   }
-  #readerRailToggle {
-    justify-content: center;
-    align-self: start;
-    min-height: 36px;
-    font-size: 12px;
-  }
-  #readerRailToggle[aria-expanded='false'] {
-    align-self: stretch;
-    padding-inline: 2px;
-  }
-  #readerRailToggle:hover,
-  .railUtilities > button:hover,
-  .railMenu > summary:hover,
-  .railUtilities > button[aria-pressed='true'],
-  .railUtilities > button[aria-expanded='true'],
-  .railMenu[open] > summary {
-    border-color: var(--accent);
-    background: var(--active);
+  .railHeading #catalogToggle {
+    padding-inline-start: 0;
     color: var(--accent);
+    font: 700 15px / 1.3 var(--display-font);
   }
-  #readerRailToggle[aria-expanded='false'] :is(.railChevron, .railCollapseLabel),
-  #readerRailToggle[aria-expanded='true'] .railExpandLabel {
+  .railHeading #readerRailToggle {
+    justify-content: center;
+    min-width: 36px;
+    color: var(--muted);
+  }
+  .railHeading .railToggleLabel,
+  .railMobileHeading {
     display: none;
   }
-  .railNavigation > #catalogToggle {
-    min-height: 46px;
-    border-color: var(--accent);
-    background: linear-gradient(110deg, var(--active), var(--surface));
-    color: var(--accent);
-    font-weight: 700;
+  :global(#readerView[data-rail='collapsed']) .railHeading {
+    flex-direction: column-reverse;
   }
-  .railNavigation > #catalogToggle:hover {
-    background: var(--accent);
-    color: var(--bg);
+  :global(#readerView[data-rail='collapsed']) .railHeading .catalogLabel {
+    display: none;
+  }
+  :global(#readerView[data-rail='collapsed']) .railHeading #catalogToggle {
+    min-width: 38px;
+    justify-content: center;
+  }
+  #readerRailToggle:hover,
+  .railRow:hover,
+  .railMediaActions button:hover,
+  .railRow[aria-expanded='true'],
+  .railSwitch[aria-pressed='true'],
+  .railMenu[open] > summary {
+    color: var(--accent);
+    background: var(--active);
+  }
+  .railTools {
+    min-width: 0;
   }
   .railContext {
-    padding-top: 10px;
+    padding-block: 13px 15px;
+    border-block-start: 1px solid var(--line-accent);
   }
   .railContextHead {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 8px;
+    gap: 8px;
+    margin-bottom: 9px;
   }
   #railGroupName {
-    min-width: 0;
     margin: 0;
     color: var(--text);
-    font: 700 14px / 1.35 var(--display-font);
+    font: 720 16px / 1.35 var(--display-font);
     overflow-wrap: anywhere;
   }
   #railChapterPosition {
     flex-shrink: 0;
     color: var(--muted);
-    font: 11px / 1.6 var(--mono-font);
+    font: 11px / 1.8 var(--mono-font);
   }
   .railChapters {
     display: grid;
@@ -208,7 +255,7 @@
     display: grid;
     width: 100%;
     gap: 2px;
-    padding: 6px 9px;
+    padding: 6px 10px;
     border: 0;
     border-inline-start: 1px solid var(--border);
     background: transparent;
@@ -219,8 +266,8 @@
   }
   .railChapters :global(.railChapter[aria-current]) {
     border-inline-start: 3px solid var(--accent);
-    padding-inline-start: 7px;
-    background: var(--active);
+    padding-inline-start: 8px;
+    background: linear-gradient(90deg, var(--active), transparent);
     color: var(--accent);
   }
   .railChapters :global(.railChapter small) {
@@ -230,26 +277,55 @@
   :global(:root[data-focus='on']) .railContext {
     display: none;
   }
-  :global(#readerView[data-rail='collapsed']) .readerRail {
-    padding-inline: 6px;
+  .railSection {
+    padding-block: 5px;
+    border-top: 1px solid var(--border);
   }
-  .railChevron {
-    width: 6px;
-    height: 6px;
-    border-inline-start: 1px solid currentColor;
-    border-bottom: 1px solid currentColor;
-    transform: rotate(45deg);
+  .railRow {
+    justify-content: space-between;
+    width: 100%;
+    color: var(--text);
+    font-size: 13px;
   }
-  .catalogIcon {
-    width: 14px;
-    height: 10px;
-    border-block: 1px solid currentColor;
-  }
-  .catalogIcon::after {
-    display: block;
-    margin-top: 3px;
-    border-top: 1px solid currentColor;
+  .railDestination::after {
+    flex: 0 0 7px;
+    height: 7px;
+    border-block-start: 1px solid currentColor;
+    border-inline-end: 1px solid currentColor;
+    color: var(--accent);
+    background: linear-gradient(135deg, transparent 43%, currentColor 44% 55%, transparent 56%);
     content: '';
+  }
+  .railMedia {
+    padding-block: 9px;
+  }
+  .railMedia h2 {
+    margin: 0 7px 2px;
+    color: var(--muted);
+    font: 600 11px / 1.4 var(--display-font);
+  }
+  .railMediaActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 4px;
+    align-items: center;
+  }
+  .railMediaActions > button {
+    gap: 6px;
+    min-height: 34px;
+    font-size: 12px;
+  }
+  .railSwitch::after {
+    flex: 0 0 20px;
+    height: 10px;
+    border: 1px solid var(--line-accent);
+    border-radius: 1px;
+    background: linear-gradient(var(--muted), var(--muted)) 2px center / 5px 5px no-repeat;
+    content: '';
+  }
+  .railSwitch[aria-pressed='true']::after {
+    border-color: var(--accent);
+    background: linear-gradient(var(--accent), var(--accent)) right 2px center / 5px 5px no-repeat;
   }
   .railMenu {
     margin: 0;
@@ -263,26 +339,22 @@
     display: none;
   }
   .railMenu > summary::after {
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
+    margin-inline-end: 3px;
     border-inline-end: 1px solid currentColor;
-    border-top: 1px solid currentColor;
+    border-block-end: 1px solid currentColor;
     transform: rotate(45deg);
     content: '';
   }
+  .railMenu[open] > summary::after {
+    transform: rotate(225deg);
+  }
   .railMenuBody {
-    position: fixed;
-    inset-inline-start: calc(var(--reader-rail-width) + 8px);
-    top: calc(var(--app-header-height) + 10px);
-    width: 300px;
-    max-height: calc(100dvh - var(--app-header-height) - 20px);
-    padding: 12px;
-    overflow: auto;
-    overscroll-behavior: contain;
-    border: 1px solid var(--border);
-    border-radius: var(--corner);
-    background: var(--panel);
-    box-shadow: 0 4px 16px #0002;
+    margin: 3px 4px 8px;
+    padding: 10px 7px;
+    border-inline-start: 1px solid var(--line-accent);
+    background: var(--field);
   }
   .railMenu[open] .railMenuBody {
     animation: archive-pane-in var(--archive-slide-time) var(--archive-ease) both;
@@ -291,90 +363,88 @@
   .railMenuBody button {
     width: 100%;
     min-width: 0;
-    padding: 8px 10px;
+    min-height: 34px;
+    padding: 6px;
     font-size: 12px;
   }
   .readingControls,
   .readingControls label:has(select) {
     display: grid;
-    grid-template-columns: 5em minmax(0, 1fr);
+    grid-template-columns: 4.5em minmax(0, 1fr);
     align-items: center;
-    gap: 10px;
+    gap: 6px;
   }
   .readingControls label {
     margin: 0;
   }
-  .readingControls label:has(select) {
+  .readingControls label:has(select),
+  .railSettingActions {
     grid-column: 1 / -1;
   }
   .filterControls {
     display: grid;
-    gap: 8px;
+    gap: 6px;
   }
   #subtitle {
     margin: 0;
   }
+  @media (min-width: 851px) {
+    :global(#readerView[data-rail='collapsed']) .readerRail {
+      padding-inline: 6px;
+    }
+    :global(:root[data-focus='on']) .readerRail {
+      padding-inline: 9px;
+    }
+    :global(:root[data-focus='on']) .readingControls,
+    :global(:root[data-focus='on']) .readingControls label:has(select) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   @media (max-width: 850px) {
     .readerRail {
-      position: fixed;
-      inset-inline-start: max(8px, env(safe-area-inset-left));
-      bottom: max(8px, env(safe-area-inset-bottom));
+      position: static;
+      grid-area: 1 / 1 / 2 / 2;
+      width: 0;
+      height: 0;
       padding: 0;
       overflow: visible;
       border: 0;
-      background: transparent;
+      background: none;
     }
-    #readerRailToggle {
-      min-width: 60px;
-      min-height: 44px;
-      background: var(--panel);
-      box-shadow: 0 2px 8px #0002;
-    }
-    :global(#readerView[data-rail='collapsed']) .readerRail {
-      padding: 0;
-    }
+    .railHeading,
     .railContext {
       display: none;
     }
     .railTools {
-      position: absolute;
-      inset-inline-start: 0;
-      bottom: calc(100% + 6px);
-      width: 136px;
-      max-height: calc(100dvh - var(--app-header-height) - 72px - env(safe-area-inset-bottom));
-      padding: 6px;
+      position: fixed;
+      inset-inline-end: max(8px, env(safe-area-inset-right));
+      bottom: calc(var(--reader-bottom-inset) + 7px);
+      width: min(410px, calc(100% - 16px - env(safe-area-inset-right)));
+      max-height: min(
+        66dvh,
+        calc(100dvh - var(--app-header-height) - var(--reader-bottom-inset) - 18px)
+      );
+      padding: 13px 15px 15px;
       overflow: auto;
       overscroll-behavior: contain;
-      border: 1px solid var(--border);
-      border-radius: var(--corner);
-      background: var(--panel);
-      box-shadow: 0 4px 16px #0002;
-      gap: 8px;
+      border: 1px solid var(--line-accent);
+      border-top: 3px solid var(--accent);
+      background: linear-gradient(150deg, var(--active), var(--panel) 44%);
+      box-shadow: 0 8px 30px #0008;
       animation: archive-pane-in var(--archive-slide-time) var(--archive-ease) both;
     }
-    .railTools:has(.railMenu[open]) {
-      width: min(
-        310px,
-        calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right))
-      );
+    .railMobileHeading {
+      display: block;
+      margin: 1px 6px 12px;
+      font: 720 20px / 1.2 var(--display-font);
     }
-    .railNavigation > button,
-    .railUtilities > button,
-    .railMenu > summary {
+    .railRow,
+    .railMediaActions > button,
+    .railMenuBody :is(select, button) {
       min-height: 44px;
     }
-    .railMenu > summary::after {
-      transform: rotate(135deg);
-    }
-    .railMenu[open] > summary::after {
-      transform: rotate(-45deg);
-    }
-    .railMenuBody {
-      position: static;
-      width: 100%;
-      max-height: none;
-      margin-top: 6px;
-      box-shadow: none;
+    .railMediaActions {
+      justify-content: space-between;
     }
     .railMenuBody select {
       font-size: 16px;

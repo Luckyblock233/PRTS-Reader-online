@@ -1,7 +1,8 @@
 #readerView {
-  --reader-rail-width: clamp(205px, 21vw, 292px);
+  --reader-rail-width: clamp(205px, 19vw, 270px);
   --reader-inset-start: clamp(20px, 3vw, 42px);
   --reader-inset-end: var(--reader-inset-start);
+  --reader-bottom-inset: 0px;
   display: grid;
   grid-template-columns: var(--reader-rail-width) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
@@ -33,17 +34,13 @@
   position: relative;
   z-index: 5;
   padding: 8px var(--reader-inset-end) 0 var(--reader-inset-start);
-  background: var(--bg);
+  pointer-events: none;
 }
 #readerView .readerHeaderBody {
   padding-block-end: 4px;
   border-bottom: 1px solid var(--border);
-}
-#readerView #breadcrumb {
-  margin: 0;
-  padding-inline-start: 10px;
-  border-inline-start: 2px solid var(--line-accent);
-  letter-spacing: 0.045em;
+  background: var(--bg);
+  pointer-events: auto;
 }
 #readerView .readerCover {
   display: grid;
@@ -87,9 +84,6 @@
 #readerView :is(#brief, #notice) > summary {
   white-space: normal;
 }
-#readerView #filterStatus {
-  margin: 7px 0 0;
-}
 #readingProgress {
   display: flex;
   align-items: center;
@@ -100,7 +94,7 @@
 #readingProgressBar {
   width: 100%;
   min-width: 0;
-  height: 3px;
+  height: 2px;
   appearance: none;
   border: 0;
   background: var(--border);
@@ -274,19 +268,21 @@
     --reader-rail-width: 128px;
   }
   #readerView[data-rail='collapsed'] {
-    --reader-rail-width: 48px;
+    --reader-rail-width: 52px;
   }
   :root[data-focus='on'] #readerView[data-rail='collapsed'] {
-    --reader-rail-width: 48px;
+    --reader-rail-width: 52px;
   }
 }
 @media (max-width: 850px) {
   #readerView {
     --reader-rail-width: 0px;
     --reader-inset-start: 13px;
+    --reader-bottom-inset: calc(52px + env(safe-area-inset-bottom));
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
   #readerView main {
-    padding-bottom: 80px;
+    padding-bottom: 32px;
     background: var(--bg);
   }
 }
@@ -324,7 +320,7 @@
   display: block;
   position: fixed;
   top: var(--app-header-height);
-  bottom: 0;
+  bottom: var(--reader-bottom-inset);
   right: 0;
   width: min(360px, 94vw);
   height: auto;

@@ -138,7 +138,9 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   toggle.onclick = toggleMode;
   $('storySceneHide').onclick = () => {
     toggleMode();
-    ($('readerTools').hidden ? $('readerToolsShow') : toggle).focus({ preventScroll: true });
+    (toggle.getClientRects().length ? toggle : $('readerRailToggle')).focus({
+      preventScroll: true,
+    });
   };
   frame.onclick = () => {
     if (displayedUrl && art && chapter)

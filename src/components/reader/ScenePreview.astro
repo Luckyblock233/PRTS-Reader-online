@@ -13,20 +13,22 @@
     <p id="storySceneCaption" class="hint">
       场景随正文切换
     </p>
-    <button id="storyScenePlacement" type="button" title="以浮窗显示场景">
-      浮窗
-    </button>
-    <button
-      id="storyMusicToggle"
-      type="button"
-      aria-pressed="false"
-      aria-controls="storyMusicDetails"
-      disabled
-    >
-      配乐
-    </button>
-    <button id="storySceneHide" type="button">
-      退出图文
+    <div class="storySceneActions" role="group" aria-label="场景与声音">
+      <button id="storyScenePlacement" type="button" title="以浮窗显示场景">
+        浮窗
+      </button>
+      <button
+        id="storyMusicToggle"
+        type="button"
+        aria-pressed="false"
+        aria-controls="storyMusicDetails"
+        disabled
+      >
+        配乐
+      </button>
+    </div>
+    <button id="storySceneHide" type="button" aria-label="退出图文" title="退出图文">
+      <span aria-hidden="true">×</span>
     </button>
   </div>
   <button
@@ -47,15 +49,17 @@
     aria-label="场景浮窗大小"
     hidden
   >
-    <button id="storySceneSmaller" type="button" aria-label="缩小场景浮窗" title="缩小浮窗">
-      −
-    </button>
-    <button id="storySceneLarger" type="button" aria-label="放大场景浮窗" title="放大浮窗">
-      ＋
-    </button>
     <button id="storySceneReset" type="button" aria-label="复位场景浮窗" title="恢复浮窗大小和位置">
       复位
     </button>
+    <div class="storySceneSize">
+      <button id="storySceneSmaller" type="button" aria-label="缩小场景浮窗" title="缩小浮窗">
+        −
+      </button>
+      <button id="storySceneLarger" type="button" aria-label="放大场景浮窗" title="放大浮窗">
+        ＋
+      </button>
+    </div>
   </div>
   <div id="storyMusicDetails" class="storyMusicDetails" hidden>
     <span id="storyMusicStatus" class="hint" role="status"></span>
@@ -131,6 +135,17 @@
   }
   .storySceneWindowTools {
     justify-content: flex-end;
+    border-top: 1px solid var(--border);
+  }
+  .storySceneActions,
+  .storySceneSize {
+    display: flex;
+    flex: none;
+    border-inline: 1px solid var(--border);
+  }
+  .storySceneActions > button + button,
+  .storySceneSize > button + button {
+    border-inline-start: 1px solid var(--border);
   }
   #storySceneCaption,
   #storyMusicStatus {
@@ -146,11 +161,17 @@
     flex: none;
     min-height: 28px;
     padding: 3px 7px;
+    border: 0;
+    background: transparent;
     font-size: 12px;
     line-height: 1.3;
   }
   .storySceneWindowTools button {
     min-width: 28px;
+  }
+  #storySceneHide {
+    min-width: 28px;
+    font: 19px / 1 var(--mono-font);
   }
   #storySceneGrip {
     display: grid;
@@ -167,9 +188,6 @@
     width: 10px;
     height: 15px;
     background: radial-gradient(circle, currentColor 1px, transparent 1.5px) 0 0 / 5px 5px;
-  }
-  #storySceneHide {
-    display: none;
   }
   #storyMusicToggle[aria-pressed='true'] {
     border-color: var(--accent);
@@ -192,11 +210,21 @@
     padding: 0;
     accent-color: var(--accent);
   }
+  @media (max-width: 850px) {
+    .storySceneToolbar,
+    .storySceneWindowTools {
+      gap: 3px;
+    }
+    .storySceneToolbar button,
+    .storySceneWindowTools button {
+      min-height: 36px;
+    }
+    .storySceneWindowTools button,
+    #storySceneHide {
+      min-width: 36px;
+    }
+  }
   :global(.readerHeader:has(#readerTools[hidden])) .storyScene {
     margin-top: 0;
-  }
-  :global(.readerHeader:has(#readerTools[hidden])) #storySceneHide,
-  .storyScene[data-floating] #storySceneHide {
-    display: block;
   }
 </style>

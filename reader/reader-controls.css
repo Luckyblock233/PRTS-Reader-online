@@ -3,66 +3,224 @@
 #readerView select {
   white-space: nowrap;
 }
+
 #readerView .readerHeader {
   z-index: 14;
 }
+
 #readerView .readerHeader:has(#readerTools[hidden]) {
   padding-block-start: 0;
 }
+
 #readerView .readerHeader:has(#readerTools[hidden]) .readerHeaderBody {
   padding-block-end: 0;
   border: 0;
 }
-#readerView .readerHeader:has(#readerTools[hidden]):has(#storyScene[hidden]) {
+
+#readerView
+  .readerHeader:not(
+    :has(
+      :is(#readerTools, #storyScene, #backToSearch, #readerFindPanel, #readerFilterBar):not(
+        [hidden]
+      )
+    )
+  ) {
   display: none;
 }
+
 #readerView[data-panel] .readerHeader,
 :root[data-notes='pinned']:not([data-focus='on']) #readerView .readerHeader {
   z-index: 5;
 }
-#readerView .readerDock {
+
+.readerDock {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(238px, 1.32fr);
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 6px 10px;
-  padding-block: 2px 5px;
+  gap: clamp(9px, 2vw, 28px);
+  min-height: 58px;
 }
+
+.readerLocator {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  max-width: 330px;
+}
+
 #readerView #breadcrumb {
+  margin: 0;
   overflow: hidden;
+  color: var(--text);
+  font: 680 15px / 1.5 var(--display-font);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#readerView .readerPaging,
-#readerView .readerActions {
+
+.readerPaging {
+  display: flex;
+  align-items: stretch;
+  border-block: 1px solid var(--border);
+  background: var(--field);
+}
+
+.readerPaging > button,
+#readerFindToggle,
+#mobileReaderBar > button {
   display: flex;
   align-items: center;
-  gap: 4px;
-}
-#readerView :is(.readerPaging, .readerActions) > button {
-  min-height: 34px;
-  padding: 5px 8px;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 3px 10px;
+  border: 0;
+  background: transparent;
   font-size: 12px;
 }
-#readerView #storySceneToggle[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--active);
-  color: var(--accent);
+
+.readerPaging > #prev {
+  border-inline-end: 1px solid var(--border);
 }
-#readerView #find {
-  flex: 1 1 135px;
-  min-width: 70px;
-  max-width: 265px;
-  min-height: 34px;
-  padding: 5px 9px;
+
+.readerPaging > #next:enabled {
+  color: var(--accent);
+  background: linear-gradient(115deg, transparent, var(--active));
+}
+
+.readerPaging > button:enabled:hover,
+#readerFindToggle:hover,
+#readerFindToggle[aria-expanded='true'],
+#readerView:has(#find:not(:placeholder-shown)) #readerFindToggle,
+#mobileReaderBar > button:hover,
+#mobileReaderBar > button[aria-expanded='true'] {
+  color: var(--accent);
+  background: var(--active);
+}
+
+.readerDirection {
+  display: block;
+  font: 21px / 1 var(--mono-font);
+}
+
+.readerSearchIcon {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 3px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.readerSearchIcon::after {
+  position: absolute;
+  inset: auto -3px -2px auto;
+  width: 5px;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg);
+  content: '';
+}
+
+.catalogIcon {
+  width: 15px;
+  height: 10px;
+  border-block: 1px solid currentColor;
+}
+
+.catalogIcon::after {
+  display: block;
+  width: 10px;
+  margin-top: 3px;
+  border-top: 1px solid currentColor;
+  content: '';
+}
+
+.railChevron {
+  width: 7px;
+  height: 7px;
+  border-inline-start: 1px solid currentColor;
+  border-block-end: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+#readerRailToggle[aria-expanded='false'] .railChevron {
+  transform: rotate(225deg);
+}
+
+#readerView .returnToResults {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding-inline: 0 9px;
+  border: 0;
+  color: var(--accent);
+  background: transparent;
   font-size: 13px;
 }
+
+.readerFindPanel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  margin-block: 2px 7px;
+  padding: 8px 10px;
+  border-inline-start: 2px solid var(--accent);
+  background: var(--panel);
+  animation: archive-pane-in var(--archive-slide-time) var(--archive-ease) both;
+}
+
+.readerFindPanel label {
+  margin: 0;
+  color: var(--text);
+}
+
+.readerFindPanel input {
+  min-width: 0;
+  min-height: 36px;
+  padding: 5px 8px;
+  font-size: 14px;
+}
+
+.readerFindPanel button {
+  min-height: 36px;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+
+.readerFilterBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 3px 5px;
+  border-top: 1px solid var(--border);
+}
+
+#filterStatus {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#readerResetView {
+  min-height: 34px;
+  padding: 4px 0 4px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+}
+
 #readerView .figureCard {
   position: relative;
 }
+
 #readerView .figureCard > summary {
   padding-right: 48px;
   min-height: 30px;
 }
+
 #readerView #figureHide {
   position: absolute;
   right: 5px;
@@ -70,55 +228,108 @@
   padding: 3px 7px;
   font-size: 12px;
 }
+
 #readerView #focusFigureSlot:has(.figureCard[hidden]) {
   display: none;
 }
-#readerView .readerRestoreControls {
-  position: fixed;
-  bottom: max(12px, env(safe-area-inset-bottom));
-  right: max(12px, env(safe-area-inset-right));
-  z-index: 13;
-  display: flex;
-  gap: 8px;
+
+#mobileReaderBar {
+  display: none;
 }
-#readerView .readerRestoreControls button {
-  padding: 6px 10px;
-  font-size: 12px;
-}
-#readerView .inspector {
-  padding-bottom: 64px;
-}
-@media (max-width: 1150px) {
-  #readerView .readerDock {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  #readerView .readerActions {
-    grid-column: 1 / -1;
-    min-width: 0;
-  }
-}
+
 @media (max-width: 850px) {
-  #readerView .readerRestoreControls {
-    max-width: calc(100% - 84px - env(safe-area-inset-left) - env(safe-area-inset-right));
-    flex-wrap: wrap;
-    justify-content: flex-end;
+  /* Keep the Astro development overlay off the reading controls in phone previews. */
+  :root[data-view='reader'] astro-dev-toolbar {
+    display: none;
   }
   #readerView .readerHeader {
     padding-top: 4px;
   }
-  #readerView #breadcrumb {
-    font-size: 11px;
-  }
-  #readerView :is(.readerPaging, .readerActions) > button {
+  .readerDock {
+    display: block;
     min-height: 36px;
+  }
+  .readerLocator {
+    grid-template-columns: minmax(0, 1fr) minmax(98px, 39%);
+    align-items: center;
+    gap: 12px;
+    max-width: none;
+    min-height: 36px;
+  }
+  #readerView #breadcrumb {
+    font-size: 13px;
+  }
+  #readingProgress {
+    gap: 6px;
+  }
+  .readerFindPanel {
+    gap: 7px;
+    padding-inline: 7px;
+  }
+  .readerFindPanel input {
+    font-size: 16px;
+  }
+  .readerFindPanel input,
+  .readerFindPanel button,
+  #readerResetView,
+  #readerView .returnToResults {
+    min-height: 44px;
+  }
+  #mobileReaderBar {
+    grid-area: 3 / 1 / 4 / -1;
+    z-index: 16;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 4px;
+    min-height: var(--reader-bottom-inset);
+    padding: 3px max(6px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom))
+      max(6px, env(safe-area-inset-left));
+    border-top: 1px solid var(--line-accent);
+    background: var(--panel);
+  }
+  #mobileReaderBar > :is(#catalogToggle, #readerRailToggle) {
+    padding-inline: 8px;
+  }
+  #mobileReaderBar #catalogToggle {
+    color: var(--accent);
+  }
+  #mobileReaderBar #readerRailToggle {
+    border-inline-start: 1px solid var(--border);
+  }
+  #mobileReaderBar .railChevron {
+    order: 1;
+    transform: rotate(135deg);
+  }
+  #mobileReaderBar #readerRailToggle[aria-expanded='false'] .railChevron {
+    transform: rotate(-45deg);
+  }
+  #mobileReaderBar #readerFindToggle {
+    padding-inline: 8px;
+  }
+  #mobileReaderBar > :is(button, .readerPaging),
+  #mobileReaderBar .readerPaging > button {
+    min-height: 44px;
+  }
+  #mobileReaderBar .readerPaging {
+    justify-self: end;
+    width: max-content;
+    max-width: 100%;
+    border: 0;
+    border-inline: 1px solid var(--border);
+  }
+  #mobileReaderBar .readerPaging > button {
+    min-width: 44px;
     padding-inline: 6px;
   }
+  #mobileReaderBar #prev .readerPagingLabel {
+    display: none;
+  }
   :root #readerView #focusFigureSlot {
-    left: auto;
-    right: 12px;
-    bottom: 12px;
+    right: 10px;
+    bottom: calc(var(--reader-bottom-inset) + 8px);
   }
   :root #readerView #focusFigureSlot .figureStage {
-    height: min(var(--portrait-size, 180px), 35dvh);
+    height: min(var(--portrait-size, 180px), 32dvh);
   }
 }

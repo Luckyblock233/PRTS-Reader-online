@@ -150,15 +150,14 @@ function renderContent() {
     q = $('find').value.trim(),
     speaker = $('speaker').value,
     highlightQuery = q || searchHighlight;
-  $('filterStatus').hidden = !q && !speaker && mode === 'read';
-  $('filterStatus').textContent =
-    [
-      q && '仅显示匹配「' + q + '」的段落',
-      speaker && '说话人：' + speaker,
-      mode !== 'read' && '正在显示脚本或源记录',
-    ]
-      .filter(Boolean)
-      .join(' · ') + ' · 在「筛选与原文」中恢复正文';
+  const filterStatus = [
+    q && `匹配「${q}」的段落`,
+    speaker && `发言标签「${speaker}」`,
+    mode === 'all' && '含脚本指令',
+    mode === 'raw' && '源 JSON',
+  ].filter(Boolean);
+  $('readerFilterBar').hidden = !filterStatus.length;
+  $('filterStatus').textContent = filterStatus.join(' · ');
   root.replaceChildren();
   if (mode === 'raw') {
     root.append(make('pre', '', JSON.stringify(current.raw, null, 2)));
@@ -403,10 +402,19 @@ async function navigate(
 }
 for (const id of ['mode', 'speaker', 'find'])
   $(id).addEventListener(id === 'find' ? 'input' : 'change', renderContent);
-$('clearFilters').onclick = () => {
+function clearFilters() {
   $('speaker').value = '';
   $('find').value = '';
   renderContent();
+}
+$('clearFilters').onclick = clearFilters;
+$('readerResetView').onclick = () => {
+  const index = resumePosition?.anchorIndex ?? selected?.index ?? null;
+  $('mode').value = 'read';
+  clearFilters();
+  readingProgress.restore(index);
+  const target = Number.isInteger(index) ? $('line-' + index) : $('readerFindToggle');
+  (target?.getClientRects().length ? target : $('readerRailToggle')).focus({ preventScroll: true });
 };
 $('note').oninput = () => (dirty = true);
 $('note').onblur = saveDraft;

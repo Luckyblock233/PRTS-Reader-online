@@ -22,17 +22,7 @@ import '../../reader/reader-controls.css';
     <ReadingDesk />
     <div id="focusFigureSlot" aria-label="专注阅读立绘"></div>
     <NotesPanel />
-    <div class="readerRestoreControls" role="group" aria-label="阅读快捷操作">
-      <button id="backToSearch" type="button" hidden>
-        ← 返回搜索结果
-      </button>
-      <button id="readerToolsShow" type="button" aria-controls="readerTools" hidden>
-        显示工具栏
-      </button>
-      <button id="figureShow" type="button" hidden>
-        显示立绘
-      </button>
-    </div>
+    <nav id="mobileReaderBar" aria-label="手机阅读快捷操作" hidden></nav>
   </div>
   <ChapterLibrary />
   <SearchPanel />

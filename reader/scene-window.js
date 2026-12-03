@@ -33,6 +33,7 @@ export function initSceneWindow({ panel, workspace, changeReadingLayout }) {
   const sizes = $('storySceneWindowTools');
   const smaller = $('storySceneSmaller');
   const larger = $('storySceneLarger');
+  const mobileBar = $('mobileReaderBar');
   let floating = false;
   let position;
   let width;
@@ -66,11 +67,10 @@ export function initSceneWindow({ panel, workspace, changeReadingLayout }) {
       left: rect.left + (railWidth || 0) + 12,
       top: rect.top + 10,
       right: rect.right - 12,
-      bottom: rect.bottom - 56,
+      bottom: rect.bottom - mobileBar.offsetHeight - 8,
     };
     const limits = sceneWindowWidth(bounds.right - bounds.left, width);
     panel.style.setProperty('--scene-window-width', `${limits.width}px`);
-    // Leave room for the reader's fixed restore controls below the window.
     panel.style.setProperty(
       '--scene-window-max-height',
       `${Math.max(1, bounds.bottom - bounds.top)}px`,
@@ -170,6 +170,7 @@ export function initSceneWindow({ panel, workspace, changeReadingLayout }) {
   const resizeObserver = new ResizeObserver(render);
   resizeObserver.observe(workspace);
   resizeObserver.observe(workspace.querySelector('main'));
+  resizeObserver.observe(mobileBar);
   resizeObserver.observe(panel);
   return {
     refresh() {

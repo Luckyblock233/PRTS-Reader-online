@@ -6,54 +6,69 @@ const coverArt = sitePath('visuals/archive-frontier.jpg');
 
 <div class="readerHeader">
   <div class="readerHeaderBody">
+    <button id="backToSearch" type="button" class="returnToResults" hidden>
+      <span aria-hidden="true">←</span> 返回搜索结果
+    </button>
     <div id="readerTools">
       <div class="readerDock">
-        <p id="breadcrumb" class="muted">
-          请选择章节
-        </p>
-        <div class="readerPaging" role="group" aria-label="同组切换">
-          <button id="prev" type="button" aria-label="上一篇" disabled>
-            ← 上篇
-          </button>
-          <button id="next" type="button" aria-label="下一篇" disabled>
-            下篇 →
-          </button>
+        <div class="readerLocator">
+          <p id="breadcrumb">请选择章节</p>
+          <div id="readingProgress" hidden>
+            <progress
+              id="readingProgressBar"
+              aria-label="本篇阅读进度"
+              max="100"
+              value="0"
+            ></progress>
+            <span id="readingProgressLabel">本篇 0%</span>
+          </div>
+        </div>
+        <div id="readerPagingHome">
+          <div class="readerPaging" id="readerPaging" role="group" aria-label="同组切换">
+            <button id="prev" type="button" aria-label="上一篇" disabled>
+              <span class="readerDirection" aria-hidden="true">
+                ‹
+              </span>
+              <span class="readerPagingLabel" aria-hidden="true">
+                上篇
+              </span>
+            </button>
+            <button id="next" type="button" aria-label="下一篇" disabled>
+              <span class="readerPagingLabel" aria-hidden="true">
+                下篇
+              </span>
+              <span class="readerDirection" aria-hidden="true">
+                ›
+              </span>
+            </button>
+          </div>
+        </div>
+        <div id="readerFindHome">
           <button
-            id="readerToolsToggle"
+            id="readerFindToggle"
             type="button"
-            aria-controls="readerTools"
-            aria-expanded="true"
-            aria-label="隐藏阅读工具栏"
+            aria-label="篇内查找"
+            aria-controls="readerFindPanel"
+            aria-expanded="false"
           >
-            隐藏
+            <span class="readerSearchIcon" aria-hidden="true"></span>
+            <span aria-hidden="true">查找</span>
           </button>
         </div>
-        <div class="readerActions" role="group" aria-label="篇内工具">
-          <button
-            id="storySceneToggle"
-            type="button"
-            aria-pressed="false"
-            aria-controls="storyScene"
-          >
-            图文模式
-          </button>
-          <button
-            id="chapterGalleryOpen"
-            type="button"
-            aria-haspopup="dialog"
-            aria-controls="chapterGallery"
-            disabled
-          >
-            本篇插图
-          </button>
-          <input id="find" type="search" placeholder="篇内查找…" aria-label="篇内查找" />
-        </div>
       </div>
-      <p id="filterStatus" class="hint" role="status" hidden></p>
-      <div id="readingProgress" hidden>
-        <progress id="readingProgressBar" aria-label="本篇阅读进度" max="100" value="0"></progress>
-        <span id="readingProgressLabel">本篇 0%</span>
-      </div>
+    </div>
+    <div id="readerFindPanel" class="readerFindPanel" role="search" aria-label="篇内查找" hidden>
+      <label for="find">篇内查找</label>
+      <input id="find" type="search" placeholder="输入关键词…" autocomplete="off" />
+      <button id="readerFindClose" type="button" aria-label="关闭篇内查找">
+        收起
+      </button>
+    </div>
+    <div id="readerFilterBar" class="readerFilterBar" hidden>
+      <p id="filterStatus" class="hint" role="status"></p>
+      <button id="readerResetView" type="button">
+        恢复正文
+      </button>
     </div>
     <ScenePreview />
   </div>

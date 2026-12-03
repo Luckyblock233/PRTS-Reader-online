@@ -165,19 +165,35 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   const tools = document.getElementById('readerTools');
   const toolsToggle = document.getElementById('readerToolsToggle');
   const toolsShow = document.getElementById('readerToolsShow');
+  const find = document.getElementById('find');
+  const findPanel = document.getElementById('readerFindPanel');
+  const findToggle = document.getElementById('readerFindToggle');
+  function setFindOpen(open) {
+    findPanel.hidden = !open;
+    findToggle.setAttribute('aria-expanded', String(open));
+  }
+  function closeFind(restoreFocus = true) {
+    if (findPanel.hidden) return;
+    changeReaderLayout(() => setFindOpen(false));
+    if (restoreFocus) findToggle.focus({ preventScroll: true });
+  }
+  findToggle.onclick = () => {
+    if (!findPanel.hidden) return closeFind();
+    changeReaderLayout(() => setFindOpen(true));
+    find.focus({ preventScroll: true });
+  };
+  document.getElementById('readerFindClose').onclick = () => closeFind();
+
   function setToolsHidden(hidden) {
     tools.hidden = hidden;
     toolsToggle.hidden = hidden;
     toolsShow.hidden = !hidden;
-    toolsToggle.setAttribute('aria-expanded', String(!hidden));
+    if (hidden) setFindOpen(false);
   }
   setToolsHidden(panelPrefs.toolsHidden ?? false);
   toolsToggle.onclick = toolsShow.onclick = () => {
-    const position = capturePosition();
-    window.dispatchEvent(new Event('reader:layoutchange'));
-    setToolsHidden(!tools.hidden);
+    changeReaderLayout(() => setToolsHidden(!tools.hidden));
     savePanelPreference('toolsHidden', tools.hidden);
-    restorePosition(position);
     (tools.hidden ? toolsShow : toolsToggle).focus({ preventScroll: true });
   };
   let anchor;
@@ -198,6 +214,12 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
       main.scrollTop += position.row.getBoundingClientRect().top - edge - position.offset;
     } else if ('scrollTop' in position) main.scrollTop = position.scrollTop;
   }
+  function changeReaderLayout(change) {
+    const position = capturePosition();
+    window.dispatchEvent(new Event('reader:layoutchange'));
+    change();
+    restorePosition(position);
+  }
   window.addEventListener('reader:beforeappearance', () => {
     anchor = capturePosition();
   });
@@ -205,6 +227,15 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   const rail = document.getElementById('readerRail');
   const railTools = document.getElementById('readerRailTools');
   const railToggle = document.getElementById('readerRailToggle');
+  const inspectorToggle = document.getElementById('inspectorToggle');
+  const catalog = document.getElementById('catalogToggle');
+  const mobileBar = document.getElementById('mobileReaderBar');
+  const movableControls = [
+    catalog,
+    document.getElementById('readerPaging'),
+    findToggle,
+    railToggle,
+  ].map((control) => ({ control, home: control.parentElement }));
   const railMenus = [...rail.querySelectorAll('details')];
   const narrow = matchMedia('(max-width: 850px)');
   function closeRailMenus() {
@@ -215,34 +246,46 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     if (collapsed) closeRailMenus();
     view.dataset.rail = collapsed ? 'collapsed' : 'expanded';
     railTools.hidden = collapsed;
-    const label = collapsed ? '展开侧栏' : '收起侧栏';
+    const label = `${collapsed ? '展开' : '收起'}${narrow.matches ? '阅读工具' : '侧栏'}`;
     railToggle.setAttribute('aria-label', label);
     railToggle.setAttribute('aria-expanded', String(!collapsed));
     railToggle.title = label;
     if (restoreFocus) railToggle.focus({ preventScroll: true });
   }
-  const syncRail = () => setRailCollapsed(narrow.matches || (panelPrefs.railCollapsed ?? false));
-  syncRail();
-  narrow.addEventListener('change', syncRail);
+  function syncToolLocations() {
+    const focused = document.activeElement;
+    const wasMovable = movableControls.some(({ control }) => control.contains(focused));
+    for (const { control, home } of movableControls) {
+      const destination = narrow.matches ? mobileBar : home;
+      if (control.parentElement !== destination) destination.append(control);
+    }
+    mobileBar.hidden = !narrow.matches;
+    setRailCollapsed(narrow.matches || (panelPrefs.railCollapsed ?? false));
+    if (wasMovable && focused.getClientRects().length) focused.focus({ preventScroll: true });
+  }
+  syncToolLocations();
+  narrow.addEventListener('change', syncToolLocations);
   railToggle.onclick = () => {
     const collapsed = !railTools.hidden;
     if (narrow.matches) {
+      if (!collapsed) closeFind(false);
       setRailCollapsed(collapsed);
+      if (!collapsed) inspectorToggle.focus({ preventScroll: true });
       return;
     }
-    const position = capturePosition();
-    window.dispatchEvent(new Event('reader:layoutchange'));
-    setRailCollapsed(collapsed);
+    changeReaderLayout(() => setRailCollapsed(collapsed));
     savePanelPreference('railCollapsed', collapsed);
-    restorePosition(position);
   };
   window.addEventListener('reader:viewchange', () => {
+    closeFind(false);
     if (narrow.matches) setRailCollapsed(true);
     else closeRailMenus();
   });
+  catalog.addEventListener('click', closeRailMenus);
   railTools.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (button && !button.closest('.railMenu')) closeRailMenus();
+    if (narrow.matches && button?.matches('#storySceneToggle, #figureShow')) setRailCollapsed(true);
   });
 
   const wide = matchMedia('(min-width: 1151px)');
@@ -252,12 +295,12 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     portrait.hidden = hidden;
     showPortrait.hidden = !hidden;
   }
-  setPortraitHidden(panelPrefs.portraitHidden ?? matchMedia('(max-width: 850px)').matches);
+  setPortraitHidden(panelPrefs.portraitHidden ?? narrow.matches);
   document.getElementById('figureHide').onclick = (event) => {
     event.preventDefault();
     setPortraitHidden(true);
     savePanelPreference('portraitHidden', true);
-    showPortrait.focus({ preventScroll: true });
+    (railTools.hidden ? railToggle : showPortrait).focus({ preventScroll: true });
   };
   showPortrait.onclick = () => {
     setPortraitHidden(false);
@@ -285,7 +328,6 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     }
     floatingPortrait = floating;
   }
-  const inspectorToggle = document.getElementById('inspectorToggle');
   const notesClose = document.querySelector('#notesPanel [data-close-panel]');
   function syncPanels() {
     syncPortrait();
@@ -338,11 +380,11 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     if (!(event.target instanceof Element)) return;
     if (
       view.dataset.panel === 'notes' &&
-      !event.target.closest('#notesPanel, #readerRail, .readerRestoreControls') &&
+      !event.target.closest('#notesPanel, #readerRail, #mobileReaderBar') &&
       root.dataset.notes !== 'pinned'
     )
       closePanel(false);
-    if (!rail.contains(event.target)) {
+    if (!rail.contains(event.target) && !railToggle.contains(event.target)) {
       if (narrow.matches && !railTools.hidden) setRailCollapsed(true);
       else closeRailMenus();
     }
@@ -356,7 +398,8 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     )
       return;
     const menu = railMenus.find((item) => item.open);
-    if (menu) {
+    if (!findPanel.hidden) closeFind();
+    else if (menu) {
       menu.open = false;
       menu.querySelector('summary').focus({ preventScroll: true });
     } else if (narrow.matches && !railTools.hidden) {
