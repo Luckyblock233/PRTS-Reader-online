@@ -12,54 +12,76 @@
   </header>
   <div class="catalogNavigator">
     <div class="catalogControls">
-      <label class="catalogQuery">
-        <span>查找章节</span>
-        <input id="catalogSearch" type="search" placeholder="活动、篇名、代号" />
-      </label>
-      <div class="catalogFilters">
-        <label>
-          <span>目录排序</span>
-          <select id="sort">
-            <option value="source">目录顺序</option>
-            <option value="release">开放时间 ↓</option>
-            <option value="activity-year">活动年份</option>
-            <option value="chronology">泰拉纪年</option>
-            <option id="storylineOption" value="storyline" hidden disabled>
-              曲谱
-            </option>
-          </select>
-        </label>
-        <label>
-          <span>剧情类型</span>
-          <select id="type">
-            <option value="">全部类型</option>
-          </select>
-        </label>
-        <label id="storylinePicker" hidden>
-          <span>曲谱乐章</span>
-          <select id="storylineSelect"></select>
-        </label>
-        <label id="activityYearPicker" hidden>
-          <span>国服开放年份</span>
-          <select id="activityYear">
-            <option value="">全部年份</option>
-          </select>
-        </label>
-        <label id="chronologyPicker" hidden>
-          <span>剧情内年份</span>
-          <select id="chronologyYear">
-            <option value="">全部年代</option>
-          </select>
-        </label>
+      <div class="catalogLookup">
+        <div class="catalogSearchRow">
+          <input
+            id="catalogSearch"
+            type="search"
+            aria-label="查找章节"
+            placeholder="活动、篇名、代号"
+          />
+          <button
+            id="catalogFilterToggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="catalogFilters"
+          >
+            排序与筛选
+          </button>
+        </div>
+        <div id="catalogFilters" class="catalogFilters" hidden>
+          <label>
+            <span>目录排序</span>
+            <select id="sort">
+              <option value="source">目录顺序</option>
+              <option value="release">开放时间 ↓</option>
+              <option value="activity-year">活动年份</option>
+              <option value="chronology">泰拉纪年</option>
+              <option id="storylineOption" value="storyline" hidden disabled>
+                曲谱
+              </option>
+            </select>
+          </label>
+          <label>
+            <span>剧情类型</span>
+            <select id="type">
+              <option value="">全部类型</option>
+            </select>
+          </label>
+          <label id="storylinePicker" hidden>
+            <span>曲谱乐章</span>
+            <select id="storylineSelect"></select>
+          </label>
+          <label id="activityYearPicker" hidden>
+            <span>国服开放年份</span>
+            <select id="activityYear">
+              <option value="">全部年份</option>
+            </select>
+          </label>
+          <label id="chronologyPicker" hidden>
+            <span>剧情内年份</span>
+            <select id="chronologyYear">
+              <option value="">全部年代</option>
+            </select>
+          </label>
+        </div>
       </div>
+      <button id="catalogCurrent" type="button" aria-controls="catalogStage" hidden>
+        <span class="catalogCurrentMark" aria-hidden="true"></span>
+        <span>
+          <span id="catalogCurrentMeta"></span>
+          <strong id="catalogCurrentTitle"></strong>
+        </span>
+      </button>
     </div>
     <div class="catalogIndexHead">
       <div>
         <h3 id="catalogGroupsTitle">剧情分组</h3>
         <p id="catalogMatchCount" role="status"></p>
+        <p id="catalogFilterSummary" hidden></p>
       </div>
       <div class="catalogIndexActions">
-        <button id="catalogReset" type="button" aria-label="重置目录筛选和排序" disabled>
+        <button id="catalogReset" type="button" aria-label="重置目录筛选和排序" hidden>
           重置
         </button>
         <button id="catalogBackToTop" type="button" aria-label="回到分组顶部">
@@ -136,7 +158,7 @@
     font: 760 clamp(23px, 3vw, 31px) / 1.2 var(--display-font);
   }
   #catalogGroupTitle {
-    font: 760 clamp(27px, 4.4vw, 53px) / 1.12 var(--display-font);
+    font: 760 clamp(25px, 3.3vw, 42px) / 1.14 var(--display-font);
   }
   #catalogMatchCount {
     margin: 3px 0 0;
@@ -148,18 +170,17 @@
     min-height: 44px;
     white-space: nowrap;
   }
-  .catalogQuery,
+  #catalogSearch,
   .catalogFilters label {
     min-width: 0;
     margin: 0;
   }
-  .catalogQuery span,
   .catalogFilters label span {
     display: block;
     margin-bottom: 4px;
     color: var(--muted);
   }
-  .catalogQuery input,
+  #catalogSearch,
   .catalogFilters select {
     min-height: 42px;
     margin: 0;
@@ -179,13 +200,94 @@
     padding: 13px var(--catalog-index-gutter);
     background: var(--panel);
   }
+  .catalogLookup {
+    position: relative;
+  }
+  .catalogSearchRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+  #catalogFilterToggle {
+    padding-inline: 9px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  #catalogFilterToggle[aria-expanded='true'] {
+    border-color: var(--line-accent);
+    background: var(--active);
+    color: var(--accent);
+  }
   .catalogFilters {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 9px;
+    max-height: min(40dvh, 220px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin-block-start: 8px;
+    padding: 9px;
+    border-inline-start: 2px solid var(--line-accent);
+    background: var(--bg);
   }
   .catalogFilters label:nth-child(n + 3) {
     grid-column: 1 / -1;
+  }
+  #catalogFilterSummary {
+    margin: 3px 0 0;
+    overflow-wrap: anywhere;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  #catalogReset,
+  #catalogBackToTop {
+    flex-shrink: 0;
+    min-height: 34px;
+    padding: 3px 8px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  #catalogCurrent {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 55px;
+    padding: 8px 10px;
+    border-inline-start: 2px solid var(--line-accent);
+    background: linear-gradient(105deg, var(--active), var(--surface) 85%);
+    text-align: start;
+  }
+  #catalogCurrent:is(:hover, [aria-current]) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .catalogCurrentMark {
+    width: 7px;
+    height: 7px;
+    background: var(--accent);
+    transform: rotate(45deg);
+  }
+  #catalogCurrent::after {
+    width: 6px;
+    height: 6px;
+    margin-inline-end: 2px;
+    border-block-start: 1px solid currentColor;
+    border-inline-end: 1px solid currentColor;
+    transform: rotate(45deg);
+    content: '';
+  }
+  #catalogCurrentMeta,
+  #catalogCurrentTitle {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  #catalogCurrentMeta {
+    color: var(--muted);
+    font: 11px / 1.4 var(--mono-font);
+  }
+  #catalogCurrentTitle {
+    font: 700 14px / 1.4 var(--display-font);
   }
   .catalogIndexHead {
     display: flex;
@@ -204,12 +306,6 @@
     display: flex;
     flex-shrink: 0;
     gap: 4px;
-  }
-  .catalogIndexActions button {
-    min-height: 36px;
-    padding: 3px 8px;
-    font-size: 12px;
-    white-space: nowrap;
   }
   #catalogIndexScroll,
   .catalogScroll {
@@ -250,6 +346,17 @@
   }
   #tree :global(.catalogGroup:hover) {
     background: var(--hover);
+  }
+  #tree :global(.catalogGroupLabel) {
+    min-width: 0;
+  }
+  #tree :global(.catalogGroupLabel strong),
+  #tree :global(.catalogGroupKind) {
+    display: block;
+  }
+  #tree :global(.catalogGroupKind) {
+    color: var(--muted);
+    font-size: 11px;
   }
   #tree :global(.catalogGroup[aria-current]) {
     border-color: var(--border);
@@ -367,6 +474,20 @@
     padding-block: 5px;
     font-size: 12px;
   }
+  @media (max-height: 480px) {
+    .catalogFilters {
+      position: absolute;
+      inset-block-start: 100%;
+      inset-inline-end: 0;
+      z-index: 1;
+      width: min(100%, 380px);
+      max-height: min(210px, calc(100dvh - 140px));
+      border: 1px solid var(--border);
+      border-inline-start: 2px solid var(--line-accent);
+      background: var(--panel);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+    }
+  }
   @media (max-width: 760px) {
     .chapterCatalog {
       --archive-entry-offset: translateY(30px);
@@ -381,7 +502,7 @@
     .catalogHeader {
       padding-block: 8px;
     }
-    .catalogQuery input,
+    #catalogSearch,
     .catalogFilters select {
       min-height: 44px;
       font-size: 16px;
@@ -393,7 +514,8 @@
       gap: 8px;
       padding-block: 9px;
     }
-    .catalogIndexActions button {
+    #catalogReset,
+    #catalogBackToTop {
       min-height: 44px;
     }
     .chapterCatalog[data-step='groups'] .catalogStage,

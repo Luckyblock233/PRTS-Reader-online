@@ -52,6 +52,18 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
         <span id="railChapterPosition"></span>
       </summary>
       <ol id="railChapters" class="railChapters"></ol>
+      <button
+        id="railGroupCatalog"
+        class="railRow railGroupCatalog"
+        type="button"
+        aria-haspopup="dialog"
+        aria-controls="chapterPanel"
+        aria-expanded="false"
+        hidden
+      >
+        <span id="railGroupCatalogLabel">查看本组篇目</span>
+        <span aria-hidden="true">→</span>
+      </button>
     </details>
     <section class="railSection" aria-labelledby="readerTextTools">
       <h2 id="readerTextTools" class="railSectionLabel">
@@ -310,6 +322,12 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
   .railChapters :global(.railChapter small) {
     font: 10px / 1.35 var(--mono-font);
     letter-spacing: normal;
+  }
+  .railRow.railGroupCatalog {
+    min-height: 35px;
+    padding-inline: 8px;
+    color: var(--accent);
+    font-size: 12px;
   }
   :global(:root[data-focus='on']) .railContext {
     display: none;

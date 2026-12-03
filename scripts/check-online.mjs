@@ -65,6 +65,15 @@ for (const name of ['home', 'operators', 'acknowledgements']) {
 assert.match(pages.reader, /<dialog\b[^>]*\bid="chapterPanel"/);
 assert.doesNotMatch(pages.reader, /id="chapterGallery[^"]*"/);
 assert.equal([...pages.reader.matchAll(/id="catalogToggle"/g)].length, 1);
+for (const [button, target] of [
+  ['catalogFilterToggle', 'catalogFilters'],
+  ['catalogCurrent', 'catalogStage'],
+  ['railGroupCatalog', 'chapterPanel'],
+])
+  assert.match(
+    pages.reader,
+    new RegExp(`<button\\b[^>]*id="${button}"[^>]*aria-controls="${target}"`),
+  );
 assert.match(pages.reader, /<button\b[^>]*id="figureToggle"[^>]*aria-controls="figureCard"/);
 assert.doesNotMatch(pages.reader, /id="(?:figureHide|figureShow)"/);
 assert.match(pages.reader, /<\/main>\s*<div\b[^>]*id="readingProgress"/);

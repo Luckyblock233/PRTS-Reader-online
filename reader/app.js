@@ -286,8 +286,9 @@ function renderChapterContext(meta) {
   $('railChapterPosition').textContent = `${position + 1} / ${siblings.length}`;
   const list = $('railChapters');
   const restoreFocus = list.contains(document.activeElement);
-  const first = Math.max(0, Math.min(position - 2, siblings.length - 5));
-  const nearby = siblings.slice(first, first + 5).map((chapter) => {
+  const previewLimit = 3;
+  const first = Math.max(0, Math.min(position - 1, siblings.length - previewLimit));
+  const nearby = siblings.slice(first, first + previewLimit).map((chapter) => {
     const active = chapter.id === meta.id;
     const row = make('li');
     const entry = make(active ? 'span' : 'button', 'railChapter', chapter.title);
@@ -304,6 +305,8 @@ function renderChapterContext(meta) {
     return row;
   });
   list.replaceChildren(...nearby);
+  $('railGroupCatalog').hidden = siblings.length <= previewLimit;
+  $('railGroupCatalogLabel').textContent = `查看本组 ${siblings.length} 篇`;
   $('railContext').hidden = false;
   if (restoreFocus) list.querySelector('[aria-current]')?.focus({ preventScroll: true });
 
@@ -555,6 +558,7 @@ const chapterCatalog = initChapterCatalog({
   onSelect: navigate,
   eventsById,
   chaptersByEvent,
+  chaptersById: byId,
 });
 const readingProgress = initReadingProgress({
   isProse,

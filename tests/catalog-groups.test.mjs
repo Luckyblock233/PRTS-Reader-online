@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { groupCatalogChapters, selectCatalogGroup } from '../reader/catalog-groups.js';
+import {
+  catalogEventGroup,
+  groupCatalogChapters,
+  selectCatalogGroup,
+} from '../reader/catalog-groups.js';
 import { groupActivityReleases } from '../reader/activity-calendar.js';
 import { indexStoryChronology, undatedStoryYear } from '../reader/chronology.js';
 
@@ -67,6 +71,15 @@ test('the group index preserves the official opening year and the storyline sect
   assert.equal(before.groups[0].label, '前置 · 旧港');
   assert.equal(after.label, '下一乐章');
   assert.equal(after.groups[0].label, '后续 · 无名之路');
+});
+
+test('the reading shortcut retains the complete event in chapter order', () => {
+  const [event] = events;
+  const [chapter] = chapters;
+  const laterChapter = { ...chapter, id: 'harbor-later', code: 'H-2', title: '夜里' };
+  const readingGroup = catalogEventGroup(event, [chapter, laterChapter]);
+  assert.equal(readingGroup.label, event.name);
+  assert.deepEqual(readingGroup.entries, [{ chapter }, { chapter: laterChapter }]);
 });
 
 test('the chronology stage retains the exact paragraph anchors and the pending-date groups', () => {

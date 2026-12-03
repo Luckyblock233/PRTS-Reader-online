@@ -1,5 +1,10 @@
 import { groupActivityReleases } from './activity-calendar.js';
-import { chapterTypeLabels, groupCatalogChapters, selectCatalogGroup } from './catalog-groups.js';
+import {
+  catalogEventGroup,
+  chapterTypeLabels,
+  groupCatalogChapters,
+  selectCatalogGroup,
+} from './catalog-groups.js';
 import { indexStoryChronology, undatedStoryYear } from './chronology.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,20 +16,36 @@ function make(tag, className, text) {
 }
 
 function revealIn(scroller, target) {
-  if (!target || !scroller.clientHeight) return;
+  if (!target || !scroller.contains(target) || !scroller.clientHeight) return;
   const frame = scroller.getBoundingClientRect();
   const row = target.getBoundingClientRect();
   if (row.top < frame.top || row.bottom > frame.bottom)
     scroller.scrollTop += row.top - frame.top - (frame.height - row.height) / 2;
 }
 
-export function initChapterCatalog({ getPosition, onSelect, eventsById, chaptersByEvent }) {
+export function initChapterCatalog({
+  getPosition,
+  onSelect,
+  eventsById,
+  chaptersByEvent,
+  chaptersById,
+}) {
   const dialog = $('chapterPanel');
   const trigger = $('catalogToggle');
+  const railGroup = $('railGroupCatalog');
+  const readingShortcut = $('catalogCurrent');
   const tree = $('tree');
   const search = $('catalogSearch');
   const sortControl = $('sort');
   const typeControl = $('type');
+  const filterToggle = $('catalogFilterToggle');
+  const filterPanel = $('catalogFilters');
+  const summary = $('catalogFilterSummary');
+  const sortPickers = {
+    storyline: $('storylinePicker'),
+    'activity-year': $('activityYearPicker'),
+    chronology: $('chronologyPicker'),
+  };
   const reset = $('catalogReset');
   const indexScroll = $('catalogIndexScroll');
   const scroll = $('catalogScroll');
@@ -39,12 +60,21 @@ export function initChapterCatalog({ getPosition, onSelect, eventsById, chapters
   let renderedPosition;
   let selectedGroup;
   let selectedButton;
+  let opener = trigger;
   let indexReturnScroll = 0;
 
   function choose(id, index) {
+    const position = getPosition();
     dialog.close();
+    if (id === position.chapterId && index === undefined) return;
     onSelect(id, index);
   }
+
+  function setFiltersOpen(open) {
+    filterPanel.hidden = !open;
+    filterToggle.setAttribute('aria-expanded', String(open));
+  }
+  filterToggle.onclick = () => setFiltersOpen(filterPanel.hidden);
 
   function chapterRow(entry, isCurrent) {
     const { chapter, index, label, reference } = entry;
@@ -104,13 +134,38 @@ export function initChapterCatalog({ getPosition, onSelect, eventsById, chapters
     revealIn(scroll, entries.querySelector('[aria-current]'));
   }
 
+  function openGroup(group, button, position, moveFocus) {
+    indexReturnScroll = indexScroll.scrollTop;
+    dialog.dataset.step = 'chapters';
+    showGroup(group, button, position);
+    if (moveFocus || narrow.matches) title.focus({ preventScroll: true });
+  }
+
+  function showReadingGroup() {
+    const position = getPosition();
+    const chapter = chaptersById.get(position.chapterId);
+    const event = eventsById.get(chapter?.eventId);
+    if (!event) return;
+    const group = catalogEventGroup(event, chaptersByEvent.get(event.id));
+    openGroup(group, readingShortcut, position, true);
+  }
+  readingShortcut.onclick = showReadingGroup;
+
   function renderIndex(position, preferredKey) {
     const sort = sortControl.value;
-    reset.disabled = !search.value && !typeControl.value && sort === 'source';
+    const query = search.value.trim();
+    const sortOption = sortPickers[sort]?.querySelector('select');
+    const filterLabels = [
+      sort !== 'source' && sortControl.selectedOptions[0]?.textContent.trim(),
+      typeControl.value && typeControl.selectedOptions[0]?.textContent.trim(),
+      sortOption?.value && sortOption.selectedOptions[0]?.textContent.trim(),
+    ].filter(Boolean);
+    reset.hidden = !query && !filterLabels.length;
+    summary.hidden = !filterLabels.length;
+    summary.textContent = filterLabels.join(' · ');
+
     const keepUndatedOpen = tree.querySelector('.catalogUndated')?.open;
-    $('storylinePicker').hidden = sort !== 'storyline';
-    $('activityYearPicker').hidden = sort !== 'activity-year';
-    $('chronologyPicker').hidden = sort !== 'chronology';
+    for (const [mode, picker] of Object.entries(sortPickers)) picker.hidden = sort !== mode;
     const sections = groupCatalogChapters({
       catalog,
       eventsById,
@@ -118,7 +173,7 @@ export function initChapterCatalog({ getPosition, onSelect, eventsById, chapters
       activityYears,
       storyChronology,
       sort,
-      query: search.value,
+      query,
       type: typeControl.value,
       year: sort === 'chronology' ? $('chronologyYear').value : $('activityYear').value,
       storylineId: $('storylineSelect').value,
@@ -150,13 +205,12 @@ export function initChapterCatalog({ getPosition, onSelect, eventsById, chapters
           time.dateTime = group.date;
           meta.append(time);
         }
-        button.append(make('span', '', group.label), meta);
-        button.onclick = (event) => {
-          indexReturnScroll = indexScroll.scrollTop;
-          dialog.dataset.step = 'chapters';
-          showGroup(group, button, renderedPosition);
-          if (narrow.matches || event.detail === 0) title.focus({ preventScroll: true });
-        };
+        const label = make('span', 'catalogGroupLabel');
+        label.append(make('strong', '', group.label));
+        if (group.category && group.category !== section.label && sort !== 'chronology')
+          label.append(make('span', 'catalogGroupKind', group.category));
+        button.append(label, meta);
+        button.onclick = (event) => openGroup(group, button, renderedPosition, event.detail === 0);
         if (group === target) targetButton = button;
         block.append(button);
       }
@@ -196,12 +250,21 @@ export function initChapterCatalog({ getPosition, onSelect, eventsById, chapters
     trigger.disabled = false;
   }
 
-  trigger.onclick = () => {
+  function openCatalog(source) {
     if (!catalog || dialog.open) return;
+    opener = source;
+    setFiltersOpen(false);
     dialog.dataset.step = 'groups';
     dialog.showModal();
-    trigger.setAttribute('aria-expanded', 'true');
+    opener.setAttribute('aria-expanded', 'true');
     const position = getPosition();
+    const chapter = chaptersById.get(position.chapterId);
+    const event = eventsById.get(chapter?.eventId);
+    readingShortcut.hidden = !event;
+    if (event) {
+      $('catalogCurrentMeta').textContent = `在读 · ${event.name}`;
+      $('catalogCurrentTitle').textContent = chapter.title;
+    }
     if (
       !renderedPosition ||
       renderedPosition.chapterId !== position.chapterId ||
@@ -209,7 +272,10 @@ export function initChapterCatalog({ getPosition, onSelect, eventsById, chapters
     ) {
       renderIndex(position);
     } else revealIn(indexScroll, selectedButton);
-  };
+    if (source === railGroup) showReadingGroup();
+  }
+  trigger.onclick = () => openCatalog(trigger);
+  railGroup.onclick = () => openCatalog(railGroup);
   $('catalogGroupsBack').onclick = () => {
     dialog.dataset.step = 'groups';
     indexScroll.scrollTop = indexReturnScroll;
@@ -223,6 +289,7 @@ export function initChapterCatalog({ getPosition, onSelect, eventsById, chapters
     $('storylineSelect').selectedIndex = 0;
     $('activityYear').value = '';
     $('chronologyYear').value = '';
+    setFiltersOpen(false);
     dialog.dataset.step = 'groups';
     renderIndex(getPosition());
     (selectedButton ?? indexScroll).focus({ preventScroll: true });
@@ -237,8 +304,9 @@ export function initChapterCatalog({ getPosition, onSelect, eventsById, chapters
   });
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
-    trigger.setAttribute('aria-expanded', 'false');
-    if (!document.querySelector('dialog[open]')) trigger.focus({ preventScroll: true });
+    opener.setAttribute('aria-expanded', 'false');
+    if (!document.querySelector('dialog[open]'))
+      (opener.getClientRects().length ? opener : trigger).focus({ preventScroll: true });
   });
   window.addEventListener('reader:viewchange', () => {
     if (dialog.open) dialog.close();

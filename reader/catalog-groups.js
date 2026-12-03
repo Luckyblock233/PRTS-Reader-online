@@ -9,6 +9,20 @@ export const chapterTypeLabels = {
   NONE: '其他 / 密录',
 };
 
+export function catalogEventGroup(
+  event,
+  chapters,
+  { key = `event:${event.id}`, label = event.name, date } = {},
+) {
+  return {
+    key,
+    label,
+    entries: chapters.map((chapter) => ({ chapter })),
+    date,
+    category: chapterTypeLabels[event.type] ?? event.type,
+  };
+}
+
 export function groupCatalogChapters({
   catalog,
   eventsById,
@@ -34,17 +48,9 @@ export function groupCatalogChapters({
     );
   }
   function eventGroup(event, options = {}) {
-    const {
-      key = `event:${event.id}`,
-      label = event.name,
-      chapters = chaptersByEvent.get(event.id) ?? [],
-      date,
-    } = options;
-    const entries = chapters
-      .filter((chapter) => matches(chapter, label))
-      .map((chapter) => ({ chapter }));
-    if (entries.length)
-      return { key, label, entries, date, category: chapterTypeLabels[event.type] ?? event.type };
+    const { label = event.name, chapters = chaptersByEvent.get(event.id) ?? [] } = options;
+    const matching = chapters.filter((chapter) => matches(chapter, label));
+    if (matching.length) return catalogEventGroup(event, matching, options);
   }
   function section(label, groups, options = {}) {
     const available = groups.filter(Boolean);
