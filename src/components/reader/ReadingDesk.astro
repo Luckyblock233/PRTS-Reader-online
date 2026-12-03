@@ -1,3 +1,7 @@
+---
+import ScenePreview from './ScenePreview.astro';
+---
+
 <main>
   <div class="readerHeader">
     <button
@@ -29,6 +33,18 @@
       <div class="readerActions">
         <button id="catalogToggle" aria-controls="chapterPanel" aria-expanded="false">
           目录
+        </button>
+        <button id="storySceneToggle" type="button" aria-pressed="false" aria-controls="storyScene">
+          图文模式
+        </button>
+        <button
+          id="chapterGalleryOpen"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="chapterGallery"
+          disabled
+        >
+          本篇插图
         </button>
         <input id="find" type="search" placeholder="篇内查找…" aria-label="篇内查找" />
         <details id="readingSettings" class="readerMenu">
@@ -86,15 +102,6 @@
         <button id="inspectorToggle" type="button" aria-controls="notesPanel" aria-expanded="false">
           笔记与出处
         </button>
-        <button
-          id="chapterGalleryOpen"
-          type="button"
-          aria-haspopup="dialog"
-          aria-controls="chapterGallery"
-          disabled
-        >
-          本篇插图
-        </button>
       </div>
       <p id="filterStatus" class="hint" role="status" hidden></p>
       <div id="readingProgress" hidden>
@@ -102,6 +109,7 @@
         <span id="readingProgressLabel">本篇 0%</span>
       </div>
     </div>
+    <ScenePreview />
   </div>
   <details id="notice" class="notice" hidden>
     <summary id="noticeTitle"></summary>

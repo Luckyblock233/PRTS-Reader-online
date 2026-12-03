@@ -81,15 +81,8 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
     label.textContent = `本篇 ${percent}%`;
   }
 
-  function flush() {
-    if (timer === undefined) return;
-    clearTimeout(timer);
-    timer = undefined;
-    if (!rows.length || !isTracking()) return;
-    if (main.scrollTop < 1) {
-      saveAnchor(null);
-      return;
-    }
+  function visibleIndex() {
+    if (!rows.length) return null;
     const edge = visibleEdge();
     let low = 0;
     let high = rows.length - 1;
@@ -98,15 +91,23 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
       if (rows[middle].getBoundingClientRect().bottom <= edge) low = middle + 1;
       else high = middle;
     }
-    saveAnchor(Number(rows[low].dataset.readingIndex));
+    return Number(rows[low].dataset.readingIndex);
+  }
+
+  function flush() {
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    timer = undefined;
+    if (!rows.length || !isTracking()) return;
+    saveAnchor(main.scrollTop < 1 ? null : visibleIndex());
   }
 
   function refresh() {
     clearTimeout(timer);
     timer = undefined;
-    rows = isProse() ? [...main.querySelectorAll('#content [data-reading-index]')] : [];
-    progress.hidden = !rows.length;
-    if (rows.length) updateProgress();
+    rows = [...main.querySelectorAll('#content [data-reading-index]')];
+    progress.hidden = !rows.length || !isProse();
+    if (!progress.hidden) updateProgress();
   }
 
   function restore(anchorIndex) {
@@ -116,7 +117,7 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
       if (row?.matches('[data-reading-index]'))
         main.scrollTop += row.getBoundingClientRect().top - visibleEdge();
     }
-    if (rows.length) updateProgress();
+    if (!progress.hidden) updateProgress();
   }
 
   main.addEventListener(
@@ -138,7 +139,7 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
       if (rows.length && isTracking()) requestAnimationFrame(updateProgress);
     });
   window.addEventListener('pagehide', flush);
-  return { refresh, restore, flush };
+  return { refresh, restore, flush, visibleIndex };
 }
 
 export function revealCurrentChapter() {
@@ -178,7 +179,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   const toolsShow = document.getElementById('readerToolsShow');
   function setToolsHidden(hidden) {
     tools.hidden = hidden;
-    header.hidden = hidden;
+    toolsToggle.hidden = hidden;
     toolsShow.hidden = !hidden;
     toolsToggle.setAttribute('aria-expanded', String(!hidden));
   }

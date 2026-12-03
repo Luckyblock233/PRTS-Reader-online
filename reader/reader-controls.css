@@ -6,6 +6,13 @@
 #readerView .readerHeader {
   z-index: 14;
 }
+#readerView .readerHeader:has(#readerTools[hidden]) {
+  padding: 0;
+  border: 0;
+}
+#readerView .readerHeader:has(#readerTools[hidden]):has(#storyScene[hidden]) {
+  display: none;
+}
 #readerView[data-panel] .readerHeader,
 :root[data-notes='pinned']:not([data-focus='on']) #readerView .readerHeader {
   z-index: 5;
@@ -42,6 +49,11 @@
 }
 #readerView .readerActions > * {
   flex: 0 0 auto;
+}
+#readerView #storySceneToggle[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--active);
+  color: var(--accent);
 }
 #readerView #find {
   flex: 0 0 120px;

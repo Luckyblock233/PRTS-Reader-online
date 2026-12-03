@@ -7,6 +7,7 @@ import { formatExcerptMarkdown } from './excerpt-export.js';
 import { initOperatorLibrary, operatorRoute } from './operator-library.js';
 import { speakerColor, showFigure, clearFigure, setFigureSnapshot } from './features.js';
 import { initFigureViewer } from './figure-viewer.js';
+import { initScenePreview } from './scene-preview.js';
 import {
   initReadingProgress,
   initReadingSession,
@@ -243,6 +244,7 @@ function renderContent() {
   if (mode === 'raw') {
     root.append(make('pre', '', JSON.stringify(current.raw, null, 2)));
     readingProgress.refresh();
+    scenePreview.followViewport();
     return;
   }
   let count = 0;
@@ -308,6 +310,7 @@ function renderContent() {
   }
   if (!count) root.append(make('div', 'empty', '当前条件下没有段落。可清除筛选。'));
   readingProgress.refresh();
+  scenePreview.followViewport();
 }
 function rememberPosition(index, anchorIndex) {
   resumePosition = { chapterId: current.meta.id, index, anchorIndex };
@@ -329,6 +332,7 @@ function selectLine(index, preserveLocation = false) {
   if (!preserveLocation)
     history.replaceState(history.state, '', `${location.pathname}#${current.meta.id}/${index}`);
   showFigure(selected, current.meta);
+  scenePreview.focusAt(index);
   rememberPosition(index, resumePosition?.anchorIndex);
 }
 function jump(index, preserveLocation = false) {
@@ -361,6 +365,7 @@ async function navigate(
     const c = await json(`${dataBase}/chapters/${id}.json`);
     if (version !== request) return;
     current = c;
+    scenePreview.setChapter(c);
     $('chapterGalleryOpen').disabled = false;
     selected = null;
     resumePosition = { chapterId: id, index: null };
@@ -411,7 +416,10 @@ async function navigate(
       rememberPosition(null);
     }
     readingProgress.restore(anchorIndex);
-    if (anchorIndex !== undefined) rememberPosition(selected?.index ?? null, anchorIndex);
+    if (anchorIndex !== undefined) {
+      scenePreview.followViewport();
+      rememberPosition(selected?.index ?? null, anchorIndex);
+    }
     try {
       localStorage.setItem(storageKey + '-last', id);
     } catch {}
@@ -581,6 +589,11 @@ const readingProgress = initReadingProgress({
     if (anchorIndex !== resumePosition?.anchorIndex)
       rememberPosition(selected?.index ?? null, anchorIndex);
   },
+});
+const scenePreview = initScenePreview({
+  visibleIndex: readingProgress.visibleIndex,
+  isReading,
+  openImage,
 });
 initReadingSession({
   getSelected: () => selected,
