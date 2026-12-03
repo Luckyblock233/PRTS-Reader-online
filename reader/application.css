@@ -25,28 +25,6 @@
 .searchPageHead button {
   flex-shrink: 0;
 }
-#speakerOperatorLinks {
-  margin-bottom: 16px;
-}
-#speakerResults details {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  margin: 8px 0;
-  padding: 8px 12px;
-}
-#speakerResults .speakerGroup > summary {
-  font-weight: 600;
-}
-#speakerResults .result {
-  background: var(--surface);
-  margin-bottom: 6px;
-}
-#speakerResults .result p {
-  margin: 0 0 6px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-family: var(--reading-font);
-}
 .corpusForm {
   display: grid;
   grid-template-columns: minmax(180px, 1fr) 220px auto;

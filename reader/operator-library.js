@@ -1,4 +1,6 @@
 import { renderOperatorContent } from './operator-content.js';
+import { initOperatorPreview } from './operator-card.js';
+import { renderSpeakerResults } from './speaker-search.js';
 import { readData, siteUrl } from './static-data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -36,7 +38,17 @@ export function operatorForSpeaker(operators, speaker) {
   return match ?? null;
 }
 
-export function operatorLinks(operator, open, selectedKind = null) {
+export function speakerForOperator(catalog, operator) {
+  return (
+    [operator.name, ...operator.names].find(
+      (speaker) =>
+        operatorForSpeaker(catalog.operators, speaker)?.id === operator.id &&
+        catalog.chapters.some((chapter) => chapter.speakers.includes(speaker)),
+    ) ?? ''
+  );
+}
+
+function operatorLinks(operator, open) {
   const links = [];
   if (!operator) return links;
   for (const [kind, available, title] of [
@@ -48,12 +60,8 @@ export function operatorLinks(operator, open, selectedKind = null) {
     const hash = operatorHash(operator.id, kind);
     link.href = profileUrl(hash);
     link.textContent = title;
-    if (kind === selectedKind) link.setAttribute('aria-current', 'page');
-    if (!selectedKind) {
-      link.setAttribute('aria-haspopup', 'dialog');
-      link.setAttribute('aria-controls', 'operatorDialog');
-    }
-    bindOperatorLink(link, () => open(hash, link));
+    link.dataset.section = kind;
+    bindOperatorLink(link, () => open(kind));
     links.push(link);
   }
   return links;
@@ -72,7 +80,7 @@ export function bindOperatorLink(link, open) {
   };
 }
 
-export function initOperatorLibrary(loadOperators) {
+export function initOperatorLibrary(loadCatalog, openLine) {
   const dialog = $('operatorDialog');
   const scroll = $('operatorScroll');
   const title = $('operatorTitle');
@@ -83,28 +91,36 @@ export function initOperatorLibrary(loadOperators) {
   const list = $('operatorList');
   const status = $('operatorStatus');
   const body = $('operatorBody');
+  const speech = $('operatorSpeech');
+  const sections = $('operatorSections');
+  const preview = initOperatorPreview();
   const names = new Map();
   const collator = new Intl.Collator('zh-CN', { numeric: true });
   let operators;
-  let loadingOperators;
+  let catalog;
+  let loadingCatalog;
   let directoryRendered = false;
   let origin;
   let directoryReturn;
+  let subject;
   let version = 0;
 
   function prepareDirectory() {
-    loadingOperators ??= Promise.resolve()
-      .then(loadOperators)
+    loadingCatalog ??= Promise.resolve()
+      .then(loadCatalog)
       .then((source) => {
-        operators = source.slice().sort((a, b) => collator.compare(a.name, b.name));
+        catalog = source;
+        operators = (catalog.operators ?? [])
+          .slice()
+          .sort((a, b) => collator.compare(a.name, b.name));
         for (const operator of operators)
           names.set(operator.name, (names.get(operator.name) ?? 0) + 1);
       })
       .catch((error) => {
-        loadingOperators = null;
+        loadingCatalog = null;
         throw error;
       });
-    return loadingOperators;
+    return loadingCatalog;
   }
 
   function renderList() {
@@ -150,6 +166,8 @@ export function initOperatorLibrary(loadOperators) {
     if (!dialog.open) return;
     const previous = origin;
     origin = null;
+    subject = null;
+    preview.clear();
     version++;
     dialog.close();
     if (!restoreFocus) return;
@@ -189,32 +207,58 @@ export function initOperatorLibrary(loadOperators) {
     }
   }
 
-  async function show({ id, kind }, trigger = document.activeElement, onClose) {
+  function showSection(kind) {
+    if (!subject || subject.kind === kind) return;
+    if (subject.kind === 'speech') subject.speechScroll = scroll.scrollTop;
+    subject.kind = kind;
     const ticket = ++version;
+    const showSpeech = kind === 'speech';
+    for (const link of sections.querySelectorAll('a')) {
+      if (link.dataset.section === kind) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    sections.querySelector('button')?.setAttribute('aria-pressed', String(showSpeech));
+    status.textContent = '';
+    body.hidden = showSpeech;
+    speech.hidden = !showSpeech;
+    if (showSpeech) {
+      if (!speech.hasChildNodes()) renderSpeakerResults(speech, catalog, subject.speaker, openLine);
+    } else {
+      body.replaceChildren();
+      renderDetail(subject.operator, kind, ticket);
+    }
+    scroll.scrollTop = showSpeech ? subject.speechScroll : 0;
+  }
+
+  async function show({ id, kind, speaker = '', line }, trigger = document.activeElement, onClose) {
+    const ticket = ++version;
+    const isDirectory = !id && !speaker;
     if (!dialog.open) {
       origin = { trigger, onClose };
       directoryReturn = null;
-    } else if (id && !directory.hidden) {
+    } else if (!isDirectory && !directory.hidden) {
       directoryReturn = { trigger, scrollTop: scroll.scrollTop };
     }
     if (onClose) origin.onClose = onClose;
-    const operator = id && operators?.find((entry) => entry.id === id);
-    title.textContent = operator?.name ?? '干员资料';
-    back.hidden = !id;
-    directory.hidden = !!id;
-    detail.hidden = !id;
-    const sections = $('operatorSections');
-    if (id) {
-      sections.replaceChildren();
-      body.replaceChildren();
-    }
+    subject = null;
+    preview.clear();
+    title.textContent = speaker || '干员资料';
+    back.hidden = isDirectory || !id;
+    directory.hidden = !isDirectory;
+    detail.hidden = isDirectory;
+    sections.replaceChildren();
+    sections.hidden = true;
+    body.replaceChildren();
+    speech.replaceChildren();
+    speech.hidden = true;
+    status.textContent = '';
     if (!dialog.open) dialog.showModal();
-    scroll.scrollTop = id ? 0 : (directoryReturn?.scrollTop ?? 0);
-    (id ? title : (directoryReturn?.trigger ?? title)).focus({ preventScroll: true });
-    if (!id) directoryReturn = null;
+    scroll.scrollTop = isDirectory ? (directoryReturn?.scrollTop ?? 0) : 0;
+    (isDirectory ? (directoryReturn?.trigger ?? title) : title).focus({ preventScroll: true });
+    if (isDirectory) directoryReturn = null;
 
     if (!operators) {
-      const message = id ? status : $('operatorCount');
+      const message = isDirectory ? $('operatorCount') : status;
       query.disabled = true;
       message.textContent = '正在读取干员资料…';
       try {
@@ -225,23 +269,47 @@ export function initOperatorLibrary(loadOperators) {
       }
     }
     if (ticket !== version) return;
-    if (!id) {
+    if (isDirectory) {
       if (!directoryRendered) renderList();
       return;
     }
-    const entry = operator ?? operators.find((candidate) => candidate.id === id);
-    title.textContent = entry?.name ?? '干员资料';
-    const section = kind ?? (entry?.hasArchive ? 'archive' : 'modules');
-    const links = operatorLinks(
-      entry,
-      (hash, link) => {
-        if (!link.hasAttribute('aria-current')) show(operatorRoute(hash), link);
-      },
-      section,
-    );
+    const entry = id
+      ? operators.find((candidate) => candidate.id === id)
+      : operatorForSpeaker(operators, speaker);
+    title.textContent = (entry?.name ?? speaker) || '干员资料';
+    back.hidden = !entry && !id;
+    const label = speaker || (entry && speakerForOperator(catalog, entry));
+    subject = { operator: entry, speaker: label, speechScroll: 0 };
+    const links = operatorLinks(entry, showSection);
+    if (label) {
+      const history = document.createElement('button');
+      history.type = 'button';
+      history.textContent = '历史台词';
+      history.onclick = () => showSection('speech');
+      links.push(history);
+    }
     sections.replaceChildren(...links);
     sections.hidden = !links.length;
-    await renderDetail(entry, section, ticket);
+    showSection(
+      kind ??
+        (entry?.hasArchive
+          ? 'archive'
+          : entry?.hasModules
+            ? 'modules'
+            : label
+              ? 'speech'
+              : 'archive'),
+    );
+    if (entry && line) {
+      const opening = subject;
+      loadOperatorProfile(entry.id)
+        .then((profile) => {
+          if (subject === opening) preview.show(profile, line);
+        })
+        .catch(() => {
+          // The active archive or module displays the profile error itself.
+        });
+    }
   }
 
   return { show, close };

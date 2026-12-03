@@ -3,7 +3,7 @@ import {
   initOperatorLibrary,
   operatorRoute,
 } from '../../reader/operator-library.js';
-import { readData } from '../../reader/static-data.js';
+import { readData, siteUrl } from '../../reader/static-data.js';
 
 const root = document.documentElement;
 const header = document.querySelector('.appHeader');
@@ -14,10 +14,10 @@ let settling = false;
 
 if (root.dataset.page !== 'reader') {
   const operatorNav = document.getElementById('operatorNav');
-  const library = initOperatorLibrary(async () => {
-    const catalog = await readData('data/catalog.json');
-    return catalog.operators ?? [];
-  });
+  const library = initOperatorLibrary(
+    () => readData('data/catalog.json'),
+    (id, index) => location.assign(siteUrl(`reader/#${id}/${index}`)),
+  );
   bindOperatorLink(operatorNav, () => library.show(operatorRoute('#operators'), operatorNav));
 }
 

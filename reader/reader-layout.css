@@ -168,21 +168,6 @@
 #readerView .line button.speakerName:focus-visible {
   text-decoration-color: currentColor;
 }
-#readerView .line button.speakerProfileLink {
-  min-height: 24px;
-  margin-inline-start: 4px;
-  padding: 0 4px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.4;
-  vertical-align: baseline;
-}
-#readerView .line button.speakerProfileLink:hover,
-#readerView .line button.speakerProfileLink:focus-visible {
-  color: var(--accent);
-  background: var(--active);
-}
 #readerView .line .lineNo {
   display: none;
   font-size: 10px;

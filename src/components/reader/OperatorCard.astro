@@ -1,33 +1,10 @@
-<dialog
-  id="operatorCardDialog"
-  class="operatorCard"
-  aria-labelledby="operatorCardTitle"
-  aria-describedby="operatorCardSpeech"
->
-  <header class="operatorCardHeader">
-    <h2 id="operatorCardTitle"></h2>
-    <button id="operatorCardClose" type="button" autofocus>
-      关闭
-    </button>
-  </header>
-  <p id="operatorCardSpeech" class="operatorCardMeta"></p>
-  <div class="operatorCardBody">
-    <figure id="operatorCardPortrait" class="operatorCardPortrait" hidden>
-      <figcaption>本句脚本立绘</figcaption>
-    </figure>
-    <div class="operatorCardDetails">
-      <p id="operatorCardForms" class="operatorCardMeta" hidden></p>
-      <section id="operatorCardArchive" class="operatorCardArchive" hidden>
-        <h3>客观履历</h3>
-        <p id="operatorCardArchiveForms" class="operatorCardMeta" hidden></p>
-        <p id="operatorCardExcerpt"></p>
-      </section>
-    </div>
-  </div>
-  <footer class="operatorCardActions">
-    <button id="operatorCardSearch" type="button">
-      查看全库台词
-    </button>
-    <nav id="operatorCardLinks" class="operatorLinks" aria-label="干员资料" hidden></nav>
-  </footer>
-</dialog>
+---
+import '../../../reader/operator-card.css';
+---
+
+<div id="operatorPreview" class="operatorPreview" hidden>
+  <figure id="operatorPreviewPortrait" class="operatorPreviewPortrait" hidden>
+    <figcaption>本句剧情立绘</figcaption>
+  </figure>
+  <p id="operatorPreviewForms" hidden></p>
+</div>

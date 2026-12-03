@@ -4,15 +4,20 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.operatorLinks a {
+.operatorLinks > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
   padding: 7px 12px;
   border: 1px solid var(--border);
   border-radius: 5px;
   text-decoration: none;
   background: var(--surface);
+  color: var(--accent);
 }
-.operatorLinks a:hover,
-.operatorLinks a[aria-current] {
+.operatorLinks > :is(a, button):hover,
+.operatorLinks > a[aria-current],
+.operatorLinks > button[aria-pressed='true'] {
   border-color: var(--accent);
   background: var(--active);
 }
@@ -83,4 +88,54 @@
   color: var(--code);
   word-break: break-word;
   overflow-wrap: anywhere;
+}
+.speakerResults details {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-block: 8px;
+}
+.speakerResults summary {
+  min-height: 44px;
+  padding: 10px 12px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.speakerResults .speakerGroup > summary {
+  font-weight: 600;
+}
+.speakerResults .speakerChapter,
+.speakerResults .speakerChapter > .speakerStatus,
+.speakerResults .speakerChapterLines {
+  margin: 0 8px 8px;
+}
+.speakerResults .speakerChapterLines:empty {
+  display: none;
+}
+.speakerResults .speakerStatus,
+.speakerResults .speakerLineMeta {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.speakerResults .speakerLine {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  text-align: start;
+}
+.speakerResults .speakerLine + .speakerLine {
+  margin-top: 6px;
+}
+.speakerResults .speakerQuote {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text);
+  font-family: var(--reading-font);
+  font-size: var(--reading-size);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.speakerResults :is(summary, .speakerLine):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
 }

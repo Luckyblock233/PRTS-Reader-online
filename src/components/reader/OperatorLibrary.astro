@@ -1,3 +1,7 @@
+---
+import OperatorCard from './OperatorCard.astro';
+---
+
 <dialog id="operatorDialog" class="operatorDialog" aria-labelledby="operatorTitle">
   <header class="operatorDialogHead">
     <div class="operatorHeading">
@@ -21,8 +25,10 @@
     </div>
     <div id="operatorDetail" hidden>
       <nav id="operatorSections" class="operatorLinks" aria-label="资料栏目"></nav>
+      <OperatorCard />
       <p id="operatorStatus" class="hint" role="status"></p>
       <div id="operatorBody"></div>
+      <section id="operatorSpeech" aria-label="历史台词" hidden></section>
     </div>
   </div>
 </dialog>

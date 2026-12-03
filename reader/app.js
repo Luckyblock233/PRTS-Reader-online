@@ -1,15 +1,7 @@
 import { siteUrl } from './static-data.js';
 import { initReaderNavigation, showView } from './application.js';
 import { initCorpusSearch, setSearchSnapshot } from './corpus-search.js';
-import { initOperatorCard } from './operator-card.js';
-import {
-  initOperatorLibrary,
-  loadOperatorProfile,
-  operatorForSpeaker,
-  operatorLinks,
-  operatorRoute,
-} from './operator-library.js';
-import { renderSpeakerResults } from './speaker-search.js';
+import { initOperatorLibrary, operatorRoute } from './operator-library.js';
 import { speakerColor, showFigure, clearFigure, setFigureSnapshot } from './features.js';
 import { initFigureViewer } from './figure-viewer.js';
 import {
@@ -37,17 +29,11 @@ let catalog,
 const byId = new Map();
 const eventsById = new Map();
 const chaptersByEvent = new Map();
-const operatorBySpeaker = new Map();
 let loadingChapter = false;
 let searchHighlight = '';
 let searchReturn;
 let resumePosition = null;
 let dataBase = 'data';
-function getSpeakerOperator(speaker) {
-  if (!operatorBySpeaker.has(speaker))
-    operatorBySpeaker.set(speaker, operatorForSpeaker(catalog.operators ?? [], speaker));
-  return operatorBySpeaker.get(speaker);
-}
 function updateSearchHighlight() {
   $('searchHighlightBar').hidden = !searchHighlight;
   $('searchHighlightLabel').textContent = searchHighlight
@@ -258,33 +244,15 @@ function renderContent() {
     if (l.speaker) {
       const label = make('button', 'speakerName');
       label.type = 'button';
-      label.setAttribute('aria-label', `查看「${l.speaker}」的全库台词`);
+      label.setAttribute('aria-label', `查看「${l.speaker}」的角色资料`);
+      label.setAttribute('aria-haspopup', 'dialog');
+      label.setAttribute('aria-controls', 'operatorDialog');
       highlight(label, l.speaker, highlightQuery);
       label.onclick = (event) => {
         event.stopPropagation();
-        openSpeakerSearch(l.speaker);
+        operatorLibrary.show({ speaker: l.speaker, line: l }, label);
       };
       head.append(label);
-      const operator = getSpeakerOperator(l.speaker);
-      if (operator) {
-        const profile = make('button', 'speakerProfileLink', '资料');
-        profile.type = 'button';
-        profile.setAttribute('aria-label', `查看${operator.name}的资料卡`);
-        profile.setAttribute('aria-haspopup', 'dialog');
-        profile.setAttribute('aria-controls', 'operatorCardDialog');
-        profile.onclick = (event) => {
-          event.stopPropagation();
-          openOperatorCard({
-            operator,
-            speaker: l.speaker,
-            line: l,
-            chapterCount: catalog.chapters.filter((chapter) => chapter.speakers.includes(l.speaker))
-              .length,
-            trigger: profile,
-          });
-        };
-        head.append(profile);
-      }
     } else head.append(make('span', '', kindName[l.kind]));
     head.append(make('span', 'lineNo', `#${l.index} · 源 ${l.sourceId ?? '—'}`));
     row.append(head);
@@ -550,20 +518,23 @@ initReadingSession({
   isLoading: () => !isReading(),
   notify: toast,
 });
-function openPage(view, push = true, hash = '#' + view) {
-  readingProgress.flush();
-  saveDraft();
-  const shouldPush = push && location.hash !== hash;
-  if (shouldPush && isReading() && current && resumePosition?.chapterId === current.meta.id) {
+function pushReaderLocation(hash) {
+  if (location.hash === hash) return;
+  if (isReading() && current && resumePosition?.chapterId === current.meta.id) {
     history.replaceState(
       { ...history.state, readerPosition: { ...resumePosition, sourceHash: current.meta.sha256 } },
       '',
     );
   }
+  history.pushState(null, '', location.pathname + hash);
+}
+function openPage(view, push = true) {
+  readingProgress.flush();
+  saveDraft();
+  if (push) pushReaderLocation('#' + view);
   request++;
   loadingChapter = false;
   showView(view);
-  if (shouldPush) history.pushState(null, '', location.pathname + hash);
 }
 function resumeReader() {
   if (!catalog) return toast('资料库尚未载入');
@@ -582,11 +553,6 @@ function resumeReader() {
 function openSearch(query = '', field = 'all') {
   openPage('search');
   searchReturn = null;
-  $('searchTitle').textContent = '全文检索';
-  $('speakerResults').hidden = true;
-  $('speakerOperatorLinks').hidden = true;
-  $('openTextSearch').hidden = true;
-  $('searchPane').hidden = false;
   const params = new URLSearchParams();
   if (query) params.set('q', query);
   if (field === 'text') params.set('field', field);
@@ -597,24 +563,6 @@ function openSearch(query = '', field = 'all') {
     $('searchGo').click();
   }
   $('globalQuery').focus({ preventScroll: true });
-  $('searchView').scrollTop = 0;
-}
-function openSpeakerSearch(speaker) {
-  openPage('search');
-  searchReturn = null;
-  history.replaceState(null, '', `${location.pathname}?${new URLSearchParams({ speaker })}#search`);
-  $('searchTitle').textContent = `「${speaker}」的全库台词`;
-  $('searchPane').hidden = true;
-  $('speakerResults').hidden = false;
-  $('openTextSearch').hidden = false;
-  $('openTextSearch').onclick = () => openSearch(speaker, 'text');
-  const profile = getSpeakerOperator(speaker);
-  const links = operatorLinks(profile, openOperators);
-  const profileLinks = $('speakerOperatorLinks');
-  profileLinks.replaceChildren(...links);
-  profileLinks.hidden = !links.length;
-  renderSpeakerResults(catalog, speaker, openSearchResult);
-  $('searchTitle').focus({ preventScroll: true });
   $('searchView').scrollTop = 0;
 }
 function rememberSearchResults(button) {
@@ -638,25 +586,29 @@ function openSearchFromUrl() {
     return;
   }
   const params = new URLSearchParams(location.search);
-  const speaker = params.get('speaker');
-  if (speaker) openSpeakerSearch(speaker);
-  else openSearch(params.get('q') || '', params.get('field') === 'text' ? 'text' : 'all');
+  openSearch(params.get('q') || '', params.get('field') === 'text' ? 'text' : 'all');
 }
-const operatorLibrary = initOperatorLibrary(() => catalog.operators ?? []);
-const openOperatorCard = initOperatorCard({
-  loadProfile: loadOperatorProfile,
-  openOperator: openOperators,
-  openSpeaker: openSpeakerSearch,
-});
+const operatorLibrary = initOperatorLibrary(
+  () => catalog,
+  (id, index) => {
+    readingProgress.flush();
+    pushReaderLocation(`#${id}/${index}`);
+    navigate(id, index);
+  },
+);
 function openOperators(hash = '#operators', trigger = $('operatorNav')) {
   if (!catalog) return toast('资料库尚未载入');
   const route = operatorRoute(hash);
   if (route) operatorLibrary.show(route, trigger);
 }
-function openOperatorsFromUrl() {
-  const address = location.href;
+function operatorRouteFromUrl() {
   const route = operatorRoute(location.hash);
-  if (!route) return;
+  if (route) return route;
+  const speaker = new URLSearchParams(location.search).get('speaker');
+  return speaker && location.hash === '#search' ? { speaker, kind: 'speech' } : null;
+}
+function openOperatorsFromUrl(route) {
+  const address = location.href;
   operatorLibrary.show(route, $('operatorNav'), () => {
     if (location.href !== address) return;
     const search = document.documentElement.dataset.view === 'search';
@@ -673,7 +625,8 @@ initReaderNavigation({ read: resumeReader, search: openSearch, operators: openOp
 function restoreHistory() {
   if (!catalog) return;
   const hash = location.hash;
-  if (operatorRoute(hash)) return openOperatorsFromUrl();
+  const route = operatorRouteFromUrl();
+  if (route) return openOperatorsFromUrl(route);
   operatorLibrary.close(false);
   if (hash === '#home') return location.assign(siteUrl(''));
   if (!hash || hash === '#reader') return resumeReader();
@@ -756,12 +709,14 @@ try {
     );
   } catch {}
   resumePosition = resolveReadingPosition(catalog.chapters, '', previous, last);
-  if (operatorRoute(location.hash)) {
+  const initialOperatorRoute = operatorRouteFromUrl();
+  if (initialOperatorRoute) {
     await navigate(resumePosition.chapterId, resumePosition.index, {
       ...resumePosition,
       preserveLocation: true,
     });
-    openOperatorsFromUrl();
+    const route = operatorRouteFromUrl();
+    if (route) openOperatorsFromUrl(route);
   } else if (byId.has(location.hash.slice(1).split('/')[0])) {
     const initial = resolveReadingPosition(catalog.chapters, location.hash, previous, last);
     await navigate(initial.chapterId, initial.index, initial);

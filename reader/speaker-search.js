@@ -7,8 +7,8 @@ function element(tag, text, className) {
   return node;
 }
 
-export function renderSpeakerResults(catalog, speaker, navigate) {
-  const results = document.getElementById('speakerResults');
+export function renderSpeakerResults(results, catalog, speaker, navigate) {
+  results.classList.add('speakerResults');
   const groups = new Map();
   let count = 0;
   for (const chapter of catalog.chapters) {
@@ -18,9 +18,9 @@ export function renderSpeakerResults(catalog, speaker, navigate) {
     count++;
   }
   results.replaceChildren(
-    element('p', `原始发言标签「${speaker}」 · ${groups.size} 组 · ${count} 篇`, 'hint'),
+    element('p', `原始发言标签「${speaker}」 · ${groups.size} 组 · ${count} 篇`, 'speakerStatus'),
   );
-  if (!count) results.append(element('p', '没有使用该发言标签的篇章。', 'empty'));
+  if (!count) results.append(element('p', '没有使用该发言标签的篇章。', 'speakerStatus'));
 
   for (const event of catalog.events) {
     const chapters = groups.get(event.id);
@@ -30,9 +30,9 @@ export function renderSpeakerResults(catalog, speaker, navigate) {
     for (const chapter of chapters) {
       const details = element('details', undefined, 'speakerChapter');
       const title = [chapter.code, chapter.title, chapter.tag].filter(Boolean).join(' · ');
-      const status = element('p', '', 'hint');
+      const status = element('p', '', 'speakerStatus');
       status.setAttribute('role', 'status');
-      const body = element('div');
+      const body = element('div', undefined, 'speakerChapterLines');
       details.append(element('summary', title), status, body);
       group.append(details);
 
@@ -45,20 +45,26 @@ export function renderSpeakerResults(catalog, speaker, navigate) {
         body.replaceChildren();
         try {
           const doc = await readData(`data/chapters/${encodeURIComponent(chapter.id)}.json`);
+          if (!results.contains(details)) return;
           const lines = doc.lines.filter((line) => line.speaker === speaker && line.text.trim());
           status.textContent = lines.length ? `${lines.length} 条台词` : '本篇没有非空台词。';
           for (const line of lines) {
-            const button = element('button', undefined, 'result');
+            const button = element('button', undefined, 'speakerLine');
             button.type = 'button';
             button.append(
-              element('p', line.text.replace(/<[^>]*>/g, '')),
-              element('small', `#${line.index} · 源行 ${line.sourceId ?? '—'} · 回到原文 →`),
+              element('span', line.text.replace(/<[^>]*>/g, ''), 'speakerQuote'),
+              element(
+                'span',
+                `#${line.index} · 源行 ${line.sourceId ?? '—'} · 回到原文 →`,
+                'speakerLineMeta',
+              ),
             );
             button.onclick = () => navigate(chapter.id, line.index, speaker, button);
             body.append(button);
           }
           loaded = true;
         } catch (error) {
+          if (!results.contains(details)) return;
           status.textContent = `读取失败：${error.message}`;
           const retry = element('button', '重试读取台词');
           retry.type = 'button';
