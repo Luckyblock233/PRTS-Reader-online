@@ -6,7 +6,13 @@ export function stepReadingIndex(indices, current, direction) {
   return ordered.find((index) => (direction > 0 ? index > current : index < current)) ?? null;
 }
 
-export function resolveReadingPosition(chapters, hash, saved, legacyId) {
+export function resolveReadingPosition(
+  chapters,
+  hash,
+  saved,
+  legacyId,
+  { resumeEntry = false } = {},
+) {
   const lookup = new Map(chapters.map((ch) => [ch.id, ch]));
   const savedChapter = saved && lookup.get(saved.chapterId);
   const validSaved =
@@ -20,14 +26,21 @@ export function resolveReadingPosition(chapters, hash, saved, legacyId) {
       (Number.isInteger(saved.anchorIndex) &&
         saved.anchorIndex >= 0 &&
         saved.anchorIndex < savedChapter.lineCount))
-      ? { anchorIndex: saved.anchorIndex }
+      ? {
+          anchorIndex: saved.anchorIndex,
+          ...(Number.isInteger(saved.anchorIndex) && Number.isFinite(saved.anchorOffset)
+            ? { anchorOffset: saved.anchorOffset }
+            : {}),
+        }
       : {};
   const [hashId, hashLine] = hash.replace(/^#/, '').split('/');
   if (lookup.has(hashId)) {
     const meta = lookup.get(hashId);
     const explicit = /^\d+$/.test(hashLine ?? '') ? Number(hashLine) : null;
     if (explicit !== null && Number.isSafeInteger(explicit) && explicit < meta.lineCount) {
-      return { chapterId: hashId, index: explicit };
+      const resumeAnchor =
+        resumeEntry && validSaved && saved.chapterId === hashId && saved.index === explicit;
+      return { chapterId: hashId, index: explicit, ...(resumeAnchor ? savedAnchor : {}) };
     }
     return {
       chapterId: hashId,
@@ -42,7 +55,7 @@ export function resolveReadingPosition(chapters, hash, saved, legacyId) {
   return { chapterId: initial, index: null };
 }
 
-export function saveReadingPosition(snapshotId, meta, index, anchorIndex) {
+export function saveReadingPosition(snapshotId, meta, index, anchorIndex, anchorOffset) {
   try {
     localStorage.setItem(
       'terra-reading-position-' + snapshotId,
@@ -50,6 +63,7 @@ export function saveReadingPosition(snapshotId, meta, index, anchorIndex) {
         chapterId: meta.id,
         index,
         anchorIndex,
+        anchorOffset,
         sourceHash: meta.sha256,
         updatedAt: new Date().toISOString(),
       }),
@@ -94,11 +108,13 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
   }
 
   function flush() {
-    if (timer === undefined) return;
     clearTimeout(timer);
     timer = undefined;
     if (!rows.length || !isTracking()) return;
-    saveAnchor(main.scrollTop < 1 ? null : visibleIndex());
+    if (main.scrollTop < 1) return saveAnchor(null);
+    const index = visibleIndex();
+    const row = document.getElementById(`line-${index}`);
+    saveAnchor(index, row.getBoundingClientRect().top - visibleEdge());
   }
 
   function refresh() {
@@ -109,12 +125,12 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
     if (!progress.hidden) updateProgress();
   }
 
-  function restore(anchorIndex) {
+  function restore(anchorIndex, anchorOffset = 0) {
     if (anchorIndex === null) main.scrollTop = 0;
     else if (Number.isInteger(anchorIndex)) {
       const row = document.getElementById(`line-${anchorIndex}`);
       if (row?.matches('[data-reading-index]'))
-        main.scrollTop += row.getBoundingClientRect().top - visibleEdge();
+        main.scrollTop += row.getBoundingClientRect().top - visibleEdge() - anchorOffset;
     }
     if (!progress.hidden) updateProgress();
   }
@@ -230,6 +246,11 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   const inspectorToggle = document.getElementById('inspectorToggle');
   const catalog = document.getElementById('catalogToggle');
   const mobileBar = document.getElementById('mobileReaderBar');
+  const siteHome = document.getElementById('readerSiteHome');
+  const siteMobileHome = document.getElementById('readerSiteMobileHome');
+  const siteToggle = document.getElementById('readerSiteToggle');
+  const siteNav = document.getElementById('readerSiteNav');
+  const firstSiteLink = document.getElementById('readerSiteSearch');
   const movableControls = [
     catalog,
     document.getElementById('readerPaging'),
@@ -240,6 +261,13 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   const narrow = matchMedia('(max-width: 850px)');
   function closeRailMenus() {
     railMenus.forEach((menu) => (menu.open = false));
+  }
+  function closeSiteNav(restoreFocus = false) {
+    if (narrow.matches || siteNav.hidden) return false;
+    siteNav.hidden = true;
+    siteToggle.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) siteToggle.focus({ preventScroll: true });
+    return true;
   }
   function setRailCollapsed(collapsed) {
     const restoreFocus = collapsed && railTools.contains(document.activeElement);
@@ -255,33 +283,59 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   function syncToolLocations() {
     const focused = document.activeElement;
     const wasMovable = movableControls.some(({ control }) => control.contains(focused));
+    const wasSiteControl = siteHome.contains(focused) || siteNav.contains(focused);
     for (const { control, home } of movableControls) {
       const destination = narrow.matches ? mobileBar : home;
       if (control.parentElement !== destination) destination.append(control);
     }
+    const siteDestination = narrow.matches ? siteMobileHome : siteHome;
+    if (siteNav.parentElement !== siteDestination) siteDestination.append(siteNav);
+    siteNav.hidden = !narrow.matches;
+    siteToggle.setAttribute('aria-expanded', 'false');
     mobileBar.hidden = !narrow.matches;
     setRailCollapsed(narrow.matches || (panelPrefs.railCollapsed ?? false));
-    if (wasMovable && focused.getClientRects().length) focused.focus({ preventScroll: true });
+    if (wasSiteControl) (narrow.matches ? railToggle : siteToggle).focus({ preventScroll: true });
+    else if (wasMovable && focused.getClientRects().length) focused.focus({ preventScroll: true });
   }
   syncToolLocations();
   narrow.addEventListener('change', syncToolLocations);
   railToggle.onclick = () => {
     const collapsed = !railTools.hidden;
     if (narrow.matches) {
-      if (!collapsed) closeFind(false);
       setRailCollapsed(collapsed);
-      if (!collapsed) inspectorToggle.focus({ preventScroll: true });
+      if (!collapsed) {
+        railTools.scrollTop = 0;
+        firstSiteLink.focus({ preventScroll: true });
+      }
       return;
     }
     changeReaderLayout(() => setRailCollapsed(collapsed));
     savePanelPreference('railCollapsed', collapsed);
   };
+  siteToggle.onclick = () => {
+    if (closeSiteNav(true)) return;
+    siteNav.hidden = false;
+    siteToggle.setAttribute('aria-expanded', 'true');
+    firstSiteLink.focus({ preventScroll: true });
+  };
+  siteHome.addEventListener('focusout', (event) => {
+    if (!siteHome.contains(event.relatedTarget)) closeSiteNav();
+  });
+  siteNav.addEventListener('click', (event) => {
+    if (!event.target.closest('a')) return;
+    if (narrow.matches) setRailCollapsed(true);
+    else closeSiteNav();
+  });
   window.addEventListener('reader:viewchange', () => {
+    closeSiteNav();
     closeFind(false);
     if (narrow.matches) setRailCollapsed(true);
     else closeRailMenus();
   });
-  catalog.addEventListener('click', closeRailMenus);
+  catalog.addEventListener('click', () => {
+    closeSiteNav();
+    closeRailMenus();
+  });
   railTools.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (button && !button.closest('.railMenu')) closeRailMenus();
@@ -376,6 +430,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   document.addEventListener('pointerdown', (event) => {
     if (document.querySelector('dialog[open]')) return;
     if (!(event.target instanceof Element)) return;
+    if (!siteHome.contains(event.target)) closeSiteNav();
     if (
       view.dataset.panel === 'notes' &&
       !event.target.closest('#notesPanel, #readerRail, #mobileReaderBar') &&
@@ -396,13 +451,17 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     )
       return;
     const menu = railMenus.find((item) => item.open);
-    if (!findPanel.hidden) closeFind();
+    if (closeSiteNav(true)) {
+      event.preventDefault();
+      return;
+    }
+    if (narrow.matches && !railTools.hidden) {
+      setRailCollapsed(true);
+      railToggle.focus({ preventScroll: true });
+    } else if (!findPanel.hidden) closeFind();
     else if (menu) {
       menu.open = false;
       menu.querySelector('summary').focus({ preventScroll: true });
-    } else if (narrow.matches && !railTools.hidden) {
-      setRailCollapsed(true);
-      railToggle.focus({ preventScroll: true });
     } else if (view.dataset.panel === 'notes') closePanel();
     else return;
     event.preventDefault();

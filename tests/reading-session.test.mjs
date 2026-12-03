@@ -38,6 +38,23 @@ test('scrolling resumes at a separate anchor while an explicit paragraph still w
   assert.deepEqual(resolveReadingPosition(chapters, '', { ...scrolled, sourceHash: 'outdated' }), { chapterId: 'one', index: null });
   assert.deepEqual(resolveReadingPosition(chapters, '', { ...scrolled, index: null, anchorIndex: 0 }), { chapterId: 'two', index: null, anchorIndex: 0 });
 });
+test('the same browser history entry restores the position within the visible paragraph', () => {
+  const entry = { ...saved, anchorIndex: 14, anchorOffset: -27 };
+  const position = { chapterId: 'two', index: 9, anchorIndex: 14, anchorOffset: -27 };
+  const options = { resumeEntry: true };
+
+  assert.deepEqual(resolveReadingPosition(chapters, '', entry), position);
+  assert.deepEqual(resolveReadingPosition(chapters, '#two/9', entry, null, options), position);
+  assert.deepEqual(resolveReadingPosition(chapters, '#two/9', entry), { chapterId: 'two', index: 9 });
+  assert.deepEqual(resolveReadingPosition(chapters, '#two/5', entry, null, options), {
+    chapterId: 'two',
+    index: 5,
+  });
+  assert.deepEqual(
+    resolveReadingPosition(chapters, '#two/9', { ...entry, sourceHash: 'outdated' }, null, options),
+    { chapterId: 'two', index: 9 },
+  );
+});
 test('mismatched source hash, invalid saved paragraph, and unknown chapters are ignored',()=>{
   for(const bad of [{...saved,sourceHash:'old'},{...saved,index:20},{...saved,index:-1},{...saved,chapterId:'absent'}]){
     assert.deepEqual(resolveReadingPosition(chapters,'',bad,'one'),{chapterId:'one',index:null});
@@ -55,10 +72,11 @@ test('selection is persisted immediately with snapshot and source hash',()=>{
   let written;
   globalThis.localStorage={setItem:(key,value)=>{written={key,value:JSON.parse(value)}}};
   try {
-    saveReadingPosition('snapshot',chapters[1],9,14);
+    saveReadingPosition('snapshot',chapters[1],9,14,-27);
     assert.equal(written.key,'terra-reading-position-snapshot');
     assert.equal(written.value.index,9);
     assert.equal(written.value.anchorIndex,14);
+    assert.equal(written.value.anchorOffset,-27);
     assert.equal(written.value.sourceHash,'hash-2');
     assert.equal(written.value.chapterId,'two');
   } finally {delete globalThis.localStorage}

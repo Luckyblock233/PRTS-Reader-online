@@ -9,12 +9,23 @@ export function showView(view) {
   $('openGlobalSearch').classList.toggle('active', view === 'search');
 }
 
-export function initReaderNavigation({ read, search }) {
+function followsLink(event) {
+  return event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+}
+
+export function initReaderNavigation({ read, search, leave }) {
   $('readerNav').addEventListener('click', (event) => {
-    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-      return;
+    if (!followsLink(event)) return;
     event.preventDefault();
     read();
+  });
+  $('readerSiteNav').addEventListener('click', (event) => {
+    const link = event.target.closest('a');
+    if (!link || !followsLink(event)) return;
+    if (link.id === 'readerSiteSearch') {
+      event.preventDefault();
+      search();
+    } else leave();
   });
   $('topSearchForm').addEventListener('submit', (event) => {
     event.preventDefault();

@@ -16,6 +16,7 @@ import {
   saveReadingPosition,
 } from './reading-session.js';
 const $ = (id) => document.getElementById(id);
+const readingMain = document.querySelector('#readerView main');
 const make = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -36,6 +37,7 @@ const chaptersByEvent = new Map();
 let loadingChapter = false;
 let searchHighlight = '';
 let searchReturn;
+let readerReturn;
 let resumePosition = null;
 let dataBase = 'data';
 function updateSearchHighlight() {
@@ -230,9 +232,9 @@ function renderContent() {
   readingProgress.refresh();
   scenePreview.followViewport();
 }
-function rememberPosition(index, anchorIndex) {
-  resumePosition = { chapterId: current.meta.id, index, anchorIndex };
-  saveReadingPosition(catalog.snapshot.id, current.meta, index, anchorIndex);
+function rememberPosition(index, anchorIndex, anchorOffset) {
+  resumePosition = { chapterId: current.meta.id, index, anchorIndex, anchorOffset };
+  saveReadingPosition(catalog.snapshot.id, current.meta, index, anchorIndex, anchorOffset);
 }
 function selectLine(index, preserveLocation = false) {
   saveDraft();
@@ -251,7 +253,7 @@ function selectLine(index, preserveLocation = false) {
     history.replaceState(history.state, '', `${location.pathname}#${current.meta.id}/${index}`);
   showFigure(selected, current.meta);
   scenePreview.focusAt(index);
-  rememberPosition(index, resumePosition?.anchorIndex);
+  rememberPosition(index, resumePosition?.anchorIndex, resumePosition?.anchorOffset);
 }
 function jump(index, preserveLocation = false) {
   if (!current || !Number.isInteger(index) || index < 0 || index >= current.lines.length) return;
@@ -332,7 +334,7 @@ function renderChapterContext(meta) {
 async function navigate(
   id,
   index,
-  { keyword = '', fromSearch = false, anchorIndex, preserveLocation = false } = {},
+  { keyword = '', fromSearch = false, anchorIndex, anchorOffset, preserveLocation = false } = {},
 ) {
   if (!byId.has(id)) return;
   readingProgress.flush();
@@ -381,14 +383,14 @@ async function navigate(
     if (Number.isInteger(index) && index >= 0 && index < c.lines.length)
       jump(index, preserveLocation);
     else {
-      document.querySelector('main').scrollTop = 0;
+      readingMain.scrollTop = 0;
       if (!preserveLocation) history.replaceState(null, '', location.pathname + '#' + id);
       rememberPosition(null);
     }
-    readingProgress.restore(anchorIndex);
+    readingProgress.restore(anchorIndex, anchorOffset);
     if (anchorIndex !== undefined) {
       scenePreview.followViewport();
-      rememberPosition(selected?.index ?? null, anchorIndex);
+      rememberPosition(selected?.index ?? null, anchorIndex, anchorOffset);
     }
     try {
       localStorage.setItem(storageKey + '-last', id);
@@ -557,9 +559,12 @@ const chapterCatalog = initChapterCatalog({
 const readingProgress = initReadingProgress({
   isProse,
   isTracking: () => isReading() && isProse(),
-  saveAnchor: (anchorIndex) => {
-    if (anchorIndex !== resumePosition?.anchorIndex)
-      rememberPosition(selected?.index ?? null, anchorIndex);
+  saveAnchor: (anchorIndex, anchorOffset) => {
+    if (
+      anchorIndex !== resumePosition?.anchorIndex ||
+      anchorOffset !== resumePosition?.anchorOffset
+    )
+      rememberPosition(selected?.index ?? null, anchorIndex, anchorOffset);
   },
 });
 const scenePreview = initScenePreview({
@@ -573,29 +578,43 @@ initReadingSession({
   isLoading: () => !isReading(),
   notify: toast,
 });
+function rememberReaderEntry() {
+  if (!isReading() || !current || resumePosition?.chapterId !== current.meta.id) return;
+  readingProgress.flush();
+  history.replaceState(
+    { ...history.state, readerPosition: { ...resumePosition, sourceHash: current.meta.sha256 } },
+    '',
+  );
+}
 function pushReaderLocation(hash) {
   if (location.hash === hash) return;
-  if (isReading() && current && resumePosition?.chapterId === current.meta.id) {
-    history.replaceState(
-      { ...history.state, readerPosition: { ...resumePosition, sourceHash: current.meta.sha256 } },
-      '',
-    );
-  }
+  rememberReaderEntry();
   history.pushState(null, '', location.pathname + hash);
 }
 function openPage(view, push = true) {
   readingProgress.flush();
   saveDraft();
+  if (push && view === 'search' && isReading() && current) {
+    readerReturn = { address: location.href, chapter: current, scrollTop: readingMain.scrollTop };
+  }
   if (push) pushReaderLocation('#' + view);
   request++;
   loadingChapter = false;
   showView(view);
 }
+function showCurrentReader() {
+  showView('reader');
+  if (readerReturn?.chapter === current) {
+    readingMain.scrollTop = readerReturn.scrollTop;
+    readingProgress.refresh();
+    scenePreview.followViewport();
+  }
+}
 function resumeReader() {
   if (!catalog) return toast('资料库尚未载入');
   if (current) {
     if (document.documentElement.dataset.view === 'reader') return;
-    showView('reader');
+    showCurrentReader();
     history.pushState(
       null,
       '',
@@ -663,7 +682,10 @@ function speakerRouteFromUrl() {
 }
 function openSpeakerFromUrl(route) {
   const address = location.href;
-  operatorLibrary.show(route, $('operatorNav'), () => {
+  const trigger = [$('readerSiteToggle'), $('readerRailToggle'), $('operatorNav')].find(
+    (button) => button.getClientRects().length,
+  );
+  operatorLibrary.show(route, trigger, () => {
     if (location.href !== address) return;
     const search = document.documentElement.dataset.view === 'search';
     const background = search
@@ -675,7 +697,14 @@ function openSpeakerFromUrl(route) {
   });
 }
 $('backToSearch').onclick = () => history.back();
-initReaderNavigation({ read: resumeReader, search: openSearch });
+initReaderNavigation({ read: resumeReader, search: openSearch, leave: rememberReaderEntry });
+function resolveReaderLocation(hash, saved, legacyId) {
+  const entry = history.state?.readerPosition;
+  const useEntry = entry?.chapterId === hash.slice(1).split('/')[0];
+  return resolveReadingPosition(catalog.chapters, hash, useEntry ? entry : saved, legacyId, {
+    resumeEntry: useEntry,
+  });
+}
 function restoreHistory() {
   if (redirectOperatorBookmark() || !catalog) return;
   const hash = location.hash;
@@ -686,17 +715,18 @@ function restoreHistory() {
   if (!hash || hash === '#reader') return resumeReader();
   if (hash === '#search') return openSearchFromUrl();
   if (!byId.has(hash.slice(1).split('/')[0])) return;
-  const target = resolveReadingPosition(catalog.chapters, hash, null, null);
+  if (
+    document.documentElement.dataset.view === 'search' &&
+    readerReturn?.address === location.href &&
+    readerReturn.chapter === current
+  )
+    return showCurrentReader();
+  const target = resolveReaderLocation(hash);
   const fromSearch = !!searchReturn && history.state?.searchResult === searchReturn.url;
-  const previous = history.state?.readerPosition;
-  const anchorIndex =
-    previous?.chapterId === target.chapterId
-      ? resolveReadingPosition(catalog.chapters, '', previous).anchorIndex
-      : undefined;
-  navigate(target.chapterId, target.index ?? (anchorIndex !== undefined ? previous.index : null), {
+  navigate(target.chapterId, target.index, {
+    ...target,
     keyword: fromSearch ? history.state.searchKeyword : '',
     fromSearch,
-    anchorIndex,
   });
 }
 let historyTimer;
@@ -749,7 +779,7 @@ async function loadReader() {
     window.dispatchEvent(new Event('archive:ready'));
     if (route) openSpeakerFromUrl(route);
   } else if (byId.has(location.hash.slice(1).split('/')[0])) {
-    const initial = resolveReadingPosition(catalog.chapters, location.hash, previous, last);
+    const initial = resolveReaderLocation(location.hash, previous, last);
     await navigate(initial.chapterId, initial.index, initial);
   } else if (location.hash === '#search' || new URLSearchParams(location.search).has('q')) {
     window.dispatchEvent(new Event('archive:ready'));

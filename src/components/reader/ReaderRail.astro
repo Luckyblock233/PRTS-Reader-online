@@ -1,3 +1,7 @@
+---
+import ReaderSiteNav from './ReaderSiteNav.astro';
+---
+
 <aside id="readerRail" class="readerRail" aria-label="阅读侧栏">
   <div class="railHeading">
     <div id="readerCatalogHome">
@@ -19,6 +23,7 @@
         </span>
       </button>
     </div>
+    <ReaderSiteNav />
     <div id="readerRailToggleHome">
       <button
         id="readerRailToggle"
@@ -37,6 +42,7 @@
   </div>
   <div id="readerRailTools" class="railTools" hidden>
     <h2 class="railMobileHeading">阅读工具</h2>
+    <div id="readerSiteMobileHome"></div>
     <details class="railContext" id="railContext" open hidden>
       <summary>
         <span>
@@ -111,6 +117,10 @@
       <details id="readingSettings" class="railMenu" name="reader-rail-menu">
         <summary class="railRow">阅读设置</summary>
         <div class="railMenuBody readingControls">
+          <label for="readerThemeToggle">主题</label>
+          <button id="readerThemeToggle" type="button" data-theme-text>
+            切换到白天模式
+          </button>
           <label>
             字体
             <select id="readingFont" aria-label="正文字体">
@@ -171,7 +181,7 @@
     min-width: 0;
     min-height: 0;
     padding: 0;
-    overflow: hidden;
+    overflow: visible;
     border-inline-end: 1px solid var(--border);
     background:
       linear-gradient(165deg, var(--active), transparent 280px),
@@ -179,7 +189,7 @@
   }
   .railHeading {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
     gap: 5px;
     padding: 12px var(--rail-gutter) 10px;
@@ -399,6 +409,12 @@
     }
     :global(:root[data-focus='on'] #readerView:not([data-rail='collapsed'])) .readerRail {
       --rail-gutter: 8px;
+    }
+    :global(:root[data-focus='on'] #readerView:not([data-rail='collapsed'])) .railHeading {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    :global(:root[data-focus='on'] #readerView:not([data-rail='collapsed'])) #readerCatalogHome {
+      grid-column: 1 / -1;
     }
     :global(:root[data-focus='on']) .readingControls,
     :global(:root[data-focus='on']) .readingControls label:has(select) {

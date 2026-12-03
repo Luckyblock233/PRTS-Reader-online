@@ -1,0 +1,118 @@
+---
+import { sitePath } from '../../lib/routes.js';
+
+const links = [
+  { id: 'readerSiteSearch', label: '全文检索', href: sitePath('reader/#search') },
+  { id: 'readerSiteOperators', label: '干员资料', href: sitePath('operators/') },
+  { id: 'readerSiteHomeLink', label: '首页', href: sitePath() },
+  { id: 'readerSiteThanks', label: '致谢', href: sitePath('acknowledgements/') },
+];
+---
+
+<div id="readerSiteHome" class="readerSiteHome">
+  <button id="readerSiteToggle" type="button" aria-expanded="false" aria-controls="readerSiteNav">
+    站点
+  </button>
+  <nav id="readerSiteNav" class="readerSiteNav" aria-label="站点导航" hidden>
+    {links.map(({ id, label, href }) => (
+      <a id={id} href={href}>
+        {label}
+      </a>
+    ))}
+  </nav>
+</div>
+
+<style>
+  .readerSiteHome {
+    position: relative;
+    min-width: 0;
+  }
+  #readerSiteToggle {
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 6px;
+    color: var(--text);
+    background: var(--surface);
+    font-size: 12px;
+  }
+  #readerSiteToggle:is(:hover, [aria-expanded='true']) {
+    border-color: var(--line-accent);
+    background: var(--active);
+    color: var(--accent);
+  }
+  .readerSiteNav {
+    display: grid;
+    gap: 2px;
+  }
+  .readerSiteNav a {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 6px 10px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 13px;
+  }
+  .readerSiteNav :is(#readerSiteSearch, a:hover, a:focus-visible) {
+    background: var(--active);
+    color: var(--accent);
+  }
+  .readerSiteNav a:focus-visible {
+    outline-offset: -2px;
+  }
+  #readerSiteSearch {
+    border-inline-start: 2px solid var(--line-accent);
+    font-weight: 700;
+  }
+  #readerSiteSearch::after {
+    width: 6px;
+    height: 6px;
+    margin-inline-start: auto;
+    border-block-start: 1px solid currentColor;
+    border-inline-end: 1px solid currentColor;
+    transform: rotate(45deg);
+    content: '';
+  }
+  @media (width > 850px) {
+    .readerSiteNav {
+      position: absolute;
+      inset-block-start: calc(100% + 7px);
+      inset-inline-start: 0;
+      z-index: 2;
+      width: 196px;
+      padding: 5px;
+      border: 1px solid var(--line-accent);
+      background: var(--panel);
+      box-shadow: 0 8px 26px #0005;
+    }
+    .readerSiteNav a + a {
+      border-block-start: 1px solid var(--border);
+    }
+  }
+  @media (width > 850px) and (prefers-reduced-motion: no-preference) {
+    .readerSiteNav {
+      animation: archive-pane-in 150ms var(--archive-ease) both;
+    }
+  }
+  @media (max-width: 850px) {
+    .readerSiteNav {
+      grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+      margin-block-end: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .readerSiteNav a {
+      justify-content: center;
+      min-height: 44px;
+      padding-inline: 5px;
+    }
+    .readerSiteNav a + a {
+      border-block-start: 1px solid var(--border);
+    }
+    #readerSiteSearch {
+      grid-column: 1 / -1;
+      justify-content: space-between;
+      padding-inline: 10px;
+    }
+  }
+</style>

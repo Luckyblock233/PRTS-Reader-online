@@ -129,7 +129,8 @@ h4 {
   --app-header-size: 68px;
   --app-header-height: var(--app-header-size);
 }
-:root[data-header-hidden='true'] {
+:root[data-header-hidden='true'],
+:root[data-page='reader'][data-view='reader'] {
   --app-header-height: 0px;
 }
 .button {

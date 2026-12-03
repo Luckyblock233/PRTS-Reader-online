@@ -21,11 +21,16 @@ function setHidden(hidden) {
 document.addEventListener(
   'scroll',
   (event) => {
-    if (root.dataset.page === 'home' || root.dataset.page === 'operators') return;
+    if (
+      root.dataset.view === 'reader' ||
+      root.dataset.page === 'home' ||
+      root.dataset.page === 'operators'
+    )
+      return;
     const target = event.target === document ? document.scrollingElement : event.target;
     if (
       !(target instanceof Element) ||
-      (target !== document.scrollingElement && !target.matches('#readerView main, #searchView'))
+      (target !== document.scrollingElement && !target.matches('#searchView'))
     )
       return;
     const y = target.scrollTop;

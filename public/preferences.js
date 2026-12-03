@@ -46,15 +46,15 @@
     () => {
       const $ = (id) => document.getElementById(id);
       const bind = (id, event, handler) => $(id)?.addEventListener(event, handler);
+      const themeButtons = [$('themeToggle'), $('readerThemeToggle')].filter(Boolean);
       function render() {
         const light = prefs.theme === 'light';
-        const themeToggle = $('themeToggle');
         const themeAction = light ? '切换到夜间模式' : '切换到白天模式';
         const themeIcon = light ? '☾' : '☀';
-        themeToggle.textContent = themeToggle.hasAttribute('data-theme-text')
-          ? themeAction
-          : themeIcon;
-        themeToggle.setAttribute('aria-label', themeAction);
+        for (const button of themeButtons) {
+          button.textContent = button.hasAttribute('data-theme-text') ? themeAction : themeIcon;
+          button.setAttribute('aria-label', themeAction);
+        }
         // Shared pages have theme controls; reading controls exist only on /reader/.
         if (!$('readingFont')) return;
         $('readingFont').value = prefs.font;
@@ -80,9 +80,11 @@
           /* In-memory controls still work. */
         }
       }
-      bind('themeToggle', 'click', () =>
-        update('theme', prefs.theme === 'light' ? 'dark' : 'light'),
-      );
+      for (const button of themeButtons) {
+        button.addEventListener('click', () =>
+          update('theme', prefs.theme === 'light' ? 'dark' : 'light'),
+        );
+      }
       bind('notesBehavior', 'change', (event) => update('notes', event.target.value));
       bind('lineSpacing', 'change', (event) => update('spacing', event.target.value));
       bind('readingFont', 'change', (event) => update('font', event.target.value));

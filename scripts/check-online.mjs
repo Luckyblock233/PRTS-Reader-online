@@ -45,6 +45,18 @@ for (const [scene, pattern] of [
 }
 assert.doesNotMatch(pages.home, /id="(?:readerView|searchView|notesPanel)"/);
 assert.doesNotMatch(pages.reader, /id="homeView"/);
+assert.match(pages.reader, /<button\b[^>]*id="readerSiteToggle"[^>]*aria-controls="readerSiteNav"/);
+const readerSiteNav = pages.reader.match(/<nav\b[^>]*id="readerSiteNav"[^>]*>([\s\S]*?)<\/nav>/);
+assert.deepEqual(
+  [...(readerSiteNav?.[1] ?? '').matchAll(/href="([^"]+)"/g)].map((match) => match[1]),
+  ['reader/#search', 'operators/', '', 'acknowledgements/'].map(
+    (path) => '/PRTS-Reader-online/' + path,
+  ),
+);
+assert.match(
+  pages.reader,
+  /<details\b[^>]*id="readingSettings"[^>]*>[\s\S]*?id="readerThemeToggle"/,
+);
 assert.match(pages.reader, /<dialog\b[^>]*\bid="operatorDialog"/);
 assert.match(pages.operators, /<main\b[^>]*\bid="operatorPage"/);
 for (const name of ['home', 'operators', 'acknowledgements']) {
