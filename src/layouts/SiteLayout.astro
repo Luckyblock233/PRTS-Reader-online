@@ -1,14 +1,12 @@
 ---
 import SiteHeader from '../components/SiteHeader.astro';
 import ArchiveStartup from '../components/ArchiveStartup.astro';
-import OperatorLibrary from '../components/reader/OperatorLibrary.astro';
 import { sitePath } from '../lib/routes.js';
 import '../styles/theme.css';
 import '../styles/global.css';
 import '../styles/archive-motion.css';
-import '../../reader/operator-content.css';
 interface Props {
-  page: 'home' | 'reader' | 'acknowledgements';
+  page: 'home' | 'reader' | 'operators' | 'acknowledgements';
   title?: string;
   description?: string;
 }
@@ -17,7 +15,7 @@ const {
   title = '泰拉 · 纪事',
   description = '在线阅读明日方舟剧情，检索对白、收藏段落并记录观察。',
 } = Astro.props;
-const hasStartup = page !== 'acknowledgements';
+const hasStartup = page === 'home' || page === 'reader';
 ---
 
 <!doctype html>
@@ -34,7 +32,6 @@ const hasStartup = page !== 'acknowledgements';
     <div id="archiveShell">
       <SiteHeader currentPage={page} />
       <slot />
-      <OperatorLibrary />
     </div>
     {hasStartup && <ArchiveStartup />}
   </body>

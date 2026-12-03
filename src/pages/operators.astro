@@ -1,0 +1,15 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import OperatorLibrary from '../components/reader/OperatorLibrary.astro';
+---
+
+<SiteLayout
+  page="operators"
+  title="干员资料 · 泰拉纪事"
+  description="按名称或干员 ID 查找干员，查看档案、模组和剧情台词。"
+>
+  <OperatorLibrary standalone />
+  <script>
+    import '../scripts/operators.js';
+  </script>
+</SiteLayout>

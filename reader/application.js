@@ -9,18 +9,13 @@ export function showView(view) {
   $('openGlobalSearch').classList.toggle('active', view === 'search');
 }
 
-export function initReaderNavigation({ read, search, operators }) {
-  for (const [id, open] of [
-    ['readerNav', read],
-    ['operatorNav', operators],
-  ]) {
-    $(id).addEventListener('click', (event) => {
-      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-        return;
-      event.preventDefault();
-      open();
-    });
-  }
+export function initReaderNavigation({ read, search }) {
+  $('readerNav').addEventListener('click', (event) => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    read();
+  });
   $('topSearchForm').addEventListener('submit', (event) => {
     event.preventDefault();
     search($('topSearchQuery').value.trim());

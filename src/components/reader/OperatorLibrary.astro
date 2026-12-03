@@ -1,15 +1,29 @@
 ---
 import OperatorCard from './OperatorCard.astro';
+import { sitePath } from '../../lib/routes.js';
+import '../../../reader/operator-content.css';
+
+interface Props {
+  standalone?: boolean;
+}
+const { standalone = false } = Astro.props;
+const Surface = standalone ? 'main' : 'dialog';
 ---
 
-<dialog id="operatorDialog" class="archiveDrawer operatorDialog" aria-labelledby="operatorTitle">
+<Surface
+  id={standalone ? 'operatorPage' : 'operatorDialog'}
+  class={standalone ? 'operatorPage' : 'archiveDrawer operatorDialog'}
+  aria-labelledby="operatorTitle"
+>
   <header class="operatorDialogHead">
-    <a id="backToOperatorList" href="#operators" hidden>
+    <a id="backToOperatorList" href={sitePath('operators/')} hidden>
       ← 干员资料目录
     </a>
-    <button id="operatorClose" type="button">
-      关闭
-    </button>
+    {!standalone && (
+      <button id="operatorClose" type="button">
+        关闭
+      </button>
+    )}
   </header>
   <div class="operatorShell">
     <aside class="operatorSidebar" aria-label="身份与栏目">
@@ -37,7 +51,12 @@ import OperatorCard from './OperatorCard.astro';
     </aside>
     <section class="operatorStage" aria-labelledby="operatorSectionTitle">
       <h2 id="operatorSectionTitle">已收录干员</h2>
-      <div id="operatorScroll" tabindex="0" role="region" aria-labelledby="operatorSectionTitle">
+      <div
+        id="operatorScroll"
+        tabindex={standalone ? undefined : 0}
+        role={standalone ? undefined : 'region'}
+        aria-labelledby={standalone ? undefined : 'operatorSectionTitle'}
+      >
         <div id="operatorDirectory">
           <ul id="operatorList" class="operatorRoster"></ul>
         </div>
@@ -49,14 +68,17 @@ import OperatorCard from './OperatorCard.astro';
       </div>
     </section>
   </div>
-</dialog>
+</Surface>
 
 <style>
   :global(html:has(#operatorDialog[open])) {
     overflow: hidden;
   }
-  .operatorDialog {
+  .operatorDialog,
+  .operatorPage {
     --operator-gutter: clamp(15px, 3vw, 32px);
+  }
+  .operatorDialog {
     position: fixed;
     inset: 0 0 0 auto;
     width: min(985px, calc(100% - 10vw));
@@ -100,10 +122,12 @@ import OperatorCard from './OperatorCard.astro';
   .operatorShell {
     display: grid;
     grid-template-columns: minmax(235px, 32%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     min-height: 0;
   }
   .operatorSidebar {
     min-width: 0;
+    min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
     padding: 22px clamp(14px, 2.6vw, 26px) 26px;
@@ -157,6 +181,7 @@ import OperatorCard from './OperatorCard.astro';
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     min-width: 0;
+    min-height: 0;
   }
   #operatorSectionTitle {
     margin: 0;
@@ -167,6 +192,7 @@ import OperatorCard from './OperatorCard.astro';
   }
   #operatorScroll {
     min-width: 0;
+    min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
@@ -183,6 +209,39 @@ import OperatorCard from './OperatorCard.astro';
   }
   #operatorSpeech:not([hidden]) {
     animation: archive-pane-in var(--archive-slide-time) var(--archive-ease) both;
+  }
+  .operatorPage {
+    min-height: calc(100dvh - var(--app-header-height));
+    max-width: 1360px;
+    margin-inline: auto;
+    padding: clamp(18px, 3.5vw, 50px) clamp(14px, 4vw, 58px) 48px;
+  }
+  .operatorPage .operatorDialogHead {
+    padding: 0 0 12px;
+    border: 0;
+    background: transparent;
+  }
+  .operatorPage .operatorDialogHead:has(#backToOperatorList[hidden]) {
+    display: none;
+  }
+  .operatorPage .operatorShell {
+    grid-template-rows: auto;
+    align-items: start;
+  }
+  .operatorPage .operatorSidebar {
+    position: sticky;
+    top: calc(var(--app-header-height) + 12px);
+    max-height: calc(100dvh - var(--app-header-height) - 24px);
+    overscroll-behavior: auto;
+  }
+  .operatorPage :is(.operatorSidebar, .operatorStage) {
+    border-block-start: 1px solid var(--line-accent);
+  }
+  .operatorPage .operatorStage {
+    display: block;
+  }
+  .operatorPage #operatorScroll {
+    overflow: visible;
   }
   @media (max-width: 760px) {
     .operatorDialog {
@@ -202,6 +261,12 @@ import OperatorCard from './OperatorCard.astro';
       padding: 10px var(--operator-gutter);
       border-inline-end: 0;
       border-bottom: 1px solid var(--line-accent);
+    }
+    .operatorPage .operatorSidebar {
+      position: static;
+      max-height: none;
+      overflow: visible;
+      border-block-end: 0;
     }
     .operatorHero {
       gap: 4px 10px;

@@ -5,6 +5,7 @@ const page = await read('src/pages/reader.astro');
 const pages = {
   home: await read('dist/index.html'),
   reader: await read('dist/reader/index.html'),
+  operators: await read('dist/operators/index.html'),
   acknowledgements: await read('dist/acknowledgements/index.html'),
 };
 const app = await read('reader/app.js');
@@ -19,16 +20,12 @@ for (const [name, html] of Object.entries(pages)) {
     'homeNav',
     'readerNav',
     'operatorNav',
-    'operatorDialog',
-    'operatorClose',
-    'operatorScroll',
-    'operatorSpeech',
     'thanksNav',
     'topSearchForm',
     'themeToggle',
   ])
     assert.ok(html.includes(`id="${id}"`), `${name}: missing shared #${id}`);
-  assert.match(html, /<dialog[^>]*\sid="operatorDialog"/, `${name}: missing operator modal`);
+  assert.match(html, /<a\b[^>]*\bid="operatorNav"[^>]*\bhref="\/PRTS-Reader-online\/operators\/"/);
   assert.match(html, /src="\/PRTS-Reader-online\/preferences\.js\?v=/);
   assert.match(html, /action="\/PRTS-Reader-online\/reader\/"/);
   assert.match(html, /name="q"/);
@@ -36,6 +33,11 @@ for (const [name, html] of Object.entries(pages)) {
 }
 assert.doesNotMatch(pages.home, /id="(?:readerView|searchView|notesPanel)"/);
 assert.doesNotMatch(pages.reader, /id="homeView"/);
+assert.match(pages.reader, /<dialog\b[^>]*\bid="operatorDialog"/);
+assert.match(pages.operators, /<main\b[^>]*\bid="operatorPage"/);
+for (const name of ['home', 'operators', 'acknowledgements']) {
+  assert.doesNotMatch(pages[name], /id="(?:operatorDialog|operatorClose)"/);
+}
 assert.match(pages.reader, /<dialog\b[^>]*\bid="chapterPanel"/);
 assert.equal([...pages.reader.matchAll(/id="catalogToggle"/g)].length, 1);
 assert.match(
@@ -71,14 +73,21 @@ for (const file of [
   'reader/reading-session.js',
   'reader/scene-preview.js',
   'reader/scene-window.js',
+  'src/scripts/operators.js',
   'public/preferences.js',
 ]) {
   const source = await read(file);
   assert.doesNotMatch(source, /['"`]\/api\//, `${file} reintroduced a server API`);
   // Check direct DOM dependencies: upstream UI changes must arrive with matching markup.
   const ids = [...source.matchAll(/(?:\$|getElementById)\(['"]([^'"]+)['"]\)/g)].map((m) => m[1]);
-  for (const id of ids)
+  for (const id of ids) {
     assert.ok(pages.reader.includes(`id="${id}"`), `${file}: missing #${id} in reader page`);
+    if (
+      ['reader/operator-library.js', 'reader/operator-card.js'].includes(file) &&
+      !['operatorDialog', 'operatorClose'].includes(id)
+    )
+      assert.ok(pages.operators.includes(`id="${id}"`), `${file}: missing #${id} in operator page`);
+  }
 }
 for (const id of [
   'homeView',

@@ -1,13 +1,13 @@
 ---
 import { sitePath } from '../lib/routes.js';
 interface Props {
-  currentPage: 'home' | 'reader' | 'acknowledgements';
+  currentPage: 'home' | 'reader' | 'operators' | 'acknowledgements';
 }
 const { currentPage } = Astro.props;
 const links = [
   { page: 'home', id: 'homeNav', label: '首页', path: '' },
   { page: 'reader', id: 'readerNav', label: '阅读', path: 'reader/' },
-  { page: 'operators', id: 'operatorNav', label: '干员资料', path: 'reader/#operators' },
+  { page: 'operators', id: 'operatorNav', label: '干员资料', path: 'operators/' },
   { page: 'acknowledgements', id: 'thanksNav', label: '致谢', path: 'acknowledgements/' },
 ];
 ---
@@ -21,13 +21,7 @@ const links = [
   </a>
   <nav class="appNav" aria-label="应用导航">
     {links.map(({ page, id, label, path }) => (
-      <a
-        id={id}
-        href={sitePath(path)}
-        aria-current={currentPage === page ? 'page' : undefined}
-        aria-haspopup={page === 'operators' ? 'dialog' : undefined}
-        aria-controls={page === 'operators' ? 'operatorDialog' : undefined}
-      >
+      <a id={id} href={sitePath(path)} aria-current={currentPage === page ? 'page' : undefined}>
         {label}
       </a>
     ))}

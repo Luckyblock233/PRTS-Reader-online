@@ -1,21 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  operatorForSpeaker,
-  operatorHash,
-  operatorRoute,
-  speakerForOperator,
-} from '../reader/operator-library.js';
-
-test('operator links round trip through sharing and page reload', () => {
-  assert.deepEqual(operatorRoute(operatorHash()), { id: null, kind: null });
-  assert.deepEqual(operatorRoute(operatorHash('char_002_amiya', 'modules')), {
-    id: 'char_002_amiya',
-    kind: 'modules',
-  });
-  assert.equal(operatorRoute('#operators/../archive'), null);
-  assert.equal(operatorRoute('#any-chapter/5'), null);
-});
+import { operatorForSpeaker, speakerForOperator } from '../reader/operator-library.js';
 
 test('speaker links require a unique, exact source name or alias', () => {
   const amiya = { id: 'char_002_amiya', names: ['阿米娅', 'Amiya'] };

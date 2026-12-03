@@ -1,4 +1,4 @@
-import { legacyReaderPath } from '../lib/routes.js';
+import { legacyOperatorPath, legacyReaderPath } from '../lib/routes.js';
 
 const home = document.getElementById('homeView');
 const scenes = [...home.querySelectorAll('[data-home-scene]')];
@@ -10,7 +10,7 @@ let frame;
 
 function routeLegacyLink() {
   if (localHashes.has(location.hash)) return;
-  const target = legacyReaderPath(location.hash);
+  const target = legacyOperatorPath(location.hash) ?? legacyReaderPath(location.hash);
   if (target) location.replace(target);
 }
 routeLegacyLink();

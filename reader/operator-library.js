@@ -1,7 +1,8 @@
 import { renderOperatorContent } from './operator-content.js';
 import { initOperatorPreview } from './operator-card.js';
 import { renderSpeakerResults } from './speaker-search.js';
-import { readData, siteUrl } from './static-data.js';
+import { readData } from './static-data.js';
+import { operatorPagePath, operatorPageRoute } from '../src/lib/routes.js';
 
 const $ = (id) => document.getElementById(id);
 const profiles = new Map();
@@ -18,15 +19,6 @@ export function loadOperatorProfile(id) {
     );
   }
   return profiles.get(id);
-}
-
-export function operatorRoute(hash) {
-  const route = /^#operators(?:\/([a-zA-Z0-9_-]+)(?:\/(archive|modules))?)?$/.exec(hash);
-  return route ? { id: route[1] ?? null, kind: route[2] ?? null } : null;
-}
-
-export function operatorHash(id, kind) {
-  return id ? `#operators/${encodeURIComponent(id)}${kind ? '/' + kind : ''}` : '#operators';
 }
 
 export function operatorForSpeaker(operators, speaker) {
@@ -49,17 +41,17 @@ export function speakerForOperator(catalog, operator) {
   );
 }
 
-function operatorLinks(operator, open) {
+function operatorLinks(operator, hasSpeechLink, open) {
   const links = [];
   if (!operator) return links;
   for (const [kind, available] of [
     ['archive', operator.hasArchive],
     ['modules', operator.hasModules],
+    ['speech', hasSpeechLink],
   ]) {
     if (!available) continue;
     const link = document.createElement('a');
-    const hash = operatorHash(operator.id, kind);
-    link.href = profileUrl(hash);
+    link.href = operatorPagePath(operator.id, kind);
     link.textContent = sectionNames[kind];
     link.dataset.section = kind;
     bindOperatorLink(link, () => open(kind));
@@ -68,11 +60,7 @@ function operatorLinks(operator, open) {
   return links;
 }
 
-function profileUrl(hash) {
-  return siteUrl('reader/') + hash;
-}
-
-export function bindOperatorLink(link, open) {
+function bindOperatorLink(link, open) {
   link.onclick = (event) => {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
       return;
@@ -81,9 +69,9 @@ export function bindOperatorLink(link, open) {
   };
 }
 
-export function initOperatorLibrary(loadCatalog, openLine) {
-  const dialog = $('operatorDialog');
-  const scroll = $('operatorScroll');
+export function initOperatorLibrary(loadCatalog, openLine, { standalone = false } = {}) {
+  const dialog = standalone ? null : $('operatorDialog');
+  const scroll = standalone ? document.scrollingElement : $('operatorScroll');
   const title = $('operatorTitle');
   const identityKind = $('operatorIdentityKind');
   const identityMeta = $('operatorIdentityMeta');
@@ -145,8 +133,7 @@ export function initOperatorLibrary(loadCatalog, openLine) {
       const link = document.createElement('a');
       const name = document.createElement('strong');
       const available = document.createElement('span');
-      const hash = operatorHash(operator.id);
-      link.href = profileUrl(hash);
+      link.href = operatorPagePath(operator.id);
       name.textContent = operator.name;
       const sources = [
         operator.hasArchive && '档案',
@@ -155,7 +142,7 @@ export function initOperatorLibrary(loadCatalog, openLine) {
       ];
       available.textContent = sources.filter(Boolean).join(' · ');
       link.append(name, available);
-      bindOperatorLink(link, () => show(operatorRoute(hash), link));
+      bindOperatorLink(link, () => openRecord(operator.id, link));
       row.append(link);
       return row;
     });
@@ -163,12 +150,26 @@ export function initOperatorLibrary(loadCatalog, openLine) {
     directoryRendered = true;
   }
 
-  query.addEventListener('input', renderList);
-  back.href = profileUrl('#operators');
-  bindOperatorLink(back, () => show(operatorRoute('#operators')));
+  function pushRoute(id, kind) {
+    if (!standalone) return;
+    const path = operatorPagePath(id, kind);
+    if (path !== location.pathname + location.search + location.hash)
+      history.pushState(null, '', path);
+  }
+
+  function openRecord(id, trigger) {
+    pushRoute(id);
+    show({ id }, trigger);
+  }
+
+  query.addEventListener('input', () => {
+    renderList();
+    scroll.scrollTop = 0;
+  });
+  bindOperatorLink(back, () => openRecord(null));
 
   function close(restoreFocus = true) {
-    if (!dialog.open) return;
+    if (!dialog?.open) return;
     const previous = origin;
     origin = null;
     subject = null;
@@ -179,18 +180,20 @@ export function initOperatorLibrary(loadCatalog, openLine) {
     if (previous?.trigger?.isConnected) previous.trigger.focus({ preventScroll: true });
   }
 
-  $('operatorClose').onclick = () => close();
-  query.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !event.isComposing) {
+  if (dialog) {
+    $('operatorClose').onclick = () => close();
+    query.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !event.isComposing) {
+        event.preventDefault();
+        close();
+      }
+    });
+    dialog.addEventListener('cancel', (event) => {
       event.preventDefault();
       close();
-    }
-  });
-  dialog.addEventListener('cancel', (event) => {
-    event.preventDefault();
-    close();
-  });
-  window.addEventListener('reader:viewchange', () => close(false));
+    });
+    window.addEventListener('reader:viewchange', () => close(false));
+  }
 
   async function renderDetail(operator, kind, ticket) {
     if (!operator) {
@@ -244,13 +247,16 @@ export function initOperatorLibrary(loadCatalog, openLine) {
   async function show({ id, kind, speaker = '', line }, trigger = document.activeElement, onClose) {
     const ticket = ++version;
     const isDirectory = !id && !speaker;
-    if (!dialog.open) {
+    if (dialog && !dialog.open) {
       origin = { trigger, onClose };
       directoryReturn = null;
-    } else if (!isDirectory && !directory.hidden) {
-      directoryReturn = { trigger, scrollTop: scroll.scrollTop };
+    } else if (!isDirectory && !directory.hidden && directoryRendered) {
+      directoryReturn = {
+        trigger: directory.contains(trigger) ? trigger : null,
+        scrollTop: scroll.scrollTop,
+      };
     }
-    if (onClose) origin.onClose = onClose;
+    if (onClose && origin) origin.onClose = onClose;
     subject = null;
     preview.clear();
     title.textContent = speaker || '干员资料';
@@ -269,9 +275,12 @@ export function initOperatorLibrary(loadCatalog, openLine) {
     speech.replaceChildren();
     speech.hidden = true;
     status.textContent = '';
-    if (!dialog.open) dialog.showModal();
+    if (dialog && !dialog.open) dialog.showModal();
     scroll.scrollTop = isDirectory ? (directoryReturn?.scrollTop ?? 0) : 0;
-    (isDirectory ? (directoryReturn?.trigger ?? title) : title).focus({ preventScroll: true });
+    if (trigger) {
+      const focusTarget = (isDirectory && directoryReturn?.trigger) || title;
+      focusTarget.focus({ preventScroll: true });
+    }
     if (isDirectory) directoryReturn = null;
 
     if (!operators) {
@@ -307,8 +316,11 @@ export function initOperatorLibrary(loadCatalog, openLine) {
     back.hidden = !entry && !id;
     const label = speaker || (entry && speakerForOperator(catalog, entry));
     subject = { operator: entry, speaker: label, speechScroll: 0 };
-    const links = operatorLinks(entry, showSection);
-    if (label) {
+    const links = operatorLinks(entry, standalone && !!label, (section) => {
+      pushRoute(entry.id, section);
+      showSection(section);
+    });
+    if (label && !standalone) {
       const history = document.createElement('button');
       history.type = 'button';
       history.textContent = sectionNames.speech;
@@ -318,8 +330,9 @@ export function initOperatorLibrary(loadCatalog, openLine) {
     }
     sections.replaceChildren(...links);
     sections.hidden = !links.length;
+    const requestedKind = kind === 'speech' && !label ? null : kind;
     showSection(
-      kind ??
+      requestedKind ??
         (entry?.hasArchive
           ? 'archive'
           : entry?.hasModules
@@ -338,6 +351,13 @@ export function initOperatorLibrary(loadCatalog, openLine) {
           // The active archive or module displays the profile error itself.
         });
     }
+  }
+
+  if (standalone) {
+    const showLocation = (trigger) =>
+      show(operatorPageRoute(location.hash) ?? { id: null }, trigger);
+    window.addEventListener('hashchange', () => showLocation());
+    showLocation(null);
   }
 
   return { show, close };

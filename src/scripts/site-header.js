@@ -1,25 +1,9 @@
-import {
-  bindOperatorLink,
-  initOperatorLibrary,
-  operatorRoute,
-} from '../../reader/operator-library.js';
-import { readData, siteUrl } from '../../reader/static-data.js';
-
 const root = document.documentElement;
 const header = document.querySelector('.appHeader');
 let previousTarget = null;
 let previousY = 0;
 let distance = 0;
 let settling = false;
-
-if (root.dataset.page !== 'reader') {
-  const operatorNav = document.getElementById('operatorNav');
-  const library = initOperatorLibrary(
-    () => readData('data/catalog.json'),
-    (id, index) => location.assign(siteUrl(`reader/#${id}/${index}`)),
-  );
-  bindOperatorLink(operatorNav, () => library.show(operatorRoute('#operators'), operatorNav));
-}
 
 function setHidden(hidden) {
   if ((root.dataset.headerHidden === 'true') === hidden) return;
@@ -37,7 +21,7 @@ function setHidden(hidden) {
 document.addEventListener(
   'scroll',
   (event) => {
-    if (root.dataset.page === 'home') return;
+    if (root.dataset.page === 'home' || root.dataset.page === 'operators') return;
     const target = event.target === document ? document.scrollingElement : event.target;
     if (
       !(target instanceof Element) ||

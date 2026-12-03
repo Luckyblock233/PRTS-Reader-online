@@ -5,7 +5,8 @@ import { chapterTypeLabels } from './catalog-groups.js';
 import { initChapterGallery } from './chapter-gallery.js';
 import { initCorpusSearch, setSearchSnapshot } from './corpus-search.js';
 import { formatExcerptMarkdown } from './excerpt-export.js';
-import { initOperatorLibrary, operatorRoute } from './operator-library.js';
+import { initOperatorLibrary } from './operator-library.js';
+import { legacyOperatorPath } from '../src/lib/routes.js';
 import { speakerColor, showFigure, clearFigure, setFigureSnapshot } from './features.js';
 import { initFigureViewer } from './figure-viewer.js';
 import { initScenePreview } from './scene-preview.js';
@@ -660,18 +661,17 @@ const operatorLibrary = initOperatorLibrary(
     navigate(id, index);
   },
 );
-function openOperators(hash = '#operators', trigger = $('operatorNav')) {
-  if (!catalog) return toast('资料库尚未载入');
-  const route = operatorRoute(hash);
-  if (route) operatorLibrary.show(route, trigger);
+function redirectOperatorBookmark() {
+  const path = legacyOperatorPath(location.hash);
+  if (!path) return false;
+  location.replace(path);
+  return true;
 }
-function operatorRouteFromUrl() {
-  const route = operatorRoute(location.hash);
-  if (route) return route;
+function speakerRouteFromUrl() {
   const speaker = new URLSearchParams(location.search).get('speaker');
   return speaker && location.hash === '#search' ? { speaker, kind: 'speech' } : null;
 }
-function openOperatorsFromUrl(route) {
+function openSpeakerFromUrl(route) {
   const address = location.href;
   operatorLibrary.show(route, $('operatorNav'), () => {
     if (location.href !== address) return;
@@ -685,12 +685,12 @@ function openOperatorsFromUrl(route) {
   });
 }
 $('backToSearch').onclick = () => history.back();
-initReaderNavigation({ read: resumeReader, search: openSearch, operators: openOperators });
+initReaderNavigation({ read: resumeReader, search: openSearch });
 function restoreHistory() {
-  if (!catalog) return;
+  if (redirectOperatorBookmark() || !catalog) return;
   const hash = location.hash;
-  const route = operatorRouteFromUrl();
-  if (route) return openOperatorsFromUrl(route);
+  const route = speakerRouteFromUrl();
+  if (route) return openSpeakerFromUrl(route);
   operatorLibrary.close(false);
   if (hash === '#home') return location.assign(siteUrl(''));
   if (!hash || hash === '#reader') return resumeReader();
@@ -721,7 +721,7 @@ $('clearSearchHighlight').onclick = () => {
   renderContent();
   if (selected) $('line-' + selected.index)?.focus({ preventScroll: true });
 };
-try {
+async function loadReader() {
   dataBase = 'data';
   catalog = await json(dataBase + '/catalog.json');
   window.dispatchEvent(new Event('archive:catalog'));
@@ -750,15 +750,14 @@ try {
     );
   } catch {}
   resumePosition = resolveReadingPosition(catalog.chapters, '', previous, last);
-  const initialOperatorRoute = operatorRouteFromUrl();
-  if (initialOperatorRoute) {
+  if (speakerRouteFromUrl()) {
     await navigate(resumePosition.chapterId, resumePosition.index, {
       ...resumePosition,
       preserveLocation: true,
     });
-    const route = operatorRouteFromUrl();
+    const route = speakerRouteFromUrl();
     window.dispatchEvent(new Event('archive:ready'));
-    if (route) openOperatorsFromUrl(route);
+    if (route) openSpeakerFromUrl(route);
   } else if (byId.has(location.hash.slice(1).split('/')[0])) {
     const initial = resolveReadingPosition(catalog.chapters, location.hash, previous, last);
     await navigate(initial.chapterId, initial.index, initial);
@@ -768,6 +767,9 @@ try {
   } else {
     await navigate(resumePosition.chapterId, resumePosition.index, resumePosition);
   }
+}
+try {
+  if (!redirectOperatorBookmark()) await loadReader();
 } catch (e) {
   $('content').textContent = '资料库加载失败，请检查网络连接后刷新页面。\n' + e.message;
 } finally {
