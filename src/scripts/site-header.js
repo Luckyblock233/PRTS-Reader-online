@@ -1,9 +1,25 @@
+import {
+  bindOperatorLink,
+  initOperatorLibrary,
+  operatorRoute,
+} from '../../reader/operator-library.js';
+import { readData } from '../../reader/static-data.js';
+
 const root = document.documentElement;
 const header = document.querySelector('.appHeader');
 let previousTarget = null;
 let previousY = 0;
 let distance = 0;
 let settling = false;
+
+if (root.dataset.page !== 'reader') {
+  const operatorNav = document.getElementById('operatorNav');
+  const library = initOperatorLibrary(async () => {
+    const catalog = await readData('data/catalog.json');
+    return catalog.operators ?? [];
+  });
+  bindOperatorLink(operatorNav, () => library.show(operatorRoute('#operators'), operatorNav));
+}
 
 function setHidden(hidden) {
   if ((root.dataset.headerHidden === 'true') === hidden) return;

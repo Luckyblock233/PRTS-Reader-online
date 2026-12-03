@@ -19,11 +19,15 @@ for (const [name, html] of Object.entries(pages)) {
     'homeNav',
     'readerNav',
     'operatorNav',
+    'operatorDialog',
+    'operatorClose',
+    'operatorScroll',
     'thanksNav',
     'topSearchForm',
     'themeToggle',
   ])
     assert.ok(html.includes(`id="${id}"`), `${name}: missing shared #${id}`);
+  assert.match(html, /<dialog[^>]*\sid="operatorDialog"/, `${name}: missing operator modal`);
   assert.match(html, /src="\/PRTS-Reader-online\/preferences\.js\?v=/);
   assert.match(html, /action="\/PRTS-Reader-online\/reader\/"/);
   assert.match(html, /name="q"/);

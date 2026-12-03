@@ -1,19 +1,11 @@
 const $ = (id) => document.getElementById(id);
 
-// Reader, search, and operator records share the same page.
+// Reading and search share the same page.
 export function showView(view) {
   window.dispatchEvent(new Event('reader:viewchange'));
   document.documentElement.dataset.view = view;
   $('readerView').hidden = view !== 'reader';
   $('searchView').hidden = view !== 'search';
-  $('operatorView').hidden = view !== 'operators';
-  if (view === 'operators') {
-    $('readerNav').removeAttribute('aria-current');
-    $('operatorNav').setAttribute('aria-current', 'page');
-  } else {
-    $('operatorNav').removeAttribute('aria-current');
-    $('readerNav').setAttribute('aria-current', 'page');
-  }
   $('openGlobalSearch').classList.toggle('active', view === 'search');
 }
 

@@ -122,10 +122,7 @@ export function initOperatorCard({ loadProfile, openOperator, openSpeaker }) {
     speech.textContent = Number.isInteger(chapterCount)
       ? `发言标签「${speaker}」见于 ${chapterNumber.format(chapterCount)} 篇剧情`
       : `发言标签「${speaker}」`;
-    const destinations = operatorLinks(operator, (hash) => {
-      dismiss(false);
-      openOperator(hash);
-    });
+    const destinations = operatorLinks(operator, openOperator);
     links.replaceChildren(...destinations);
     links.hidden = !destinations.length;
     if (!dialog.open) dialog.showModal();

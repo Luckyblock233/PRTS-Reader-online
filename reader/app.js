@@ -325,7 +325,7 @@ function rememberPosition(index, anchorIndex) {
   resumePosition = { chapterId: current.meta.id, index, anchorIndex };
   saveReadingPosition(catalog.snapshot.id, current.meta, index, anchorIndex);
 }
-function selectLine(index) {
+function selectLine(index, preserveLocation = false) {
   saveDraft();
   selected = current.lines[index];
   if (!selected) return;
@@ -337,11 +337,12 @@ function selectLine(index) {
   $('lineRaw').textContent = JSON.stringify(selected.raw, null, 2);
   $('note').value = rec()?.note || '';
   $('bookmark').textContent = rec()?.bookmark ? '★ 已收藏' : '☆ 收藏段落';
-  history.replaceState(history.state, '', `${location.pathname}#${current.meta.id}/${index}`);
+  if (!preserveLocation)
+    history.replaceState(history.state, '', `${location.pathname}#${current.meta.id}/${index}`);
   showFigure(selected, current.meta);
   rememberPosition(index, resumePosition?.anchorIndex);
 }
-function jump(index) {
+function jump(index, preserveLocation = false) {
   if (!current || !Number.isInteger(index) || index < 0 || index >= current.lines.length) return;
   $('speaker').value = '';
   $('find').value = '';
@@ -350,16 +351,21 @@ function jump(index) {
   if (target && !target.text && !['choice', 'branch'].includes(target.kind))
     $('mode').value = 'all';
   renderContent();
-  selectLine(index);
+  selectLine(index, preserveLocation);
   $('line-' + index)?.scrollIntoView({ block: 'center', behavior: 'instant' });
 }
-async function navigate(id, index, { keyword = '', fromSearch = false, anchorIndex } = {}) {
+async function navigate(
+  id,
+  index,
+  { keyword = '', fromSearch = false, anchorIndex, preserveLocation = false } = {},
+) {
   if (!byId.has(id)) return;
   readingProgress.flush();
   saveDraft();
   showView('reader');
   $('backToSearch').hidden = !fromSearch;
-  if (!fromSearch && history.state?.searchResult) history.replaceState(null, '');
+  if (!preserveLocation && !fromSearch && history.state?.searchResult)
+    history.replaceState(null, '');
   const version = ++request;
   loadingChapter = true;
   try {
@@ -406,10 +412,11 @@ async function navigate(id, index, { keyword = '', fromSearch = false, anchorInd
     $('next').onclick = () => navigate(siblings[pos + 1].id);
     renderTree();
     renderContent();
-    if (Number.isInteger(index) && index >= 0 && index < c.lines.length) jump(index);
+    if (Number.isInteger(index) && index >= 0 && index < c.lines.length)
+      jump(index, preserveLocation);
     else {
       document.querySelector('main').scrollTop = 0;
-      history.replaceState(null, '', location.pathname + '#' + id);
+      if (!preserveLocation) history.replaceState(null, '', location.pathname + '#' + id);
       rememberPosition(null);
     }
     readingProgress.restore(anchorIndex);
@@ -602,7 +609,7 @@ function openSpeakerSearch(speaker) {
   $('openTextSearch').hidden = false;
   $('openTextSearch').onclick = () => openSearch(speaker, 'text');
   const profile = getSpeakerOperator(speaker);
-  const links = operatorLinks(profile, (hash, link) => openOperators(hash, 'push', link));
+  const links = operatorLinks(profile, openOperators);
   const profileLinks = $('speakerOperatorLinks');
   profileLinks.replaceChildren(...links);
   profileLinks.hidden = !links.length;
@@ -635,31 +642,42 @@ function openSearchFromUrl() {
   if (speaker) openSpeakerSearch(speaker);
   else openSearch(params.get('q') || '', params.get('field') === 'text' ? 'text' : 'all');
 }
-const operatorLibrary = initOperatorLibrary(openOperators, () => history.back());
+const operatorLibrary = initOperatorLibrary(() => catalog.operators ?? []);
 const openOperatorCard = initOperatorCard({
   loadProfile: loadOperatorProfile,
-  openOperator: (hash) => openOperators(hash),
+  openOperator: openOperators,
   openSpeaker: openSpeakerSearch,
 });
-function openOperators(hash = '#operators', mode = 'push', sourceLink = null) {
+function openOperators(hash = '#operators', trigger = $('operatorNav')) {
   if (!catalog) return toast('资料库尚未载入');
   const route = operatorRoute(hash);
-  if (!route || (mode === 'replace' && location.hash === hash)) return;
-  if (sourceLink) rememberSearchResults(sourceLink);
-  openPage('operators', mode === 'push', hash);
-  if (mode === 'replace') history.replaceState(history.state, '', location.pathname + hash);
-  if (sourceLink) history.replaceState({ operatorSearch: searchReturn.url }, '');
-  operatorLibrary.show(route, !!searchReturn && history.state?.operatorSearch === searchReturn.url);
+  if (route) operatorLibrary.show(route, trigger);
+}
+function openOperatorsFromUrl() {
+  const address = location.href;
+  const route = operatorRoute(location.hash);
+  if (!route) return;
+  operatorLibrary.show(route, $('operatorNav'), () => {
+    if (location.href !== address) return;
+    const search = document.documentElement.dataset.view === 'search';
+    const background = search
+      ? location.search + '#search'
+      : current
+        ? '#' + current.meta.id + (selected ? '/' + selected.index : '')
+        : '';
+    history.replaceState(history.state, '', location.pathname + background);
+  });
 }
 $('backToSearch').onclick = () => history.back();
 initReaderNavigation({ read: resumeReader, search: openSearch, operators: openOperators });
 function restoreHistory() {
   if (!catalog) return;
   const hash = location.hash;
+  if (operatorRoute(hash)) return openOperatorsFromUrl();
+  operatorLibrary.close(false);
   if (hash === '#home') return location.assign(siteUrl(''));
   if (!hash || hash === '#reader') return resumeReader();
   if (hash === '#search') return openSearchFromUrl();
-  if (operatorRoute(hash)) return openOperators(hash, 'restore');
   if (!byId.has(hash.slice(1).split('/')[0])) return;
   const target = resolveReadingPosition(catalog.chapters, hash, null, null);
   const fromSearch = !!searchReturn && history.state?.searchResult === searchReturn.url;
@@ -689,7 +707,6 @@ $('clearSearchHighlight').onclick = () => {
 try {
   dataBase = 'data';
   catalog = await json(dataBase + '/catalog.json');
-  operatorLibrary.setOperators(catalog.operators ?? []);
   setSearchSnapshot(catalog.snapshot.id);
   setFigureSnapshot(catalog.snapshot.id);
   for (const event of catalog.events) eventsById.set(event.id, event);
@@ -740,7 +757,11 @@ try {
   } catch {}
   resumePosition = resolveReadingPosition(catalog.chapters, '', previous, last);
   if (operatorRoute(location.hash)) {
-    openOperators(location.hash, 'restore');
+    await navigate(resumePosition.chapterId, resumePosition.index, {
+      ...resumePosition,
+      preserveLocation: true,
+    });
+    openOperatorsFromUrl();
   } else if (byId.has(location.hash.slice(1).split('/')[0])) {
     const initial = resolveReadingPosition(catalog.chapters, location.hash, previous, last);
     await navigate(initial.chapterId, initial.index, initial);

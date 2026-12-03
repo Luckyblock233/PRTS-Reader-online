@@ -1,8 +1,10 @@
 ---
 import SiteHeader from '../components/SiteHeader.astro';
+import OperatorLibrary from '../components/reader/OperatorLibrary.astro';
 import { sitePath } from '../lib/routes.js';
 import '../styles/theme.css';
 import '../styles/global.css';
+import '../../reader/operator-content.css';
 interface Props {
   page: 'home' | 'reader' | 'acknowledgements';
   title?: string;
@@ -27,5 +29,6 @@ const {
   <body>
     <SiteHeader currentPage={page} />
     <slot />
+    <OperatorLibrary />
   </body>
 </html>

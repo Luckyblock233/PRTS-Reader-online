@@ -20,7 +20,13 @@ const links = [
   </a>
   <nav class="appNav" aria-label="应用导航">
     {links.map(({ page, id, label, path }) => (
-      <a id={id} href={sitePath(path)} aria-current={currentPage === page ? 'page' : undefined}>
+      <a
+        id={id}
+        href={sitePath(path)}
+        aria-current={currentPage === page ? 'page' : undefined}
+        aria-haspopup={page === 'operators' ? 'dialog' : undefined}
+        aria-controls={page === 'operators' ? 'operatorDialog' : undefined}
+      >
         {label}
       </a>
     ))}

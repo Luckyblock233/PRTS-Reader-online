@@ -1,18 +1,18 @@
-<section id="operatorView" class="appPage" hidden aria-labelledby="operatorTitle">
-  <div class="operatorContainer">
-    <header class="searchPageHead">
+<dialog id="operatorDialog" class="operatorDialog" aria-labelledby="operatorTitle">
+  <header class="operatorDialogHead">
+    <div class="operatorHeading">
       <h1 id="operatorTitle" tabindex="-1">
         干员资料
       </h1>
-      <nav id="operatorBackLinks" class="operatorLinks" aria-label="资料导航" hidden>
-        <a id="backToOperatorList" href="#operators" hidden>
-          ← 干员资料目录
-        </a>
-        <button id="backToSpeakerResults" type="button" hidden>
-          ← 返回台词结果
-        </button>
-      </nav>
-    </header>
+      <a id="backToOperatorList" href="#operators" hidden>
+        ← 干员资料目录
+      </a>
+    </div>
+    <button id="operatorClose" type="button">
+      关闭
+    </button>
+  </header>
+  <div id="operatorScroll" tabindex="0" role="region" aria-label="资料内容">
     <div id="operatorDirectory">
       <label for="operatorQuery">查找干员</label>
       <input id="operatorQuery" type="search" placeholder="干员名称或资料 ID" autocomplete="off" />
@@ -25,4 +25,76 @@
       <div id="operatorBody"></div>
     </div>
   </div>
-</section>
+</dialog>
+
+<style>
+  :global(html:has(#operatorDialog[open])) {
+    overflow: hidden;
+  }
+  .operatorDialog {
+    --operator-gutter: clamp(14px, 4vw, 28px);
+    width: min(820px, calc(100% - 24px));
+    height: min(720px, calc(100dvh - 24px));
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+  .operatorDialog[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .operatorDialog::backdrop {
+    background: #0008;
+  }
+  .operatorDialogHead {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px var(--operator-gutter);
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .operatorHeading {
+    min-width: 0;
+  }
+  #operatorTitle {
+    margin: 0;
+    font-size: clamp(22px, 4vw, 27px);
+    overflow-wrap: anywhere;
+  }
+  #backToOperatorList {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    font-size: 13px;
+  }
+  #operatorClose {
+    flex-shrink: 0;
+    min-height: 44px;
+  }
+  #operatorScroll {
+    min-width: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 18px var(--operator-gutter) 24px;
+  }
+  #operatorScroll:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -3px;
+  }
+  #operatorDirectory label {
+    margin-top: 0;
+  }
+  #operatorQuery {
+    width: min(100%, 360px);
+  }
+  #operatorCount {
+    margin: 12px 0 16px;
+  }
+</style>
