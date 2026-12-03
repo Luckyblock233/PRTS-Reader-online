@@ -661,6 +661,7 @@ $('clearSearchHighlight').onclick = () => {
 try {
   dataBase = 'data';
   catalog = await json(dataBase + '/catalog.json');
+  window.dispatchEvent(new Event('archive:catalog'));
   setSearchSnapshot(catalog.snapshot.id);
   setFigureSnapshot(catalog.snapshot.id);
   for (const event of catalog.events) eventsById.set(event.id, event);
@@ -693,15 +694,19 @@ try {
       preserveLocation: true,
     });
     const route = operatorRouteFromUrl();
+    window.dispatchEvent(new Event('archive:ready'));
     if (route) openOperatorsFromUrl(route);
   } else if (byId.has(location.hash.slice(1).split('/')[0])) {
     const initial = resolveReadingPosition(catalog.chapters, location.hash, previous, last);
     await navigate(initial.chapterId, initial.index, initial);
   } else if (location.hash === '#search' || new URLSearchParams(location.search).has('q')) {
+    window.dispatchEvent(new Event('archive:ready'));
     openSearchFromUrl();
   } else {
     await navigate(resumePosition.chapterId, resumePosition.index, resumePosition);
   }
 } catch (e) {
   $('content').textContent = '资料库加载失败，请检查网络连接后刷新页面。\n' + e.message;
+} finally {
+  window.dispatchEvent(new Event('archive:ready'));
 }

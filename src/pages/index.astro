@@ -10,49 +10,64 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
 ---
 
 <SiteLayout page="home">
-  <main id="homeView" class="pageShell" data-snapshot-id={snapshot.id} aria-labelledby="homeTitle">
-    <div class="homeHero">
-      <h1 id="homeTitle">“今天有在好好执行源石计划吗？”</h1>
-      <p id="homeIntro">————Love from your PRTS.</p>
-      <div class="homeActions">
-        <a id="homeRead" class="button primary" href={sitePath('reader/')}>
-          继续阅读 →
-        </a>
-        <a id="homeSearch" class="button" href={`${sitePath('reader/')}#search`}>
-          探索全文检索
-        </a>
-        <p id="homeResumeLabel" class="hint">
-          选择一篇剧情，开始阅读
-        </p>
+  <main id="homeView" data-snapshot-id={snapshot.id} aria-labelledby="homeTitle">
+    <section class="homeHero" aria-labelledby="homeTitle">
+      <img
+        class="heroTerrain"
+        src={sitePath('visuals/archive-frontier.jpg')}
+        alt=""
+        width="1672"
+        height="941"
+        fetchpriority="high"
+      />
+      <div class="heroInner">
+        <p class="heroKicker">明日方舟剧情档案</p>
+        <h1 id="homeTitle">泰拉纪事</h1>
+        <blockquote id="homeIntro">
+          “今天有在好好执行源石计划吗？”
+          <cite>————Love from your PRTS.</cite>
+        </blockquote>
+        <div class="homeActions">
+          <a id="homeRead" class="button primary" href={sitePath('reader/')}>
+            继续阅读 <span aria-hidden="true">↗</span>
+          </a>
+          <a id="homeSearch" class="button" href={`${sitePath('reader/')}#search`}>
+            全文检索 <span aria-hidden="true">→</span>
+          </a>
+        </div>
+        <p id="homeResumeLabel">选择一篇剧情，开始阅读</p>
       </div>
-    </div>
+    </section>
 
     <section class="homeUpdates" aria-labelledby="dataUpdateTitle">
-      <div class="updateHeading">
-        <h2 id="dataUpdateTitle">剧情数据版本</h2>
-        <button id="sources" type="button">
-          来源与版本
-        </button>
+      <div class="updatesInner">
+        <div class="updateHeading">
+          <h2 id="dataUpdateTitle">剧情数据版本</h2>
+          <button id="sources" type="button" aria-haspopup="dialog">
+            来源与版本 <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+        <dl class="homeMeta">
+          <div>
+            <dt>收录篇章</dt>
+            <dd id="homeChapterCount">{catalog.chapters.length.toLocaleString('zh-CN')}</dd>
+          </div>
+          <div>
+            <dt>源记录</dt>
+            <dd id="homeLineCount">{lineCount.toLocaleString('zh-CN')}</dd>
+          </div>
+          <div>
+            <dt>发布时间（UTC+8）</dt>
+            <dd class="homePublished">
+              <time id="homePublishedAt" datetime={snapshot.publishedAt}>
+                {formatPublishedAt(snapshot.publishedAt)}
+              </time>
+            </dd>
+          </div>
+        </dl>
+        <p>本站使用经过校验的固定剧情快照，剧情数据随网站发布更新。</p>
+        <p>笔记和阅读位置仅保存在当前浏览器，安全起见，请定期导出备份。</p>
       </div>
-      <div class="homeMeta">
-        <span>
-          <strong id="homeChapterCount">{catalog.chapters.length.toLocaleString('zh-CN')}</strong>{' '}
-          篇剧情
-        </span>
-        <span>
-          <strong id="homeLineCount">{lineCount.toLocaleString('zh-CN')}</strong> 条源记录
-        </span>
-        <span class="homePublished">
-          <strong>
-            <time id="homePublishedAt" datetime={snapshot.publishedAt}>
-              {formatPublishedAt(snapshot.publishedAt)}
-            </time>
-          </strong>
-          发布（UTC+8）
-        </span>
-      </div>
-      <p>本站使用经过校验的固定剧情快照，剧情数据随网站发布更新。</p>
-      <p>笔记和阅读位置仅保存在当前浏览器，安全起见，请定期导出备份。</p>
     </section>
   </main>
   <SourceDialog snapshot={snapshot} />
@@ -63,73 +78,163 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
 
 <style>
   .homeHero {
+    --bg: #12140d;
+    --text: #f3f5e9;
+    --accent: #d3f55c;
+    --muted: #c0c5b6;
+    --border: #c5cbae55;
     position: relative;
-    padding: 18px 0 36px;
-    border-bottom: 1px solid var(--border);
+    isolation: isolate;
+    display: grid;
+    align-items: center;
+    min-height: max(500px, calc(87svh - var(--app-header-size)));
+    overflow: hidden;
+    color: var(--text);
+    background: #141710;
+  }
+  .heroTerrain,
+  .homeHero::before,
+  .homeHero::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .heroTerrain {
+    z-index: -3;
+    object-fit: cover;
+    object-position: 65% center;
+  }
+  .homeHero::before {
+    z-index: -2;
+    background:
+      linear-gradient(90deg, #0b0e0ad9 0%, #0b0e0a30 60%, transparent 85%),
+      linear-gradient(0deg, #090c08cc 0%, transparent 46%);
+    content: '';
+  }
+  .homeHero::after {
+    z-index: -1;
+    inset: 0 clamp(16px, 4vw, 58px);
+    width: auto;
+    border-inline: 1px solid #d4dbb321;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(25% - 1px),
+      #d4dbb314 calc(25% - 1px) 25%
+    );
+    content: '';
+  }
+  .heroInner {
+    width: min(100%, 1420px);
+    margin-inline: auto;
+    padding: 70px clamp(32px, 8vw, 130px);
+  }
+  .heroKicker {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 0 0 15px;
+    color: var(--accent);
+    font: 650 13px / 1.3 var(--display-font);
+    letter-spacing: 0.18em;
+  }
+  .heroKicker::before {
+    width: 21px;
+    height: 6px;
+    background: repeating-linear-gradient(135deg, var(--accent) 0 2px, transparent 2px 4px);
+    content: '';
   }
   .homeHero h1 {
-    font-size: clamp(32px, 4vw, 52px);
-    max-width: 900px;
-    margin: 25px 0 16px;
-    letter-spacing: 0.04em;
+    margin: 0;
+    font: 850 clamp(60px, 8vw, 128px) / 1.1 var(--display-font);
+    letter-spacing: 0.055em;
   }
-  .homeHero #homeIntro {
-    max-width: 760px;
-    font-size: 17px;
-    line-height: 1.9;
+  #homeIntro {
+    max-width: 36rem;
+    margin: 23px 0 0;
     color: var(--muted);
-    white-space: pre-wrap;
+    font-family: var(--reading-font);
+    font-size: clamp(15px, 1.5vw, 19px);
+  }
+  #homeIntro cite {
+    display: block;
+    margin-top: 6px;
+    font: 12px / 1.4 var(--mono-font);
   }
   .homeActions {
     display: flex;
-    gap: 12px;
-    align-items: center;
-    margin-top: 28px;
     flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 34px;
   }
   .homeActions .button {
-    padding: 11px 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 25px;
+    min-height: 48px;
+    padding: 10px 18px;
+    background: #171a11ae;
+    font-weight: 700;
   }
-  .homeActions .hint {
-    flex-basis: 100%;
-    margin: 0;
+  .homeActions .primary {
+    color: #171a0e;
+    background: var(--accent);
+  }
+  .homeActions .primary:hover {
+    background: #e2ff85;
+  }
+  #homeResumeLabel {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 12px;
   }
   .homeMeta {
-    display: flex;
-    gap: 30px;
-    margin: 24px 0 0;
-    flex-wrap: wrap;
-    align-items: center;
+    display: grid;
+    grid-template-columns: 1fr 1fr minmax(0, 1.25fr);
+    margin: 20px 0 22px;
+    border-block: 1px solid var(--border);
   }
-  .homeMeta span {
+  .homeMeta > div {
+    padding: 18px 20px;
+    border-inline-start: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .homeMeta > div:last-child {
+    border-inline-end: 1px solid var(--border);
+  }
+  .homeMeta dt {
     font-size: 12px;
     color: var(--muted);
   }
-  .homeMeta strong {
-    font:
-      24px Georgia,
-      serif;
-    color: var(--accent);
-    margin-right: 6px;
-  }
-  .homePublished {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-  }
-  .homePublished time {
-    color: var(--accent);
+  .homeMeta dd {
+    margin: 5px 0 0;
+    color: var(--text);
+    font: 650 clamp(22px, 3vw, 42px) / 1.2 var(--mono-font);
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+  }
+  .homeMeta .homePublished {
+    margin-top: 10px;
+    font-size: clamp(13px, 1.5vw, 20px);
   }
   .homeUpdates {
-    margin-top: 32px;
+    border-top: 3px solid var(--line-accent);
+    background-image: repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(10% - 1px),
+      var(--grid-ink) calc(10% - 1px) 10%
+    );
   }
-  .homeUpdates > p {
+  .updatesInner {
+    max-width: 1420px;
+    margin-inline: auto;
+    padding: clamp(28px, 5vw, 66px) clamp(20px, 8vw, 130px) 50px;
+  }
+  .updatesInner > p {
+    margin: 5px 0 0;
     color: var(--muted);
     font-size: 13px;
-    line-height: 1.9;
   }
   .updateHeading {
     display: flex;
@@ -138,25 +243,47 @@ const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCo
     gap: 14px;
   }
   .updateHeading h2 {
-    font-size: 22px;
-    margin: 6px 0;
+    margin: 0;
+    font: 750 clamp(20px, 3vw, 32px) / 1.2 var(--display-font);
   }
   .updateHeading button {
     flex-shrink: 0;
   }
-  @media (max-width: 500px) {
-    .homeMeta {
-      gap: 16px;
+  @media (max-width: 650px) {
+    .homeHero {
+      align-items: end;
+      min-height: max(500px, calc(86svh - var(--app-header-size)));
     }
-  }
-  @media (max-width: 500px) {
+    .heroTerrain {
+      object-position: 77% center;
+    }
+    .homeHero::before {
+      background: linear-gradient(0deg, #0b0e0af5 0%, #0b0e0ab3 43%, transparent 100%);
+    }
+    .heroInner {
+      padding: 44px 27px;
+    }
     .homeHero h1 {
-      font-size: 32px;
+      font-size: clamp(46px, 12vw, 72px);
     }
-  }
-  @media (max-width: 500px) {
-    .homeHero #homeIntro {
-      font-size: 15px;
+    .homeActions {
+      margin-top: 24px;
+    }
+    .homeActions .button {
+      gap: 12px;
+    }
+    .homeMeta {
+      grid-template-columns: 1fr 1fr;
+    }
+    .homeMeta > div {
+      padding: 13px;
+    }
+    .homeMeta > div:nth-child(2) {
+      border-inline-end: 1px solid var(--border);
+    }
+    .homeMeta > div:last-child {
+      grid-column: 1 / -1;
+      border-top: 1px solid var(--border);
     }
   }
 </style>

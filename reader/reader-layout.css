@@ -1,4 +1,4 @@
-/* Reading workspace only: home and search keep their existing presentation. */
+/* The reading surface stays quiet while the controls use the archive's stronger framing. */
 #readerView {
   --reader-rail-width: 116px;
   display: grid;
@@ -15,6 +15,7 @@
   scroll-behavior: auto;
   scroll-padding-top: 170px;
   overflow-anchor: none;
+  background: linear-gradient(90deg, var(--panel), var(--bg) 46px);
 }
 #readerView main > * {
   max-width: 900px;
@@ -24,25 +25,27 @@
   position: sticky;
   top: 0;
   z-index: 5;
-  padding: 14px 0 12px;
+  padding: 16px 0 8px;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
-#readerView .readerTop .eyebrow {
-  display: none;
-}
 #readerView #breadcrumb {
   margin: 0;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--line-accent);
+  letter-spacing: 0.045em;
 }
 #readerView h1 {
-  margin: 6px 0 10px;
-  font-size: 25px;
+  margin: 8px 0 14px;
+  font: 730 clamp(26px, 2.8vw, 38px) / 1.22 var(--display-font);
+  letter-spacing: 0.035em;
 }
 #readerView .readerActions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
+  border-top: 1px solid var(--border);
 }
 #readerView .readerActions button {
   font-size: 12px;
@@ -61,16 +64,27 @@
 #readingProgress {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   color: var(--muted);
-  font-size: 11px;
-  line-height: 1.4;
+  font: 11px / 1.4 var(--mono-font);
 }
 #readingProgressBar {
   width: 100%;
   min-width: 0;
-  height: 4px;
+  height: 3px;
+  appearance: none;
+  border: 0;
+  background: var(--border);
   accent-color: var(--accent);
+}
+#readingProgressBar::-webkit-progress-bar {
+  background: var(--border);
+}
+#readingProgressBar::-webkit-progress-value {
+  background: var(--accent);
+}
+#readingProgressBar::-moz-progress-bar {
+  background: var(--accent);
 }
 #readingProgressLabel {
   flex: none;
@@ -91,7 +105,7 @@
   margin-bottom: 0;
 }
 #readerView #content {
-  padding-block: 16px;
+  padding-block: 18px;
 }
 #readerView article.line {
   padding: 8px 10px;
@@ -99,7 +113,7 @@
   border-radius: 0;
   background: transparent;
   border: 0;
-  border-left: 2px solid transparent;
+  border-left: 1px solid var(--grid-ink);
 }
 #readerView .line.dialogue {
   display: grid;
@@ -110,6 +124,10 @@
   display: block;
   margin: 0;
   line-height: 1.9;
+}
+#readerView .line.dialogue .lineHead {
+  padding-inline-end: 8px;
+  border-inline-end: 1px solid var(--grid-ink);
 }
 #readerView .line .speakerName {
   color: var(--speaker-color, var(--accent));
@@ -139,6 +157,7 @@
   font-size: 10px;
   line-height: 1.5;
   margin: 4px 0 0;
+  font-family: var(--mono-font);
 }
 #readerView .line.selected .lineNo {
   display: block;
@@ -243,6 +262,7 @@
   }
   #readerView main {
     padding-bottom: 80px;
+    background: var(--bg);
   }
 }
 @media (max-width: 650px) {
@@ -268,9 +288,6 @@
   #readerView .line.dialogue {
     grid-template-columns: 4.5em minmax(0, 1fr);
     gap: 9px;
-  }
-  #readerView h1 {
-    font-size: 22px;
   }
   #readerView .line p {
     font-size: var(--reading-size);
@@ -300,6 +317,7 @@
   height: auto;
   z-index: 12;
   overflow: auto;
+  box-shadow: -12px 0 32px #0002;
 }
 #readerView .inspector .panelClose {
   display: block;
@@ -378,10 +396,12 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
+  padding-block-end: 11px;
+  border-bottom: 1px solid var(--line-accent);
 }
 #readerView .notesHeading h2 {
-  font-size: 16px;
   margin: 0;
+  font: 730 20px / 1.25 var(--display-font);
 }
 #readerView .notesHeading .panelClose {
   margin: 0;

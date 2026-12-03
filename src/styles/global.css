@@ -14,6 +14,14 @@ select,
 textarea {
   font: inherit;
 }
+::selection {
+  background: var(--accent);
+  color: var(--bg);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 button,
 a,
 input,
@@ -26,7 +34,7 @@ button {
   border: 1px solid var(--border);
   color: var(--text);
   padding: 7px 12px;
-  border-radius: 5px;
+  border-radius: var(--corner);
   background: var(--surface);
 }
 button:hover {
@@ -44,7 +52,7 @@ input,
 select,
 textarea {
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--corner);
   color: var(--text);
   padding: 9px;
   width: 100%;
@@ -79,7 +87,7 @@ h1 {
 }
 h2 {
   font-size: 19px;
-  font-weight: 500;
+  font-weight: 650;
   margin: 8px 0;
 }
 h3 {
@@ -92,6 +100,7 @@ h4 {
 }
 .eyebrow {
   font-size: 10px;
+  font-family: var(--mono-font);
   letter-spacing: 2px;
   color: var(--accent);
 }
@@ -117,7 +126,7 @@ h4 {
   display: none !important;
 }
 :root {
-  --app-header-size: 86px;
+  --app-header-size: 68px;
   --app-header-height: var(--app-header-size);
 }
 :root[data-header-hidden='true'] {
@@ -131,7 +140,7 @@ h4 {
   border: 1px solid var(--border);
   color: var(--text);
   padding: 7px 12px;
-  border-radius: 5px;
+  border-radius: var(--corner);
 }
 .button:hover {
   border-color: var(--accent);
@@ -145,6 +154,11 @@ h4 {
 .pageShell {
   min-height: calc(100dvh - var(--app-header-height));
   padding: 48px max(28px, calc((100vw - 1160px) / 2)) 64px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 @media (max-width: 850px) {
   :root {

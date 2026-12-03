@@ -44,6 +44,14 @@ assert.match(
 );
 assert.doesNotMatch(pages.acknowledgements, /id="(?:readerView|homeView|notesPanel)"/);
 assert.match(pages.home, /id="homePublishedAt"[^>]*datetime=/);
+for (const html of [pages.home, pages.reader]) {
+  assert.match(html, /id="archiveStartup"/);
+  assert.match(html, /src="\/PRTS-Reader-online\/startup\.js"/);
+  assert.match(html, /\/PRTS-Reader-online\/visuals\/startup-relief\.jpg/);
+}
+assert.match(pages.home, /\/PRTS-Reader-online\/visuals\/archive-frontier\.jpg/);
+for (const asset of ['startup.js', 'visuals/startup-relief.jpg', 'visuals/archive-frontier.jpg'])
+  await access(`dist/${asset}`);
 assert.match(app, /siteUrl\(url\)/);
 for (const file of [
   'reader/app.js',

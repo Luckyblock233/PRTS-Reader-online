@@ -69,7 +69,7 @@
     max-height: none;
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--corner);
     overflow: hidden;
     background: var(--bg);
     color: var(--text);
@@ -83,7 +83,7 @@
   }
   .catalogHeader {
     padding: 14px var(--catalog-padding);
-    border-bottom: 1px solid var(--border);
+    border-bottom: 2px solid var(--line-accent);
     background: var(--panel);
   }
   .catalogHeading {
@@ -95,7 +95,7 @@
   }
   .catalogHeading h2 {
     margin: 0;
-    font-size: clamp(20px, 3vw, 26px);
+    font: 750 clamp(22px, 4vw, 32px) / 1.2 var(--display-font);
   }
   .catalogHeading button {
     min-height: 44px;
@@ -129,12 +129,20 @@
     overscroll-behavior: contain;
     padding: 12px var(--catalog-padding) 20px;
     scrollbar-gutter: stable;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(25% - 1px),
+      var(--grid-ink) calc(25% - 1px) 25%
+    );
   }
   #tree :global(details) {
     margin: 6px 0;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--corner);
     background: var(--panel);
+  }
+  #tree :global(details[open]) {
+    border-inline-start: 2px solid var(--line-accent);
   }
   #tree :global(summary) {
     padding: 12px;
@@ -145,6 +153,7 @@
   #tree :global(summary span) {
     margin-inline-start: 8px;
     font-size: 12px;
+    font-family: var(--mono-font);
   }
   #tree :global(.catalogEntries) {
     display: grid;
@@ -158,7 +167,7 @@
     padding: 8px 10px;
     font-size: 14px;
     color: var(--text);
-    border-radius: 4px;
+    border-radius: var(--corner);
     white-space: normal;
     overflow-wrap: anywhere;
   }

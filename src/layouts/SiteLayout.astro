@@ -1,5 +1,6 @@
 ---
 import SiteHeader from '../components/SiteHeader.astro';
+import ArchiveStartup from '../components/ArchiveStartup.astro';
 import OperatorLibrary from '../components/reader/OperatorLibrary.astro';
 import { sitePath } from '../lib/routes.js';
 import '../styles/theme.css';
@@ -15,6 +16,7 @@ const {
   title = '泰拉 · 纪事',
   description = '在线阅读明日方舟剧情，检索对白、收藏段落并记录观察。',
 } = Astro.props;
+const hasStartup = page !== 'acknowledgements';
 ---
 
 <!doctype html>
@@ -24,11 +26,15 @@ const {
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="description" content={description} />
     <title>{title}</title>
-    <script is:inline src={`${sitePath('preferences.js')}?v=pages-1`}></script>
+    <script is:inline src={`${sitePath('preferences.js')}?v=archive-1`}></script>
+    {hasStartup && <script is:inline src={sitePath('startup.js')}></script>}
   </head>
   <body>
-    <SiteHeader currentPage={page} />
-    <slot />
-    <OperatorLibrary />
+    <div id="archiveShell">
+      <SiteHeader currentPage={page} />
+      <slot />
+      <OperatorLibrary />
+    </div>
+    {hasStartup && <ArchiveStartup />}
   </body>
 </html>

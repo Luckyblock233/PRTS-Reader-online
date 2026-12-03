@@ -44,7 +44,7 @@
 #readerView .readerActions {
   flex-wrap: nowrap;
   overflow-x: auto;
-  padding-block: 4px;
+  padding-block: 7px;
   scrollbar-width: thin;
 }
 #readerView .readerActions > * {
@@ -56,8 +56,8 @@
   color: var(--accent);
 }
 #readerView #find {
-  flex: 0 0 120px;
-  width: 120px;
+  flex: 1 0 120px;
+  max-width: 235px;
 }
 #readerView .figureCard {
   position: relative;
@@ -119,9 +119,8 @@
     padding: 5px;
   }
   #readerView h1 {
-    font-size: 20px;
-    line-height: 1.4;
-    margin-block: 6px;
+    font-size: clamp(22px, 4.1vw, 29px);
+    margin-block: 7px 10px;
   }
   #readerView .readerActions {
     gap: 5px;

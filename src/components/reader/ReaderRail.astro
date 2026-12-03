@@ -91,11 +91,12 @@
     flex-direction: column;
     gap: 10px;
     min-width: 0;
-    padding: 10px 6px;
+    padding: 12px 8px;
     overflow: auto;
     scrollbar-width: thin;
     border-inline-end: 1px solid var(--border);
-    background: var(--panel);
+    background: repeating-linear-gradient(0deg, var(--grid-ink) 0 1px, transparent 1px 32px)
+      var(--panel);
   }
   .railTools {
     display: grid;
@@ -111,8 +112,8 @@
     min-height: 40px;
     padding: 5px;
     border: 1px solid var(--border);
-    border-radius: 5px;
-    background: var(--surface);
+    border-radius: var(--corner);
+    background: var(--panel);
     color: var(--text);
     font-size: 12px;
   }
@@ -129,6 +130,10 @@
   #readerRailToggle[aria-expanded='false'] :is(.railChevron, .railCollapseLabel),
   #readerRailToggle[aria-expanded='true'] .railExpandLabel {
     display: none;
+  }
+  .railTools > #catalogToggle {
+    border-inline-start: 2px solid var(--line-accent);
+    background: var(--surface);
   }
   .railChevron {
     width: 6px;
@@ -177,7 +182,7 @@
     overflow: auto;
     overscroll-behavior: contain;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--corner);
     background: var(--panel);
     box-shadow: 0 4px 16px #0002;
   }
@@ -234,7 +239,7 @@
       overflow: auto;
       overscroll-behavior: contain;
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: var(--corner);
       background: var(--panel);
       box-shadow: 0 4px 16px #0002;
     }

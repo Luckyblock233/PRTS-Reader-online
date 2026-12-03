@@ -8,6 +8,22 @@ Node.js 24+、npm、Python 3.10+。运行 `npm ci`、`npm run data:bootstrap`、
 
 `npm run format` 支持 Astro 组件。生产构建后运行 `node scripts/check-online.mjs`，检查三个独立页面的导航、阅读控件、静态数据和子路径兼容。
 
+## 界面图像
+
+启动页和首页使用内置 ImageGen 生成的原创地貌，发布时使用压缩后的 JPEG。启动页的字标、网格与进度条由 HTML 和 CSS 渲染，进度事件来自界面和剧情档案的初始化。
+
+`public/visuals/startup-relief.jpg` 的生成提示词如下。
+
+```text
+Wide 16:9 cinematic background plate for an original science-fiction lore archive loading UI (image only, no typography at all). Pale ice cyan and fog white, delicate pale gray-blue shadows. A low contrast, softly focused aerial macro photograph of an imagined geological survey relief model, assembled from matte translucent white rectangular cuboids and stepped terrain, cubes of many sizes clustered diagonally along top right and bottom left, with a few enormous out-of-focus cuboids cropped at bottom right. Leave broad soft bright negative space through middle and lower center for a website name and progress bar. Blueprint-like hairline grid, very subtle cyan halftone dots and printed grain fading around edges, gentle mist, high key studio light. Crisp tiny architectural silhouettes giving depth. Brand-new layout and topography. No text, numbers, letters, logos, symbols, progress bars, UI elements, people, buildings styled after real products, black borders or frames. Professional experimental visual design backdrop.
+```
+
+`public/visuals/archive-frontier.jpg` 的生成提示词如下。
+
+```text
+Wide 16:9 cinematic, original 3D terrain artwork for a public science fiction story archive website. A weathered black basalt terrain survey model made from a field of charcoal square tiles and jagged mountains rising across the right two-thirds. One small high monolithic survey station above terraces on the right, pierced by a vertical line of chartreuse light, with thin lime optical scan rings cast across the land and yellow-green light leaking between a few ground tiles. Dim smoky green horizon, almost black sky, subtle fine grain and dramatic low key volumetric lighting, incredibly tactile and precise. Composition has pronounced depth, low wide angle, content weight and brightest green light near x=76%; keep left 42 percent mostly dark muted landscape and open negative space, for readable large editorial HTML title. Mountains blend naturally into charcoal backdrop, not an image pasted into a card. Coordinated palette of military olive, graphite, acid chartreuse, washed grey. No humans, weapons, words, glyphs, logos, symbols, UI, writing, or borders. Design a unique landscape, not a reenactment of existing key art.
+```
+
 `config/scene-source.json` 锁定剧情插图与背景的来源提交及目录。更新时可用 Git 的 `--filter=blob:none` 获取目标提交，分别用 `git ls-tree --name-only <提交>:<目录>` 核对 PNG 文件名。构建使用本地索引，站点按需从固定提交读取原图。
 
 `config/story-music-source.json` 锁定配乐音源提交和可用 MP3 文件。更新时可用 `git ls-tree -r --name-only <提交> -- music dialog` 核对文件路径。`scripts/prepare.py` 从剧情包的 `story_variables.json` 提取配乐路径引用，静态导出将引用与固定音源索引一起发布。已有旧版生成数据的工作区可运行 `npm run data:bootstrap` 重新提取引用，再启动开发服务或构建站点。

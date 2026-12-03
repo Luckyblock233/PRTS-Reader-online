@@ -18,3 +18,4 @@ try {
 } catch {
   // The reader can still open when browser storage is unavailable.
 }
+window.dispatchEvent(new Event('archive:ready'));

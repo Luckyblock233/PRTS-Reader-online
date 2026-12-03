@@ -2,7 +2,7 @@
 (() => {
   const key = 'terra-reading-preferences-v1';
   const defaults = {
-    theme: 'light',
+    theme: 'dark',
     font: 'serif',
     density: 'comfortable',
     size: 'standard',

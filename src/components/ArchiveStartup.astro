@@ -1,0 +1,137 @@
+---
+import { sitePath } from '../lib/routes.js';
+const artwork = sitePath('visuals/startup-relief.jpg');
+---
+
+<section id="archiveStartup" aria-label="泰拉纪事启动" style={`--startup-art: url("${artwork}")`}>
+  <div class="startupWordmark">
+    <strong>泰拉纪事</strong>
+    <span lang="en">TERRA RECORDS</span>
+  </div>
+  <div class="startupMeter">
+    <div
+      id="startupProgress"
+      role="progressbar"
+      aria-label="启动进度"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+    ></div>
+    <p id="startupStatus">载入界面 · 0%</p>
+  </div>
+</section>
+
+<style>
+  :global(:root[data-startup='loading'] #archiveShell) {
+    visibility: hidden;
+  }
+  #archiveStartup {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    isolation: isolate;
+    overflow: hidden;
+    color: #142023;
+    background:
+      radial-gradient(ellipse at center, #f6fdfc1a 30%, #9acbd13b 100%),
+      #e5f6f8 var(--startup-art) center / cover no-repeat;
+  }
+  :global(:root[data-startup='loading']) #archiveStartup,
+  :global(:root[data-startup='ready']) #archiveStartup {
+    display: block;
+  }
+  :global(:root[data-startup='ready']) #archiveStartup {
+    animation: archive-startup-exit 260ms ease-out both;
+    pointer-events: none;
+  }
+  #archiveStartup::before {
+    position: absolute;
+    inset: clamp(16px, 3vw, 48px);
+    border: 1px solid #3658602b;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 119px, #527a8412 119px 120px),
+      repeating-linear-gradient(0deg, transparent 0 119px, #527a8412 119px 120px);
+    content: '';
+  }
+  .startupWordmark,
+  .startupMeter {
+    position: absolute;
+    inset-inline: 0;
+    margin-inline: auto;
+    text-align: center;
+  }
+  .startupWordmark {
+    top: 29%;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+  }
+  .startupWordmark strong {
+    padding-inline-start: 0.14em;
+    font: 700 clamp(44px, 6.8vw, 112px) / 1.08 var(--book-serif);
+    letter-spacing: 0.14em;
+  }
+  .startupWordmark span {
+    padding-inline-start: 0.35em;
+    font: 600 clamp(11px, 1.45vw, 21px) / 1.3 var(--mono-font);
+    letter-spacing: 0.35em;
+  }
+  .startupMeter {
+    top: 65%;
+    width: min(68vw, 800px);
+  }
+  #startupProgress {
+    position: relative;
+    height: 5px;
+    margin-inline: 5px;
+    background: repeating-linear-gradient(135deg, #36525c78 0 1px, transparent 1px 4px);
+  }
+  #startupProgress::before {
+    position: absolute;
+    inset: -4px -5px;
+    border-inline: 1px solid #142023;
+    content: '';
+  }
+  #startupProgress::after {
+    position: absolute;
+    inset: 0;
+    transform: scaleX(var(--startup-progress, 0));
+    transform-origin: left;
+    transition: transform 180ms ease-out;
+    background: #182629;
+    content: '';
+  }
+  #startupStatus {
+    margin-top: 19px;
+    font: 500 12px / 1.3 var(--mono-font);
+    font-variant-numeric: tabular-nums;
+  }
+  @keyframes archive-startup-exit {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+  @media (max-width: 650px) {
+    #archiveStartup {
+      background-position:
+        center,
+        56% center;
+    }
+    .startupMeter {
+      width: 74vw;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(:root[data-startup='ready']) #archiveStartup {
+      display: none;
+    }
+    #startupProgress::after {
+      transition: none;
+    }
+  }
+</style>

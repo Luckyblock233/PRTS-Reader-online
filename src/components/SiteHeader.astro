@@ -14,8 +14,9 @@ const links = [
 
 <header class="appHeader">
   <a class="brand" href={sitePath()} aria-label="泰拉纪事首页">
+    <span class="brandMark" aria-hidden="true"></span>
     <span>
-      泰拉 · 纪事<small>TERRA / RECORDS</small>
+      泰拉纪事<small lang="en">TERRA RECORDS</small>
     </span>
   </a>
   <nav class="appNav" aria-label="应用导航">
@@ -38,7 +39,14 @@ const links = [
     action={sitePath('reader/')}
     method="get"
   >
-    <input id="topSearchQuery" name="q" type="search" aria-label="全文检索关键词" maxlength="80" />
+    <input
+      id="topSearchQuery"
+      name="q"
+      type="search"
+      aria-label="全文检索关键词"
+      placeholder="检索剧情或发言"
+      maxlength="80"
+    />
     <button id="openGlobalSearch" type="submit">
       全文检索
     </button>
@@ -63,13 +71,13 @@ const links = [
     height: var(--app-header-size);
     display: flex;
     align-items: center;
-    gap: 18px;
-    padding: 0 28px;
+    gap: clamp(14px, 3vw, 44px);
+    padding: 0 clamp(14px, 4vw, 58px);
     border-bottom: 1px solid var(--border);
     background: var(--header);
     font-family: var(--ui-font);
     white-space: nowrap;
-    transition: transform 120ms ease;
+    transition: transform 160ms ease;
   }
   :global(:root[data-header-hidden='true']) .appHeader {
     transform: translateY(-100%);
@@ -79,41 +87,69 @@ const links = [
     display: none;
   }
   .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
     color: var(--text);
     text-decoration: none;
     white-space: nowrap;
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: 2px;
+    font: 750 18px / 1.15 var(--display-font);
+    letter-spacing: 0.08em;
+  }
+  .brandMark {
+    flex: 0 0 22px;
+    height: 22px;
+    background: currentColor;
+    color: var(--accent);
+    clip-path: polygon(
+      0 45%,
+      45% 0,
+      70% 0,
+      0 70%,
+      0 45%,
+      53% 100%,
+      30% 100%,
+      100% 30%,
+      100% 55%,
+      53% 100%
+    );
   }
   .brand small {
     display: block;
+    margin-top: 4px;
     font-size: 9px;
-    letter-spacing: 3px;
+    font-family: var(--mono-font);
+    letter-spacing: 0.15em;
     color: var(--muted);
   }
   .appNav {
     display: flex;
     align-items: center;
-    gap: 5px;
+    height: 100%;
+    gap: 2px;
   }
   .appNav a {
-    color: var(--text);
+    position: relative;
+    display: flex;
+    align-items: center;
+    color: var(--muted);
     text-decoration: none;
-    border: 1px solid transparent;
-    border-radius: 5px;
-    padding: 7px 12px;
+    padding-inline: 13px;
     white-space: nowrap;
   }
   .appNav a:hover,
   .appNav a:focus-visible {
     color: var(--accent);
-    border-color: var(--border);
   }
   .appNav a[aria-current] {
     color: var(--accent);
-    background: var(--active);
-    border-color: var(--border);
+  }
+  .appNav a[aria-current]::after {
+    position: absolute;
+    inset: auto 13px 0;
+    height: 2px;
+    background: var(--accent);
+    content: '';
   }
   .topSearch {
     display: flex;
@@ -122,12 +158,12 @@ const links = [
     margin-left: auto;
   }
   .topSearch input {
-    border-radius: 6px 0 0 6px;
+    border-radius: var(--corner) 0 0 var(--corner);
     min-width: 0;
     font-size: 13px;
   }
   .topSearch button {
-    border-radius: 0 6px 6px 0;
+    border-radius: 0 var(--corner) var(--corner) 0;
     white-space: nowrap;
     border-left: 0;
     color: var(--accent);
@@ -137,6 +173,9 @@ const links = [
   }
   #themeToggle {
     flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    padding: 0;
   }
   @media (max-width: 1150px) {
     .brand small {
@@ -150,26 +189,34 @@ const links = [
   @media (max-width: 850px) {
     .appHeader {
       flex-wrap: nowrap;
-      gap: 6px;
+      gap: 5px;
       padding-inline: 10px;
       overflow-x: auto;
       scrollbar-width: none;
     }
     .brand {
       flex: 1 0 auto;
-      font-size: 13px;
+      gap: 5px;
+      font-size: 14px;
       letter-spacing: 0;
+    }
+    .brandMark {
+      flex-basis: 13px;
+      height: 13px;
     }
     .appNav {
       flex-shrink: 0;
     }
     .appNav a {
       font-size: 12px;
-      padding: 6px;
+      padding-inline: 7px;
+    }
+    .appNav a[aria-current]::after {
+      inset-inline: 7px;
     }
     #themeToggle {
-      font-size: 11px;
-      padding: 6px;
+      width: 29px;
+      height: 29px;
     }
     .topSearch {
       display: none;
@@ -178,6 +225,7 @@ const links = [
       display: block;
       flex-shrink: 0;
       padding: 6px;
+      color: var(--text);
       font-size: 12px;
       text-decoration: none;
     }
@@ -192,6 +240,26 @@ const links = [
     }
     .appNav a {
       font-size: 11px;
+    }
+  }
+  @media (max-width: 380px) {
+    .appHeader {
+      gap: 4px;
+      padding-inline: 8px;
+    }
+    .brand {
+      font-size: 12px;
+    }
+    .appNav a {
+      padding-inline: 5px;
+    }
+    .appNav a[aria-current]::after {
+      inset-inline: 5px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .appHeader {
+      transition: none;
     }
   }
 </style>
