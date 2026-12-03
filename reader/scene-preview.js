@@ -1,4 +1,5 @@
 import { initStoryMusic } from './music-player.js';
+import { initSceneWindow } from './scene-window.js';
 import { buildSceneTimeline, sceneArtworkAt } from './story-scene.js';
 import { loadStoryArtworkResolver, storyArtworkDetails, storyArtworkLabels } from './story-art.js';
 import { buildMusicTimeline, storyMusicAt } from './story-music.js';
@@ -31,6 +32,19 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   let displayedKey;
   let displayedUrl;
   let revision = 0;
+
+  const sceneWindow = initSceneWindow({
+    panel,
+    workspace: $('readerView'),
+    changeReadingLayout(change) {
+      const scrollTop = main.scrollTop;
+      window.dispatchEvent(new Event('reader:layoutchange'));
+      change();
+      main.scrollTop = scrollTop;
+      if (focus) focus.scrollTop = main.scrollTop;
+      updateReadingLayout();
+    },
+  });
 
   function resetImage(message) {
     revision++;
@@ -100,16 +114,21 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
     if (enabled && scheduled === undefined) scheduled = requestAnimationFrame(updateViewport);
   }
 
+  function updateReadingLayout() {
+    main.style.scrollPaddingTop = enabled ? `${header.offsetHeight}px` : '';
+    schedule();
+  }
+
   function applyMode() {
     panel.hidden = !enabled;
     toggle.setAttribute('aria-pressed', String(enabled));
+    sceneWindow.refresh();
     if (enabled) void music.prepare();
     else music.disable();
-    main.style.scrollPaddingTop = enabled ? `${header.offsetHeight}px` : '';
     art = undefined;
     resetImage(chapter ? '当前段落暂无明确画面' : '正在载入本篇…');
     caption.textContent = '场景随正文切换';
-    schedule();
+    updateReadingLayout();
   }
 
   function toggleMode() {
@@ -125,7 +144,7 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   toggle.onclick = toggleMode;
   $('storySceneHide').onclick = () => {
     toggleMode();
-    $('readerToolsShow').focus({ preventScroll: true });
+    ($('readerTools').hidden ? $('readerToolsShow') : toggle).focus({ preventScroll: true });
   };
   frame.onclick = () => {
     if (displayedUrl && art && chapter)
@@ -138,11 +157,7 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   });
   for (const event of ['reader:appearance', 'reader:layoutchange'])
     window.addEventListener(event, schedule);
-  new ResizeObserver(() => {
-    if (!enabled) return;
-    main.style.scrollPaddingTop = `${header.offsetHeight}px`;
-    schedule();
-  }).observe(header);
+  new ResizeObserver(updateReadingLayout).observe(header);
   applyMode();
 
   return {

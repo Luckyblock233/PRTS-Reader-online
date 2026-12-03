@@ -58,6 +58,7 @@ for (const file of [
   'reader/figure-viewer.js',
   'reader/reading-session.js',
   'reader/scene-preview.js',
+  'reader/scene-window.js',
   'public/preferences.js',
 ]) {
   const source = await read(file);
