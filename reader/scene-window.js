@@ -59,8 +59,11 @@ export function initSceneWindow({ panel, workspace, changeReadingLayout }) {
   function render() {
     if (!floating || panel.hidden || workspace.hidden) return position;
     const rect = workspace.getBoundingClientRect();
+    const railWidth = parseFloat(
+      getComputedStyle(workspace).getPropertyValue('--reader-rail-width'),
+    );
     const bounds = {
-      left: rect.left + 12,
+      left: rect.left + (railWidth || 0) + 12,
       top: rect.top + 10,
       right: rect.right - 12,
       bottom: rect.bottom - 56,

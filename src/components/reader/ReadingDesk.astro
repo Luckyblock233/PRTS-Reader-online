@@ -31,9 +31,6 @@ import ScenePreview from './ScenePreview.astro';
       </div>
       <h1 id="title">从原文开始，理解泰拉。</h1>
       <div class="readerActions">
-        <button id="catalogToggle" aria-controls="chapterPanel" aria-expanded="false">
-          目录
-        </button>
         <button id="storySceneToggle" type="button" aria-pressed="false" aria-controls="storyScene">
           图文模式
         </button>
@@ -91,12 +88,7 @@ import ScenePreview from './ScenePreview.astro';
             <button id="clearFilters">清除筛选与查找</button>
           </div>
         </details>
-        <button
-          id="focusToggle"
-          type="button"
-          aria-pressed="false"
-          title="收起目录和笔记，保留阅读位置"
-        >
+        <button id="focusToggle" type="button" aria-pressed="false" title="收起笔记，保留阅读位置">
           专注阅读
         </button>
         <button id="inspectorToggle" type="button" aria-controls="notesPanel" aria-expanded="false">

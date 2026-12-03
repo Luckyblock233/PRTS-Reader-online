@@ -121,8 +121,7 @@ html:not([data-view='reader']) #focusFigureSlot {
   .workspace {
     height: auto;
   }
-  main,
-  .library {
+  main {
     height: calc(100dvh - var(--app-header-height));
   }
 }

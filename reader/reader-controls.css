@@ -101,6 +101,11 @@
   padding-bottom: 64px;
 }
 @media (max-width: 850px) {
+  #readerView .readerRestoreControls {
+    max-width: calc(100% - 84px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
   #readerView main {
     padding-inline: 12px;
     scroll-padding-top: 120px;

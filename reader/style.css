@@ -8,9 +8,6 @@ aside {
   overflow-y: auto;
   background: var(--panel);
 }
-.library {
-  border-right: 1px solid var(--border);
-}
 .inspector {
   border-left: 1px solid var(--border);
 }
@@ -18,14 +15,6 @@ main {
   padding: 28px 40px;
   overflow-y: auto;
   scroll-behavior: smooth;
-}
-.filters {
-  display: flex;
-  gap: 6px;
-}
-.filters select {
-  font-size: 11px;
-  padding: 7px 3px;
 }
 .readerTop {
   display: flex;
@@ -289,18 +278,13 @@ mark {
   .workspace {
     height: auto;
   }
-  main,
-  .library {
+  main {
     height: calc(100vh - 86px);
   }
 }
 @media (max-width: 650px) {
   .workspace {
     display: block;
-  }
-  .library {
-    height: 320px;
-    border-bottom: 1px solid var(--border);
   }
   main {
     height: auto;

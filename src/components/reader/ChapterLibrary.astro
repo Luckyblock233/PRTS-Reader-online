@@ -1,142 +1,233 @@
-<aside class="library" id="chapterPanel" aria-label="章节目录面板">
-  <div class="notesHeading">
-    <h2>选择章节</h2>
-    <button class="panelClose" data-close-panel type="button" aria-label="关闭章节目录">
-      关闭
-    </button>
+<dialog id="chapterPanel" class="chapterCatalog" aria-labelledby="chapterPanelTitle">
+  <header class="catalogHeader">
+    <div class="catalogHeading">
+      <h2 id="chapterPanelTitle">选择章节</h2>
+      <button id="catalogClose" type="button" autofocus>
+        返回正文
+      </button>
+    </div>
+    <div class="catalogFilters">
+      <label class="catalogQuery">
+        <span>查找章节</span>
+        <input id="catalogSearch" type="search" placeholder="活动、章节、代号…" />
+      </label>
+      <label>
+        <span>剧情类型</span>
+        <select id="type">
+          <option value="">全部类型</option>
+        </select>
+      </label>
+      <label>
+        <span>目录排序</span>
+        <select id="sort">
+          <option value="source">目录顺序</option>
+          <option value="release">活动开放时间 ↓</option>
+          <option value="activity-year">活动年份</option>
+          <option value="chronology">泰拉纪年</option>
+          <option id="storylineOption" value="storyline" hidden disabled>
+            曲谱
+          </option>
+        </select>
+      </label>
+      <label id="storylinePicker" hidden>
+        <span>曲谱乐章</span>
+        <select id="storylineSelect"></select>
+      </label>
+      <label id="activityYearPicker" hidden>
+        <span>国服开放年份</span>
+        <select id="activityYear">
+          <option value="">全部年份</option>
+        </select>
+      </label>
+      <label id="chronologyPicker" hidden>
+        <span>剧情内年份</span>
+        <select id="chronologyYear">
+          <option value="">全部年代</option>
+        </select>
+      </label>
+    </div>
+  </header>
+  <div id="catalogScroll" class="catalogScroll">
+    <nav id="tree" aria-label="章节目录"></nav>
   </div>
-  <label>
-    <input id="catalogSearch" placeholder="活动、章节、代号…" />
-  </label>
-  <div class="filters">
-    <select id="type" aria-label="剧情类型">
-      <option value="">全部类型</option>
-    </select>
-    <select id="sort" aria-label="目录排序">
-      <option value="source">目录顺序</option>
-      <option value="release">活动开放时间 ↓</option>
-      <option value="activity-year">活动年份</option>
-      <option value="chronology">泰拉纪年</option>
-      <option id="storylineOption" value="storyline" hidden disabled>
-        曲谱
-      </option>
-    </select>
-  </div>
-  <label id="storylinePicker" hidden>
-    曲谱乐章
-    <select id="storylineSelect"></select>
-  </label>
-  <label id="activityYearPicker" hidden>
-    国服开放日期（北京时间）
-    <select id="activityYear">
-      <option value="">全部年份</option>
-    </select>
-  </label>
-  <label id="chronologyPicker" hidden>
-    剧情内年份
-    <select id="chronologyYear">
-      <option value="">全部年代</option>
-    </select>
-  </label>
-  <nav id="tree" aria-label="章节目录"></nav>
-  <div class="catalogFooter">
-    <button id="catalogBackToTop" type="button" aria-label="回到目录最上方">
+  <footer class="catalogFooter">
+    <button id="catalogBackToTop" type="button">
       ↑ 目录顶部
     </button>
-  </div>
-</aside>
-
-<script>
-  const panel = document.getElementById('chapterPanel');
-  document.getElementById('catalogBackToTop')?.addEventListener('click', () => {
-    panel?.scrollTo({
-      top: 0,
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-    });
-  });
-</script>
+  </footer>
+</dialog>
 
 <style>
-  :global(#readerView[data-panel='catalog']) .library {
+  :global(html:has(#chapterPanel[open])) {
+    overflow: hidden;
+  }
+  .chapterCatalog {
+    --catalog-padding: clamp(16px, 4vw, 32px);
+    width: min(1040px, calc(100% - 48px));
+    height: min(850px, calc(100dvh - 48px));
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .chapterCatalog[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .chapterCatalog::backdrop {
+    background: #0009;
+  }
+  .catalogHeader {
+    padding: 14px var(--catalog-padding);
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .catalogHeading {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
   }
-  @media (min-width: 1151px) {
-    :global(:root:not([data-focus='on']) #readerView) .library {
-      display: flex;
-      flex-direction: column;
-    }
+  .catalogHeading h2 {
+    margin: 0;
+    font-size: clamp(20px, 3vw, 26px);
   }
-  .library > * {
-    flex-shrink: 0;
+  .catalogHeading button {
+    min-height: 44px;
+    white-space: nowrap;
   }
-  #tree {
-    flex-grow: 1;
+  .catalogFilters {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+    gap: 10px 14px;
   }
-  #storylinePicker,
-  #activityYearPicker,
-  #chronologyPicker {
-    margin: 10px 0 0;
-    font-size: 12px;
+  .catalogFilters label {
+    margin: 0;
   }
-  #storylinePicker select,
-  #activityYearPicker select,
-  #chronologyPicker select {
-    width: 100%;
-    margin-top: 4px;
-  }
-  :global(.storylineSplit) {
-    margin: 18px 0 6px;
+  .catalogFilters label > span {
+    display: block;
+    margin-bottom: 4px;
     font-size: 12px;
     color: var(--muted);
+  }
+  .catalogFilters input,
+  .catalogFilters select {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    margin: 0;
+    background: var(--bg);
+    font-size: 14px;
+  }
+  .catalogScroll {
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 12px var(--catalog-padding) 20px;
+    scrollbar-gutter: stable;
+  }
+  #tree :global(details) {
+    margin: 6px 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel);
+  }
+  #tree :global(summary) {
+    padding: 12px;
+    color: var(--text);
+    font-size: 14px;
     overflow-wrap: anywhere;
   }
-  #tree :global(.activityYearHeading) {
-    margin: 18px 0 6px;
+  #tree :global(summary span) {
+    margin-inline-start: 8px;
+    font-size: 12px;
+  }
+  #tree :global(.catalogEntries) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+    gap: 4px;
+    padding: 4px 8px 8px;
+  }
+  #tree :global(.chapter) {
+    min-height: 44px;
+    height: auto;
+    padding: 8px 10px;
     font-size: 14px;
-    font-weight: 600;
+    color: var(--text);
+    border-radius: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #tree :global(.chapter.active) {
+    color: var(--accent);
+  }
+  #tree :global(.chapter small) {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  #tree :global(.storylineSplit),
+  #tree :global(.activityYearHeading) {
+    margin: 18px 0 8px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  #tree :global(.activityDate),
+  #tree :global(.chronologyDate) {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
   }
   #tree :global(.activityDate) {
-    float: none;
     display: inline-block;
     margin-inline-start: 0.5em;
     color: var(--muted);
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-  }
-  #tree :global(.chronologyChapter) {
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
   #tree :global(.chronologyDate) {
     display: block;
     color: var(--accent);
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
   }
   #tree :global(.chronologyReference) {
     display: inline-block;
-    margin: 0 0 6px 10px;
-    font-size: 11px;
+    margin: 0 0 6px 12px;
+    font-size: 12px;
   }
   #tree :global(.chronologyUndated > details) {
-    margin-inline-start: 8px;
+    margin-inline: 8px;
   }
   .catalogFooter {
-    position: sticky;
-    bottom: 0;
-    z-index: 3;
     display: flex;
     justify-content: flex-end;
-    margin-top: 12px;
-    pointer-events: none;
+    padding: 6px var(--catalog-padding) max(6px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: var(--panel);
   }
   .catalogFooter button {
-    pointer-events: auto;
-    padding: 6px 10px;
+    min-height: 36px;
     font-size: 12px;
-    white-space: nowrap;
-    background: var(--panel);
-    box-shadow: 0 2px 8px #0001;
+  }
+  @media (max-width: 650px) {
+    .chapterCatalog {
+      width: 100%;
+      height: 100dvh;
+      border: 0;
+      border-radius: 0;
+    }
+    .catalogFilters {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .catalogQuery {
+      grid-column: 1 / -1;
+    }
+    .catalogFilters input,
+    .catalogFilters select {
+      font-size: 16px;
+    }
+    #tree :global(.catalogEntries) {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

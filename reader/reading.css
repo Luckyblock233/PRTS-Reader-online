@@ -281,7 +281,6 @@ main[tabindex='-1']:focus {
   display: block;
   height: calc(100vh - 86px);
 }
-:root[data-focus='on'] .library,
 :root[data-focus='on'] .inspector {
   display: none;
 }

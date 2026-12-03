@@ -17,7 +17,19 @@ import '../../reader/reader-controls.css';
 
 <SiteLayout page="reader" title="阅读 · 泰拉纪事">
   <div id="readerView" class="workspace">
-    <ChapterLibrary />
+    <nav class="readerRail" aria-label="阅读侧栏">
+      <button
+        id="catalogToggle"
+        type="button"
+        aria-haspopup="dialog"
+        aria-controls="chapterPanel"
+        aria-expanded="false"
+        disabled
+      >
+        <span class="catalogIcon" aria-hidden="true"></span>
+        目录
+      </button>
+    </nav>
     <ReadingDesk />
     <div id="focusFigureSlot" aria-label="专注阅读立绘"></div>
     <NotesPanel />
@@ -33,6 +45,7 @@ import '../../reader/reader-controls.css';
       </button>
     </div>
   </div>
+  <ChapterLibrary />
   <SearchPanel />
   <ChapterGallery />
   <FigureViewer />

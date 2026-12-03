@@ -142,21 +142,6 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
   return { refresh, restore, flush, visibleIndex };
 }
 
-export function revealCurrentChapter() {
-  const panel = document.getElementById('chapterPanel');
-  const chapter = panel?.querySelector('.chapter.active');
-  if (!chapter || !panel.clientHeight || chapter.closest('.chronologyUndated:not([open])')) return;
-  for (
-    let group = chapter.closest('details');
-    group && panel.contains(group);
-    group = group.parentElement.closest('details')
-  )
-    group.open = true;
-  const bounds = panel.getBoundingClientRect();
-  const target = chapter.getBoundingClientRect();
-  panel.scrollTop += target.top - bounds.top - (panel.clientHeight - target.height) / 2;
-}
-
 export function initReadingSession({ getSelected, selectLine, isLoading, notify }) {
   const panelStorageKey = 'terra-reader-panels-v1';
   const panelPrefs = {};
@@ -260,12 +245,14 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     }
     floatingPortrait = floating;
   }
+  const inspectorToggle = document.getElementById('inspectorToggle');
+  const notesClose = document.querySelector('#notesPanel [data-close-panel]');
   function syncPanels() {
     syncPortrait();
-    revealCurrentChapter();
-    document
-      .getElementById('inspectorToggle')
-      .setAttribute('aria-expanded', String(view.dataset.panel === 'notes' || pinnedVisible()));
+    inspectorToggle.setAttribute(
+      'aria-expanded',
+      String(view.dataset.panel === 'notes' || pinnedVisible()),
+    );
   }
   let lastFocus = root.dataset.focus;
   window.addEventListener('reader:appearance', () => {
@@ -281,49 +268,26 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     const position = capturePosition();
     const previous = view.dataset.panel;
     delete view.dataset.panel;
-    for (const id of ['catalogToggle', 'inspectorToggle'])
-      document.getElementById(id).setAttribute('aria-expanded', 'false');
     syncPanels();
-    if (previous && restoreFocus)
-      document
-        .getElementById(previous === 'catalog' ? 'catalogToggle' : 'inspectorToggle')
-        .focus({ preventScroll: true });
+    if (previous && restoreFocus) inspectorToggle.focus({ preventScroll: true });
     restorePosition(position);
   }
-  for (const [id, panel] of [
-    ['catalogToggle', 'catalog'],
-    ['inspectorToggle', 'notes'],
-  ]) {
-    document.getElementById(id).onclick = () => {
-      if (panel === 'notes' && pinnedVisible()) {
-        const setting = document.getElementById('notesBehavior');
-        setting.value = 'auto';
-        setting.dispatchEvent(new Event('change'));
-        return closePanel();
-      }
-      if (view.dataset.panel === panel) return closePanel();
-      const position = capturePosition();
-      closePanel(false);
-      view.dataset.panel = panel;
-      document.getElementById(id).setAttribute('aria-expanded', 'true');
-      syncPanels();
-      document
-        .querySelector(panel === 'catalog' ? '#catalogSearch' : '#notesPanel [data-close-panel]')
-        .focus({ preventScroll: true });
-      restorePosition(position);
-    };
-  }
-  document.querySelectorAll('[data-close-panel]').forEach(
-    (button) =>
-      (button.onclick = () => {
-        if (button.closest('#notesPanel') && pinnedVisible()) {
-          const setting = document.getElementById('notesBehavior');
-          setting.value = 'auto';
-          setting.dispatchEvent(new Event('change'));
-        }
-        closePanel();
-      }),
-  );
+  notesClose.onclick = () => {
+    if (pinnedVisible()) {
+      const setting = document.getElementById('notesBehavior');
+      setting.value = 'auto';
+      setting.dispatchEvent(new Event('change'));
+    }
+    closePanel();
+  };
+  inspectorToggle.onclick = () => {
+    if (view.dataset.panel === 'notes' || pinnedVisible()) return notesClose.click();
+    const position = capturePosition();
+    view.dataset.panel = 'notes';
+    syncPanels();
+    notesClose.focus({ preventScroll: true });
+    restorePosition(position);
+  };
   document.addEventListener('pointerdown', (event) => {
     if (document.querySelector('dialog[open]')) return;
     if (!(event.target instanceof Element)) return;
@@ -333,21 +297,16 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
       root.dataset.notes !== 'pinned'
     )
       closePanel(false);
-    if (view.dataset.panel === 'catalog' && !event.target.closest('#chapterPanel, #catalogToggle'))
-      closePanel(false);
     for (const id of ['readingSettings', 'readerFilters']) {
       if (!event.target.closest('#' + id)) document.getElementById(id).open = false;
     }
   });
   document.addEventListener('keydown', (event) => {
-    if (document.querySelector('dialog[open]')) return;
+    if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
     if (event.key === 'Escape' && view.dataset.panel) {
       closePanel();
       event.preventDefault();
     }
-  });
-  document.getElementById('tree').addEventListener('click', (event) => {
-    if (event.target.closest('.chapter')) closePanel();
   });
   for (const id of ['readingSettings', 'readerFilters']) {
     document.getElementById(id).addEventListener('toggle', (event) => {

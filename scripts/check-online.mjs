@@ -36,6 +36,8 @@ for (const [name, html] of Object.entries(pages)) {
 }
 assert.doesNotMatch(pages.home, /id="(?:readerView|searchView|notesPanel)"/);
 assert.doesNotMatch(pages.reader, /id="homeView"/);
+assert.match(pages.reader, /<dialog\b[^>]*\bid="chapterPanel"/);
+assert.equal([...pages.reader.matchAll(/id="catalogToggle"/g)].length, 1);
 assert.match(
   pages.reader,
   /data-excerpt-base="(?:https?:\/\/[^/"]+)?\/PRTS-Reader-online\/reader\/"/,
@@ -47,6 +49,7 @@ for (const file of [
   'reader/app.js',
   'reader/activity-calendar.js',
   'reader/application.js',
+  'reader/chapter-catalog.js',
   'reader/chapter-gallery.js',
   'reader/corpus-search.js',
   'reader/excerpt-export.js',
