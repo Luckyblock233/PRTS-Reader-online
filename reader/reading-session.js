@@ -257,11 +257,46 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     findToggle,
     railToggle,
   ].map((control) => ({ control, home: control.parentElement }));
-  const railMenus = [...rail.querySelectorAll('.railMenu')];
   const narrow = matchMedia('(max-width: 850px)');
-  function closeRailMenus() {
-    railMenus.forEach((menu) => (menu.open = false));
+  let railPopover;
+  function placeRailPopover() {
+    if (!railPopover || narrow.matches) return;
+    const { trigger, panel } = railPopover;
+    const edge = rail.getBoundingClientRect();
+    const top = trigger.getBoundingClientRect().top - edge.top;
+    const inset = 8;
+    const offset = Math.max(inset, Math.min(top, edge.height - panel.offsetHeight - inset));
+    panel.style.setProperty('--rail-popover-top', `${offset}px`);
   }
+  function closeRailPopover(restoreFocus = false) {
+    if (!railPopover) return false;
+    const { trigger, panel } = railPopover;
+    railPopover = undefined;
+    panel.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) trigger.focus({ preventScroll: true });
+    return true;
+  }
+  for (const trigger of rail.querySelectorAll('.railPopoverToggle')) {
+    const panel = document.getElementById(trigger.getAttribute('aria-controls'));
+    const body = panel.querySelector('.railPopoverBody');
+    const close = panel.querySelector('.railPopoverClose');
+    trigger.onclick = () => {
+      if (railPopover?.trigger === trigger) return closeRailPopover(true);
+      closeRailPopover();
+      closeSiteNav();
+      railPopover = { trigger, panel };
+      panel.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      body.scrollTop = 0;
+      placeRailPopover();
+      close.focus({ preventScroll: true });
+    };
+    close.onclick = () => closeRailPopover(true);
+  }
+  window.addEventListener('resize', placeRailPopover);
+  railTools.addEventListener('scroll', placeRailPopover, { passive: true });
+
   function closeSiteNav(restoreFocus = false) {
     if (narrow.matches || siteNav.hidden) return false;
     siteNav.hidden = true;
@@ -270,8 +305,10 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     return true;
   }
   function setRailCollapsed(collapsed) {
-    const restoreFocus = collapsed && railTools.contains(document.activeElement);
-    if (collapsed) closeRailMenus();
+    const focused = document.activeElement;
+    const restoreFocus =
+      collapsed && (railTools.contains(focused) || railPopover?.panel.contains(focused));
+    if (collapsed) closeRailPopover();
     view.dataset.rail = collapsed ? 'collapsed' : 'expanded';
     railTools.hidden = collapsed;
     const label = `${collapsed ? '展开' : '收起'}${narrow.matches ? '阅读工具' : '侧栏'}`;
@@ -281,6 +318,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     if (restoreFocus) railToggle.focus({ preventScroll: true });
   }
   function syncToolLocations() {
+    closeRailPopover(true);
     const focused = document.activeElement;
     const wasMovable = movableControls.some(({ control }) => control.contains(focused));
     const wasSiteControl = siteHome.contains(focused) || siteNav.contains(focused);
@@ -314,6 +352,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   };
   siteToggle.onclick = () => {
     if (closeSiteNav(true)) return;
+    closeRailPopover();
     siteNav.hidden = false;
     siteToggle.setAttribute('aria-expanded', 'true');
     firstSiteLink.focus({ preventScroll: true });
@@ -330,15 +369,15 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     closeSiteNav();
     closeFind(false);
     if (narrow.matches) setRailCollapsed(true);
-    else closeRailMenus();
+    else closeRailPopover();
   });
   catalog.addEventListener('click', () => {
     closeSiteNav();
-    closeRailMenus();
+    closeRailPopover();
   });
   railTools.addEventListener('click', (event) => {
     const button = event.target.closest('button');
-    if (button && !button.closest('.railMenu')) closeRailMenus();
+    if (button && !button.matches('.railPopoverToggle')) closeRailPopover();
     if (narrow.matches && button?.matches('#storySceneToggle, #figureToggle'))
       setRailCollapsed(true);
   });
@@ -432,15 +471,23 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     if (!(event.target instanceof Element)) return;
     if (!siteHome.contains(event.target)) closeSiteNav();
     if (
+      railPopover &&
+      ![railPopover.panel, railPopover.trigger].some((el) => el.contains(event.target))
+    )
+      closeRailPopover();
+    if (
       view.dataset.panel === 'notes' &&
       !event.target.closest('#notesPanel, #readerRail, #mobileReaderBar') &&
       root.dataset.notes !== 'pinned'
     )
       closePanel(false);
-    if (!rail.contains(event.target) && !railToggle.contains(event.target)) {
-      if (narrow.matches && !railTools.hidden) setRailCollapsed(true);
-      else closeRailMenus();
-    }
+    if (
+      narrow.matches &&
+      !railTools.hidden &&
+      !rail.contains(event.target) &&
+      !railToggle.contains(event.target)
+    )
+      setRailCollapsed(true);
   });
   document.addEventListener('keydown', (event) => {
     if (
@@ -450,8 +497,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
       document.querySelector('dialog[open]')
     )
       return;
-    const menu = railMenus.find((item) => item.open);
-    if (closeSiteNav(true)) {
+    if (closeRailPopover(true) || closeSiteNav(true)) {
       event.preventDefault();
       return;
     }
@@ -459,10 +505,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
       setRailCollapsed(true);
       railToggle.focus({ preventScroll: true });
     } else if (!findPanel.hidden) closeFind();
-    else if (menu) {
-      menu.open = false;
-      menu.querySelector('summary').focus({ preventScroll: true });
-    } else if (view.dataset.panel === 'notes') closePanel();
+    else if (view.dataset.panel === 'notes') closePanel();
     else return;
     event.preventDefault();
   });

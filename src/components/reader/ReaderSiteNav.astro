@@ -25,12 +25,16 @@ const links = [
 <style>
   .readerSiteHome {
     position: relative;
+    justify-self: start;
     min-width: 0;
+  }
+  :global(#readerView[data-rail='collapsed']) .readerSiteHome {
+    justify-self: stretch;
   }
   #readerSiteToggle {
     width: 100%;
-    min-height: 44px;
-    padding: 4px 6px;
+    min-height: 34px;
+    padding: 4px 7px;
     color: var(--text);
     background: var(--surface);
     font-size: 12px;

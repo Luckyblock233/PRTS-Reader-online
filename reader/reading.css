@@ -75,33 +75,6 @@ pre {
   font-family: var(--ui-font);
   font-weight: 600;
 }
-.readingControls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: -3px 0 22px;
-  padding: 0 0 16px;
-  border-bottom: 1px solid var(--border);
-}
-.readingControls label {
-  font-size: 12px;
-  margin: 0 3px 0 0;
-}
-.readingControls select {
-  width: auto;
-  max-width: 145px;
-  font-size: 12px;
-  padding: 7px 10px;
-}
-.readingControls button {
-  font-size: 12px;
-}
-.readingControls button[aria-pressed='true'] {
-  background: var(--active);
-  border-color: var(--accent);
-  color: var(--accent);
-}
 .appearanceHint {
   font-size: 11px;
   color: var(--muted);

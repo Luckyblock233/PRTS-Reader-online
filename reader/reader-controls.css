@@ -136,6 +136,24 @@
   background: color-mix(in srgb, var(--accent) 86%, var(--text));
 }
 
+#readerView:not([data-rail='collapsed']) #readerCatalogHome #catalogToggle {
+  justify-content: flex-start;
+  min-height: 51px;
+  padding-inline: 11px;
+  font-size: 16px;
+}
+
+#readerView:not([data-rail='collapsed']) #readerCatalogHome #catalogToggle::after {
+  width: 7px;
+  height: 7px;
+  margin-inline-start: auto;
+  margin-inline-end: 3px;
+  border-block-start: 1px solid currentColor;
+  border-inline-end: 1px solid currentColor;
+  transform: rotate(45deg);
+  content: '';
+}
+
 .catalogCompactLabel,
 #readerView[data-rail='collapsed'] #readerCatalogHome .catalogLabel,
 :root[data-focus='on'] #readerCatalogHome .catalogLabel,

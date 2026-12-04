@@ -282,33 +282,33 @@ function renderChapterContext(meta) {
   $('subtitle').textContent =
     `${type} · ${meta.textCount} 条含文本记录 · ${meta.speakers.length} 个发言标签`;
 
-  $('railGroupName').textContent = event;
+  const currentTitle = $('railCurrentTitle');
+  currentTitle.textContent = meta.title;
+  $('railGroupName').textContent = [event, meta.code, meta.tag].filter(Boolean).join(' · ');
   $('railChapterPosition').textContent = `${position + 1} / ${siblings.length}`;
   const list = $('railChapters');
   const restoreFocus = list.contains(document.activeElement);
   const previewLimit = 3;
   const first = Math.max(0, Math.min(position - 1, siblings.length - previewLimit));
-  const nearby = siblings.slice(first, first + previewLimit).map((chapter) => {
-    const active = chapter.id === meta.id;
-    const row = make('li');
-    const entry = make(active ? 'span' : 'button', 'railChapter', chapter.title);
-    const label = [chapter.code, chapter.tag].filter(Boolean).join(' · ');
-    if (label) entry.append(make('small', '', label));
-    if (active) {
-      entry.setAttribute('aria-current', 'page');
-      entry.tabIndex = -1;
-    } else {
+  const nearby = siblings
+    .slice(first, first + previewLimit)
+    .filter((chapter) => chapter.id !== meta.id)
+    .map((chapter) => {
+      const row = make('li');
+      const entry = make('button', 'railChapter', chapter.title);
+      const label = [chapter.code, chapter.tag].filter(Boolean).join(' · ');
+      if (label) entry.append(make('small', '', label));
       entry.type = 'button';
       entry.onclick = () => navigate(chapter.id);
-    }
-    row.append(entry);
-    return row;
-  });
+      row.append(entry);
+      return row;
+    });
   list.replaceChildren(...nearby);
+  $('railNearby').hidden = !nearby.length;
   $('railGroupCatalog').hidden = siblings.length <= previewLimit;
   $('railGroupCatalogLabel').textContent = `查看本组 ${siblings.length} 篇`;
   $('railContext').hidden = false;
-  if (restoreFocus) list.querySelector('[aria-current]')?.focus({ preventScroll: true });
+  if (restoreFocus) currentTitle.focus({ preventScroll: true });
 
   for (const [control, chapter] of [
     ['prev', siblings[position - 1]],

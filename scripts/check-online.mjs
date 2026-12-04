@@ -53,10 +53,19 @@ assert.deepEqual(
     (path) => '/PRTS-Reader-online/' + path,
   ),
 );
-assert.match(
-  pages.reader,
-  /<details\b[^>]*id="readingSettings"[^>]*>[\s\S]*?id="readerThemeToggle"/,
-);
+for (const [id, control] of [
+  ['readerFilters', 'mode'],
+  ['readingSettings', 'readerThemeToggle'],
+]) {
+  assert.match(
+    pages.reader,
+    new RegExp(`<button\\b[^>]*id="${id}Toggle"[^>]*aria-controls="${id}"`),
+  );
+  const panel = pages.reader.match(
+    new RegExp(`<section\\b[^>]*id="${id}"[^>]*role="dialog"[^>]*>([\\s\\S]*?)</section>`),
+  );
+  assert.match(panel?.[1] ?? '', new RegExp(`id="${control}"`));
+}
 assert.match(pages.reader, /<dialog\b[^>]*\bid="operatorDialog"/);
 assert.match(pages.operators, /<main\b[^>]*\bid="operatorPage"/);
 for (const name of ['home', 'operators', 'acknowledgements']) {
@@ -65,6 +74,10 @@ for (const name of ['home', 'operators', 'acknowledgements']) {
 assert.match(pages.reader, /<dialog\b[^>]*\bid="chapterPanel"/);
 assert.doesNotMatch(pages.reader, /id="chapterGallery[^"]*"/);
 assert.equal([...pages.reader.matchAll(/id="catalogToggle"/g)].length, 1);
+assert.match(
+  pages.reader,
+  /id="catalogToggle"[\s\S]*?id="railCurrentTitle"[\s\S]*?id="railChapters"/,
+);
 for (const [button, target] of [
   ['catalogFilterToggle', 'catalogFilters'],
   ['catalogCurrent', 'catalogStage'],
