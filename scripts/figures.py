@@ -7,6 +7,7 @@ import argparse
 import collections
 import hashlib
 import json
+import subprocess
 import threading
 from data_store import dataset_dir
 
@@ -179,12 +180,34 @@ def seed(limit):
     )
 
 
+def write_path_list(repository):
+    source = load(ROOT / "config/figure-source.json")
+    git = ["git", "-C", str(repository)]
+    tree = subprocess.check_output(
+        [*git, "rev-parse", f"{source['commit']}:{source['directory']}"], text=True
+    ).strip()
+    if tree != source["directoryTree"]:
+        raise ValueError("立绘目录与固定资源快照不一致")
+    paths = subprocess.check_output([*git, "ls-tree", "-r", "--name-only", "-z", tree])
+    files = sorted(
+        path for path in paths.decode("utf-8").split("\0") if path.lower().endswith(".png")
+    )
+    if not files or any("\n" in path or "\r" in path for path in files):
+        raise ValueError("无法生成有效的立绘路径清单")
+    (ROOT / "config/figure-paths.txt").write_text(
+        "\n".join([tree, *files, ""]), encoding="utf-8", newline="\n"
+    )
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--seed", type=int, default=40)
     parser.add_argument("--ref")
+    parser.add_argument("--path-list-from", type=Path)
     args = parser.parse_args()
-    if args.ref:
+    if args.path_list_from:
+        write_path_list(args.path_list_from)
+    elif args.ref:
         print(json.dumps(resolve(args.ref), ensure_ascii=False))
     else:
         seed(args.seed)

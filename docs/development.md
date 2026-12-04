@@ -8,6 +8,8 @@ Node.js 24+、npm、Python 3.10+。运行 `npm ci`、`npm run data:bootstrap`、
 
 `npm run format` 支持 Astro 组件。生产构建后运行 `node scripts/check-online.mjs`，检查四个独立页面的导航、阅读控件、静态数据和子路径兼容。
 
+更新 `config/figure-source.json` 的立绘快照后，可用 `python scripts/figures.py --path-list-from <资源仓库路径>` 从对应 Git 目录树重建 `config/figure-paths.txt`。资源仓库可用 `--filter=blob:none` 获取目录树。浏览器使用这份清单定位图片，PNG 仍从固定版本的上游仓库加载。
+
 ## 界面图像
 
 启动页和首页使用内置 ImageGen 生成的原创地貌，发布时使用压缩后的 JPEG。启动页的字标、网格与进度条由 HTML 和 CSS 渲染，进度事件来自界面和剧情档案的初始化。

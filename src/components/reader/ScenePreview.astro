@@ -31,17 +31,20 @@
       <span aria-hidden="true">×</span>
     </button>
   </div>
-  <button
-    id="storySceneOpen"
-    class="storySceneFrame"
-    type="button"
-    aria-label="查看当前场景大图"
-    aria-haspopup="dialog"
-    aria-controls="figureViewer"
-    disabled
-  >
-    <span id="storyScenePlaceholder">当前段落暂无明确画面</span>
-  </button>
+  <div class="storySceneStage">
+    <button
+      id="storySceneOpen"
+      class="storySceneFrame"
+      type="button"
+      aria-label="查看当前场景大图"
+      aria-haspopup="dialog"
+      aria-controls="figureViewer"
+      disabled
+    >
+      <span id="storyScenePlaceholder">当前段落暂无明确画面</span>
+    </button>
+    <div id="storySceneCast" class="storySceneCast" aria-hidden="true"></div>
+  </div>
   <div
     id="storySceneWindowTools"
     class="storySceneWindowTools"
@@ -91,11 +94,20 @@
     overscroll-behavior: contain;
     box-shadow: 0 8px 26px rgb(0 0 0 / 22%);
   }
+  .storySceneStage {
+    --scene-stage-height: clamp(64px, 18dvh, 168px);
+    position: relative;
+    flex: none;
+    isolation: isolate;
+  }
+  .storyScene[data-floating] .storySceneStage {
+    --scene-stage-height: max(52px, calc(var(--scene-window-width, 320px) * 0.5625));
+  }
   #storySceneOpen {
     display: grid;
     place-items: center;
     width: 100%;
-    height: clamp(64px, 18dvh, 168px);
+    height: var(--scene-stage-height);
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -114,16 +126,60 @@
     outline: 2px solid var(--accent);
     outline-offset: -3px;
   }
-  .storyScene[data-floating] #storySceneOpen {
-    height: calc(var(--scene-window-width, 320px) * 0.5625);
-    min-height: 52px;
-  }
   .storySceneFrame :global(img) {
     display: block;
     width: 100%;
     height: 100%;
     min-height: 0;
     object-fit: contain;
+  }
+  .storySceneCast {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(100%, calc(var(--scene-stage-height) * var(--scene-art-ratio, 16 / 9)));
+    aspect-ratio: var(--scene-art-ratio, 16 / 9);
+    overflow: hidden;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .storySceneCast :global(.storySceneActor) {
+    position: absolute;
+    bottom: var(--actor-y);
+    left: var(--actor-x);
+    width: 88%;
+    height: 100%;
+    opacity: var(--actor-opacity);
+    transform: translateX(-50%) scale(var(--actor-scale));
+    transform-origin: center bottom;
+  }
+  .storySceneCast :global(.storySceneActor img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+  }
+  .storySceneCast :global(.storySceneActor[data-speaking]) {
+    z-index: 1;
+  }
+  .storySceneCast:has(:global([data-speaking][data-ready]))
+    :global(.storySceneActor:not([data-speaking])) {
+    opacity: calc(var(--actor-opacity) * 0.62);
+    filter: brightness(0.55) saturate(0.65);
+  }
+  .storySceneStage:has(:global(.storySceneActor[data-ready])) #storySceneOpen:disabled {
+    background: radial-gradient(ellipse at 50% 90%, var(--surface), var(--panel) 80%);
+  }
+  .storySceneStage:has(:global(.storySceneActor[data-ready])) #storyScenePlaceholder {
+    visibility: hidden;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .storySceneCast :global(.storySceneActor) {
+      transition:
+        opacity 180ms var(--archive-ease),
+        filter 180ms var(--archive-ease);
+    }
   }
   .storySceneToolbar,
   .storySceneWindowTools {

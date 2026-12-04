@@ -1,7 +1,5 @@
 import { storyImageCue } from './story-art.js';
-import { singleBranchOption, timelineChangeAt } from './story-timeline.js';
-
-const sceneBoundaries = new Set(['endofopt', 'gridbg', 'largebg', 'verticalbg', 'video']);
+import { sceneBoundaries, singleBranchOption, timelineChangeAt } from './story-timeline.js';
 
 export function buildSceneTimeline(lines) {
   const changes = [];

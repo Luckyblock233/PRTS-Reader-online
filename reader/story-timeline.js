@@ -1,3 +1,5 @@
+export const sceneBoundaries = new Set(['endofopt', 'gridbg', 'largebg', 'verticalbg', 'video']);
+
 export function singleBranchOption(value) {
   if (typeof value !== 'string') return null;
   const options = value

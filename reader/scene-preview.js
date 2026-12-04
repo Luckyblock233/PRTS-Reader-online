@@ -1,5 +1,7 @@
 import { initStoryMusic } from './music-player.js';
+import { initSceneCast } from './scene-cast.js';
 import { initSceneWindow } from './scene-window.js';
+import { buildCastTimeline, speakingSlot, storyCastAt } from './story-cast.js';
 import { buildSceneTimeline, sceneArtworkAt } from './story-scene.js';
 import { loadStoryArtworkResolver, storyArtworkDetails, storyArtworkLabels } from './story-art.js';
 import { buildMusicTimeline, storyMusicAt } from './story-music.js';
@@ -14,6 +16,8 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   const frame = $('storySceneOpen');
   const placeholder = $('storyScenePlaceholder');
   const caption = $('storySceneCaption');
+  const castLayer = $('storySceneCast');
+  const cast = initSceneCast(castLayer);
   const music = initStoryMusic();
   let enabled = false;
   try {
@@ -24,6 +28,7 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
 
   let chapter;
   let timeline;
+  let castTimeline;
   let musicTimeline;
   let focus;
   let scheduled;
@@ -50,6 +55,7 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
     displayedKey = displayedUrl = null;
     frame.disabled = true;
     frame.querySelector('img')?.remove();
+    castLayer.style.removeProperty('--scene-art-ratio');
     placeholder.textContent = message;
     placeholder.hidden = false;
   }
@@ -82,6 +88,7 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
       img.onload = () => {
         if (ticket !== revision) return;
         displayedUrl = url;
+        castLayer.style.setProperty('--scene-art-ratio', img.naturalWidth / img.naturalHeight);
         placeholder.hidden = true;
         frame.append(img);
         frame.disabled = false;
@@ -104,8 +111,13 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
     if (focus && Math.abs(main.scrollTop - focus.scrollTop) > 0.5) focus = null;
     const index = focus?.index ?? visibleIndex();
     timeline ??= buildSceneTimeline(chapter.lines);
+    castTimeline ??= buildCastTimeline(chapter.lines);
     musicTimeline ??= buildMusicTimeline(chapter.lines);
-    void display(sceneArtworkAt(timeline, index));
+    const artwork = sceneArtworkAt(timeline, index);
+    const stage = storyCastAt(castTimeline, index);
+    void display(artwork);
+    if (artwork?.kind === 'image') cast.clear();
+    else cast.show(stage.actors, focus ? speakingSlot(stage, chapter.lines[focus.index]) : null);
     music.setCue(storyMusicAt(musicTimeline, index));
   }
 
@@ -121,6 +133,7 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
     else music.disable();
     art = undefined;
     resetImage(chapter ? '当前段落暂无明确画面' : '正在载入本篇…');
+    cast.clear();
     caption.textContent = '场景随正文切换';
     schedule();
   }
@@ -149,6 +162,7 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   main.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('reader:viewchange', () => {
     music.setCue(null);
+    cast.clear();
     schedule();
   });
   for (const event of ['reader:appearance', 'reader:layoutchange'])
@@ -159,7 +173,7 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   return {
     setChapter(next) {
       chapter = next;
-      timeline = musicTimeline = focus = art = undefined;
+      timeline = castTimeline = musicTimeline = focus = art = undefined;
       music.setCue(null);
       if (enabled) applyMode();
     },
