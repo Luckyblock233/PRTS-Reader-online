@@ -12,7 +12,9 @@ DATE = re.compile(
 CALENDAR = re.compile(r"^(?:泰拉(?:历|纪元|纪年)\s*)?")
 RANGE = re.compile(r"^\s*(?:[—–－~～-]+|至|到)\s*")
 BARE_RANGE_START = re.compile(r"^([1-9][0-9]{2,3})(?=\s*[—–－~～至到-])")
-CLOCK = re.compile(r"[0-9]{1,2}[:：][0-9]{2}(?::[0-9]{2})?(?:\s*[AP]\.?\s*M\.?)?(?:\s*[晴雨雪阴])?", re.I)
+CLOCK = re.compile(
+    r"[0-9]{1,2}[:：][0-9]{2}(?::[0-9]{2})?(?:\s*[AP]\.?\s*M\.?)?(?:\s*[晴雨雪阴])?", re.I
+)
 TAGS = re.compile(r"<[^>]*>")
 PANEL_BREAK = re.compile(r"</>|\\n|\n")
 MONTH_DAYS = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)

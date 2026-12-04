@@ -23,7 +23,13 @@ class ChronologyTests(TestCase):
 
     def test_location_stamps_and_standalone_dates_retain_exact_script_indexes(self):
         script = [
-            line(3, "<p=1>场景一</><p=2>1099年5月</>", "animtext", "text", name="group_location_stamp"),
+            line(
+                3,
+                "<p=1>场景一</><p=2>1099年5月</>",
+                "animtext",
+                "text",
+                name="group_location_stamp",
+            ),
             line(4, "1099年5月"),
             line(7, "1099年6月，曾举办过庆典"),
             line(8, "1099年6月", "name", "dialogue"),
@@ -31,14 +37,22 @@ class ChronologyTests(TestCase):
             line(13, "1096年后", "Subtitle", "text"),
         ]
         anchors = chapter_chronology("chapter", script)
-        self.assertEqual([(item["index"], item["label"]) for item in anchors], [(3, "1099年5月"), (12, "1100年初")])
+        self.assertEqual(
+            [(item["index"], item["label"]) for item in anchors],
+            [(3, "1099年5月"), (12, "1100年初")],
+        )
         self.assertTrue(all(item["chapterId"] == "chapter" for item in anchors))
 
     def test_reviewed_date_only_uses_a_unique_matching_source_line(self):
         reference = {"title": "年表", "url": "https://example.org/timeline"}
         reviewed = [{"match": "12月23日。", "date": "1096年12月23日", "reference": reference}]
         self.assertEqual(chapter_chronology("chapter", [line(50, "12月22日。")], reviewed), [])
-        self.assertEqual(chapter_chronology("chapter", [line(18, "12月23日。"), line(40, "12月23日。")], reviewed), [])
+        self.assertEqual(
+            chapter_chronology(
+                "chapter", [line(18, "12月23日。"), line(40, "12月23日。")], reviewed
+            ),
+            [],
+        )
         anchor = chapter_chronology("chapter", [line(21, "  12月23日。")], reviewed)[0]
         self.assertEqual(anchor["index"], 21)
         self.assertEqual(anchor["reference"], reference)
