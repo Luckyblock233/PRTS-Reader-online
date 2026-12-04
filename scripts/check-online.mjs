@@ -74,14 +74,30 @@ for (const name of ['home', 'operators', 'acknowledgements']) {
 assert.match(pages.reader, /<dialog\b[^>]*\bid="chapterPanel"/);
 assert.doesNotMatch(pages.reader, /id="chapterGallery[^"]*"/);
 assert.equal([...pages.reader.matchAll(/id="catalogToggle"/g)].length, 1);
+const readerRail =
+  pages.reader.match(/<aside\b[^>]*\bid="readerRail"[^>]*>([\s\S]*?)<\/aside>/)?.[1] ?? '';
 assert.match(
-  pages.reader,
-  /id="catalogToggle"[\s\S]*?id="railCurrentTitle"[\s\S]*?id="railChapters"/,
+  readerRail,
+  /<button\b[^>]*\bid="catalogToggle"[^>]*\baria-controls="chapterPanel"[^>]*>[\s\S]*?<section\b[^>]*\bid="railContext"/,
+  'reader: the chapter catalog entry should precede the current chapter section',
+);
+const railContext =
+  readerRail.match(
+    /<section\b[^>]*\bid="railContext"[^>]*\baria-labelledby="railCurrentTitle"[^>]*>([\s\S]*?)<\/section>/,
+  )?.[1] ?? '';
+assert.match(
+  railContext,
+  /\bid="railChapterPosition"[\s\S]*?\bid="railCurrentTitle"[^>]*\baria-current="page"/,
+  'reader: missing group position or current chapter marker',
+);
+assert.match(
+  railContext,
+  /<button\b[^>]*\bid="railGroupCatalog"[^>]*\baria-controls="chapterPanel"/,
+  'reader: missing the current group catalog entry',
 );
 for (const [button, target] of [
   ['catalogFilterToggle', 'catalogFilters'],
   ['catalogCurrent', 'catalogStage'],
-  ['railGroupCatalog', 'chapterPanel'],
 ])
   assert.match(
     pages.reader,
