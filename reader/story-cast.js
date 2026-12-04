@@ -144,9 +144,30 @@ export function storyCastAt(timeline, index) {
   return timelineChangeAt(timeline, index) ?? emptyCast;
 }
 
-export function speakingSlot(cast, line) {
-  const ref = line?.kind === 'dialogue' && line.speaker ? figureRef(line.raw?.figure_art) : '';
-  if (!ref) return null;
+function focusedSpeechSlot(cast, line, lines) {
+  const cue = lines[cast.index];
+  if (!Object.hasOwn(cue?.raw?.attributes ?? {}, 'focus')) return null;
+  const focused = cast.actors.find(({ slot }) => slot === cast.focus);
+  if (!focused) return null;
+
+  // An explicit focus cue applies to the following turn of dialogue.
+  for (let index = cast.index + 1; index < line.index; index++) {
+    const previous = lines[index];
+    if (previous?.kind !== 'dialogue' || !previous.speaker) continue;
+    const ref = figureRef(previous.raw?.figure_art);
+    if (
+      previous.speaker !== line.speaker ||
+      (ref && figureFamily(ref) !== figureFamily(focused.ref))
+    )
+      return null;
+  }
+  return focused.slot;
+}
+
+export function speakingSlot(cast, line, lines = []) {
+  if (line?.kind !== 'dialogue' || !line.speaker) return null;
+  const ref = figureRef(line.raw?.figure_art);
+  if (!ref) return focusedSpeechSlot(cast, line, lines);
   const exact = cast.actors.filter((actor) => actor.ref.toLowerCase() === ref.toLowerCase());
   const matches = exact.length
     ? exact

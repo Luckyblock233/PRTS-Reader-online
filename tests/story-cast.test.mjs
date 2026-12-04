@@ -96,3 +96,29 @@ test('only a supported onstage portrait is highlighted and script focus breaks e
   assert.equal(speakingSlot(storyCastAt(cast, 6), speech(null)), null);
   assert.equal(speakingSlot(storyCastAt(cast, 6), { kind: 'narration' }), null);
 });
+
+test('an explicit focus cue covers one speaking turn when dialogue has no portrait reference', () => {
+  const line = (index, speaker, ref) => ({ ...speech(ref), index, speaker });
+  const lines = [
+    command(0, 'CharSlot', { slot: 'left', name: 'guard' }),
+    command(1, 'CharSlot', { slot: 'right', name: 'visitor', focus: 'r' }),
+    line(2, '访客'),
+    line(3, '访客'),
+    line(4, '场外人物'),
+    line(5, '访客'),
+    command(6, 'CharSlot', { slot: 'left', focus: 'l' }),
+    line(7, '保安', 'offstage'),
+    line(8, '保安'),
+    command(9, 'CharSlot', { slot: 'right', focus: 'r' }),
+    line(10, '访客', 'guard'),
+    command(11, 'CharSlot', { slot: 'right', name: 'replacement' }),
+    line(12, '保安'),
+  ];
+  const cast = buildCastTimeline(lines);
+  const speaking = (index) => speakingSlot(storyCastAt(cast, index), lines[index], lines);
+
+  assert.equal(speaking(2), 'right');
+  assert.equal(speaking(3), 'right');
+  for (const index of [4, 5, 7, 8, 12]) assert.equal(speaking(index), null);
+  assert.equal(speaking(10), 'left');
+});

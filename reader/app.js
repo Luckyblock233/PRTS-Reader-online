@@ -163,7 +163,7 @@ function renderContent() {
   if (mode === 'raw') {
     root.append(make('pre', '', JSON.stringify(current.raw, null, 2)));
     readingProgress.refresh();
-    scenePreview.followViewport();
+    scenePreview.refresh();
     return;
   }
   let count = 0;
@@ -229,7 +229,7 @@ function renderContent() {
   }
   if (!count) root.append(make('div', 'empty', '当前条件下没有段落。可清除筛选。'));
   readingProgress.refresh();
-  scenePreview.followViewport();
+  scenePreview.refresh();
 }
 function rememberPosition(index, anchorIndex, anchorOffset) {
   resumePosition = { chapterId: current.meta.id, index, anchorIndex, anchorOffset };
@@ -250,7 +250,7 @@ function selectLine(index, preserveLocation = false) {
   $('bookmark').textContent = rec()?.bookmark ? '★ 已收藏' : '☆ 收藏段落';
   if (!preserveLocation)
     history.replaceState(history.state, '', `${location.pathname}#${current.meta.id}/${index}`);
-  scenePreview.focusAt(index);
+  scenePreview.refresh();
   rememberPosition(index, resumePosition?.anchorIndex, resumePosition?.anchorOffset);
 }
 function jump(index, preserveLocation = false) {
@@ -383,7 +383,7 @@ async function navigate(
     }
     readingProgress.restore(anchorIndex, anchorOffset);
     if (anchorIndex !== undefined) {
-      scenePreview.followViewport();
+      scenePreview.refresh();
       rememberPosition(selected?.index ?? null, anchorIndex, anchorOffset);
     }
     try {
@@ -564,6 +564,7 @@ const readingProgress = initReadingProgress({
 });
 const scenePreview = initScenePreview({
   visibleIndex: readingProgress.visibleIndex,
+  getSelected: () => selected,
   isReading,
   openImage,
 });
@@ -602,7 +603,7 @@ function showCurrentReader() {
   if (readerReturn?.chapter === current) {
     readingMain.scrollTop = readerReturn.scrollTop;
     readingProgress.refresh();
-    scenePreview.followViewport();
+    scenePreview.refresh();
   }
 }
 function resumeReader() {

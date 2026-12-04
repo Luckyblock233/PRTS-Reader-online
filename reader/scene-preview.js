@@ -6,7 +6,7 @@ import { loadStoryArtworkResolver, storyArtworkDetails } from './story-art.js';
 
 const $ = (id) => document.getElementById(id);
 
-export function initScenePreview({ visibleIndex, isReading, openImage }) {
+export function initScenePreview({ visibleIndex, getSelected, isReading, openImage }) {
   const storageKey = 'terra-illustrated-reading-v1';
   const main = document.querySelector('#readerView main');
   const toggle = $('storySceneToggle');
@@ -25,7 +25,6 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   let chapter;
   let timeline;
   let castTimeline;
-  let focus;
   let scheduled;
   let art;
   let displayedKey;
@@ -40,7 +39,6 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
       window.dispatchEvent(new Event('reader:layoutchange'));
       change();
       main.scrollTop = scrollTop;
-      if (focus) focus.scrollTop = main.scrollTop;
       schedule();
     },
   });
@@ -95,18 +93,27 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
     }
   }
 
+  function selectedInView() {
+    const selected = getSelected();
+    const row = selected && $('line-' + selected.index);
+    if (!row) return null;
+    const viewport = main.getBoundingClientRect();
+    const { top, bottom } = row.getBoundingClientRect();
+    return bottom > viewport.top && top < viewport.bottom ? selected : null;
+  }
+
   function updateViewport() {
     scheduled = undefined;
     if (!enabled || !chapter || !isReading()) return;
-    if (focus && Math.abs(main.scrollTop - focus.scrollTop) > 0.5) focus = null;
-    const index = focus?.index ?? visibleIndex();
+    const selected = selectedInView();
+    const index = selected?.index ?? visibleIndex();
     timeline ??= buildSceneTimeline(chapter.lines);
     castTimeline ??= buildCastTimeline(chapter.lines);
     const artwork = sceneArtworkAt(timeline, index);
     const stage = storyCastAt(castTimeline, index);
     void display(artwork);
     if (artwork?.kind === 'image') cast.clear();
-    else cast.show(stage.actors, focus ? speakingSlot(stage, chapter.lines[focus.index]) : null);
+    else cast.show(stage.actors, speakingSlot(stage, selected, chapter.lines));
   }
 
   function schedule() {
@@ -157,22 +164,9 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   return {
     setChapter(next) {
       chapter = next;
-      timeline = castTimeline = focus = art = undefined;
+      timeline = castTimeline = art = undefined;
       if (enabled) applyMode();
     },
-    followViewport() {
-      focus = null;
-      schedule();
-    },
-    focusAt(index) {
-      const selected = { index, scrollTop: main.scrollTop };
-      focus = selected;
-      queueMicrotask(() => {
-        if (focus !== selected) return;
-        // Keyboard and deep link selection can scroll immediately after selecting.
-        selected.scrollTop = main.scrollTop;
-        schedule();
-      });
-    },
+    refresh: schedule,
   };
 }
