@@ -12,11 +12,6 @@
   padding-block-start: 0;
 }
 
-#readerView .readerHeader:has(#readerTools[hidden]) .readerHeaderBody {
-  padding-block-end: 0;
-  border: 0;
-}
-
 #readerView
   .readerHeader:not(
     :has(
@@ -33,11 +28,44 @@
 }
 
 .readerDock {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: clamp(9px, 2vw, 28px);
-  min-height: 58px;
+}
+
+/* The header surface never contributes height to the reading grid. */
+.readerDock::before {
+  position: absolute;
+  inset: calc(-1 * var(--reader-header-inset)) -8px 0;
+  z-index: -1;
+  border-block-end: 1px solid var(--border);
+  background: var(--panel);
+  pointer-events: none;
+  content: '';
+}
+
+.readerDock::before,
+.readerLocator {
+  opacity: 0;
+  visibility: hidden;
+}
+
+#readerTools[data-chapter-scrolled] .readerLocator,
+#readerTools[data-chapter-scrolled] .readerDock::before {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .readerDock::before,
+  .readerLocator {
+    transition:
+      opacity 150ms ease-out,
+      visibility 150ms;
+  }
 }
 
 .readerLocator {
@@ -283,17 +311,29 @@
     display: none;
   }
   #readerView .readerHeader {
-    padding-top: 4px;
+    --reader-header-inset: 0px;
   }
   .readerDock {
+    --breadcrumb-height: 34px;
+    position: absolute;
+    inset: 100% 0 auto;
     display: block;
-    min-height: 36px;
+    height: 0;
+  }
+  .readerDock::before,
+  .readerLocator {
+    position: absolute;
+    height: var(--breadcrumb-height);
+  }
+  .readerDock::before {
+    inset-block-end: auto;
   }
   .readerLocator {
+    inset: 0 0 auto;
     display: flex;
     align-items: center;
     max-width: none;
-    min-height: 36px;
+    pointer-events: none;
   }
   #readerView #breadcrumb {
     font-size: 13px;

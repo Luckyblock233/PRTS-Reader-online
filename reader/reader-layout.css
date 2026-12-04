@@ -31,17 +31,16 @@
   margin-inline: auto;
 }
 #readerView .readerHeader {
+  --reader-header-inset: 8px;
   grid-area: 1 / 2;
   min-width: 0;
   position: relative;
   z-index: 5;
-  padding: 8px var(--reader-inset-end) 0 var(--reader-inset-start);
+  padding: var(--reader-header-inset) var(--reader-inset-end) 0 var(--reader-inset-start);
   pointer-events: none;
 }
 #readerView .readerHeaderBody {
-  padding-block-end: 4px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
+  position: relative;
   pointer-events: auto;
 }
 #readerView .readerCover {

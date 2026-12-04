@@ -179,6 +179,15 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   const root = document.documentElement;
   const main = document.querySelector('main');
   const tools = document.getElementById('readerTools');
+  new IntersectionObserver(
+    ([{ boundingClientRect, isIntersecting, rootBounds }]) => {
+      tools.toggleAttribute(
+        'data-chapter-scrolled',
+        !isIntersecting && rootBounds?.height > 0 && boundingClientRect.bottom <= rootBounds.top,
+      );
+    },
+    { root: main },
+  ).observe(main.querySelector('.readerCover'));
   const toolsToggle = document.getElementById('readerToolsToggle');
   const toolsShow = document.getElementById('readerToolsShow');
   const find = document.getElementById('find');
