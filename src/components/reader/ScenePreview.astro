@@ -13,6 +13,16 @@
     <button id="storyScenePlacement" type="button" title="以浮窗显示场景">
       浮窗
     </button>
+    <button
+      id="storyScenePortraitMode"
+      type="button"
+      aria-pressed="false"
+      aria-label="半身立绘"
+      aria-controls="storySceneCast"
+      title="切换全身和半身立绘"
+    >
+      全身
+    </button>
     <button id="storySceneHide" type="button" aria-label="退出图文" title="退出图文">
       <span aria-hidden="true">×</span>
     </button>
@@ -59,6 +69,11 @@
     border: 1px solid var(--border);
     border-radius: var(--corner);
     background: var(--panel);
+  }
+  .storyScene:has(#storyScenePortraitMode[aria-pressed='true']) {
+    --portrait-scale: 1.75;
+    --portrait-anchor: top;
+    --portrait-offset: 0 5%;
   }
   .storyScene[data-floating] {
     position: fixed;
@@ -131,23 +146,28 @@
     height: 100%;
     opacity: var(--actor-opacity);
     transform: translateX(-50%) scale(var(--actor-scale));
-    transform-origin: center bottom;
+    transform-origin: center var(--portrait-anchor, bottom);
   }
   .storySceneCast :global(.storySceneActor img) {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: contain;
-    object-position: center bottom;
+    object-position: center var(--portrait-anchor, bottom);
+    transform-origin: center var(--portrait-anchor, bottom);
+    scale: calc(var(--portrait-scale, 1) * var(--portrait-focus-scale, 1));
+    translate: var(--portrait-offset, none);
   }
   .storySceneCast :global(.storySceneActor[data-speaking][data-ready]) {
     z-index: 1;
+  }
+  .storySceneCast :global(.storySceneActor[data-speaking][data-ready] img) {
     filter: brightness(1.13) saturate(1.08) drop-shadow(0 0 7px rgb(223 238 204 / 35%));
   }
   .storySceneCast:has(:global([data-speaking][data-ready]))
     :global(.storySceneActor:not([data-speaking])) {
-    opacity: calc(var(--actor-opacity) * 0.48);
-    filter: brightness(0.46) saturate(0.58);
+    --portrait-focus-scale: 0.96;
+    filter: grayscale(0.9) blur(1.2px);
   }
   .storySceneStage:has(:global(.storySceneActor[data-ready])) #storySceneOpen:disabled {
     background: radial-gradient(ellipse at 50% 90%, var(--surface), var(--panel) 80%);
@@ -160,6 +180,12 @@
       transition:
         opacity 180ms var(--archive-ease),
         filter 180ms var(--archive-ease);
+    }
+    .storySceneCast :global(.storySceneActor img) {
+      transition:
+        filter 180ms var(--archive-ease),
+        scale 180ms var(--archive-ease),
+        translate 180ms var(--archive-ease);
     }
   }
   .storySceneToolbar,
@@ -184,6 +210,13 @@
   }
   #storyScenePlacement {
     margin-inline-start: auto;
+  }
+  #storyScenePortraitMode {
+    min-width: 44px;
+  }
+  #storyScenePortraitMode[aria-pressed='true'] {
+    color: var(--accent);
+    background: var(--active);
   }
   .storySceneToolbar button,
   .storySceneWindowTools button {

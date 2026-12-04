@@ -8,9 +8,11 @@ const $ = (id) => document.getElementById(id);
 
 export function initScenePreview({ visibleIndex, getSelected, isReading, openImage }) {
   const storageKey = 'terra-illustrated-reading-v1';
+  const portraitModeKey = 'terra-scene-portrait-mode-v1';
   const main = document.querySelector('#readerView main');
   const toggle = $('storySceneToggle');
   const panel = $('storyScene');
+  const portraitMode = $('storyScenePortraitMode');
   const frame = $('storySceneOpen');
   const placeholder = $('storyScenePlaceholder');
   const castLayer = $('storySceneCast');
@@ -18,6 +20,7 @@ export function initScenePreview({ visibleIndex, getSelected, isReading, openIma
   let enabled = false;
   try {
     enabled = localStorage.getItem(storageKey) === 'on';
+    setPortraitMode(localStorage.getItem(portraitModeKey) === 'half');
   } catch {
     // The reading mode can still be changed for this page.
   }
@@ -140,6 +143,19 @@ export function initScenePreview({ visibleIndex, getSelected, isReading, openIma
       /* The current mode remains active. */
     }
   }
+  function setPortraitMode(half) {
+    portraitMode.setAttribute('aria-pressed', String(half));
+    portraitMode.textContent = half ? '半身' : '全身';
+  }
+  portraitMode.onclick = () => {
+    const half = portraitMode.getAttribute('aria-pressed') !== 'true';
+    setPortraitMode(half);
+    try {
+      localStorage.setItem(portraitModeKey, half ? 'half' : 'full');
+    } catch {
+      /* The current framing remains active. */
+    }
+  };
   toggle.onclick = toggleMode;
   $('storySceneHide').onclick = () => {
     toggleMode();
