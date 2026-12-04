@@ -71,9 +71,10 @@
     background: var(--panel);
   }
   .storyScene:has(#storyScenePortraitMode[aria-pressed='true']) {
-    --portrait-scale: 1.75;
+    --portrait-scale: 2.15;
     --portrait-anchor: top;
-    --portrait-offset: 0 5%;
+    --portrait-offset: 0 6%;
+    --portrait-rise-limit: 0%;
   }
   .storyScene[data-floating] {
     position: fixed;
@@ -140,7 +141,7 @@
   }
   .storySceneCast :global(.storySceneActor) {
     position: absolute;
-    bottom: var(--actor-y);
+    bottom: min(var(--actor-y), var(--portrait-rise-limit, var(--actor-y)));
     left: var(--actor-x);
     width: 88%;
     height: 100%;
@@ -158,16 +159,10 @@
     scale: calc(var(--portrait-scale, 1) * var(--portrait-focus-scale, 1));
     translate: var(--portrait-offset, none);
   }
-  .storySceneCast :global(.storySceneActor[data-speaking][data-ready]) {
-    z-index: 1;
-  }
-  .storySceneCast :global(.storySceneActor[data-speaking][data-ready] img) {
-    filter: brightness(1.13) saturate(1.08) drop-shadow(0 0 7px rgb(223 238 204 / 35%));
-  }
   .storySceneCast:has(:global([data-speaking][data-ready]))
     :global(.storySceneActor:not([data-speaking])) {
     --portrait-focus-scale: 0.96;
-    filter: grayscale(0.9) blur(1.2px);
+    filter: grayscale(0.9);
   }
   .storySceneStage:has(:global(.storySceneActor[data-ready])) #storySceneOpen:disabled {
     background: radial-gradient(ellipse at 50% 90%, var(--surface), var(--panel) 80%);
@@ -183,7 +178,6 @@
     }
     .storySceneCast :global(.storySceneActor img) {
       transition:
-        filter 180ms var(--archive-ease),
         scale 180ms var(--archive-ease),
         translate 180ms var(--archive-ease);
     }
