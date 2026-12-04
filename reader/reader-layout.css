@@ -58,12 +58,9 @@
     #171c11 var(--chapter-cover) 70% 47% / cover no-repeat;
   color: #f2f5e9;
 }
-#chapterEvent,
-#chapterDescriptor {
+#chapterEvent {
   margin: 0;
   overflow-wrap: anywhere;
-}
-#chapterEvent {
   color: #d9f477;
   font: 700 13px / 1.4 var(--display-font);
   letter-spacing: 0.1em;
@@ -73,10 +70,6 @@
   font: 780 clamp(32px, 4.1vw, 58px) / 1.12 var(--display-font);
   overflow-wrap: anywhere;
   letter-spacing: 0.04em;
-}
-#chapterDescriptor {
-  color: #d2daca;
-  font: 12px / 1.5 var(--mono-font);
 }
 #readerView #brief {
   margin-block: 0 10px;
@@ -344,8 +337,7 @@
 #readerView .inspector {
   display: none;
 }
-#readerView[data-panel='notes'] .inspector,
-:root[data-notes='pinned']:not([data-focus='on']) #readerView .inspector {
+#readerView[data-panel='notes'] .inspector {
   display: block;
   position: fixed;
   top: var(--app-header-height);
@@ -371,17 +363,6 @@
 #readerView .inspector .panelClose {
   display: block;
   margin: 0 0 12px auto;
-}
-#readerView .notesBehaviorLabel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 16px 0;
-}
-#readerView #notesBehavior {
-  width: 140px;
-  font-size: 12px;
 }
 /* Portraits float outside the text flow, so loading or expanding them cannot move prose. */
 :root #readerView #focusFigureSlot {
@@ -503,10 +484,6 @@
 #readerView .noteTransfer > * {
   margin: 0;
   font-size: 12px;
-}
-#readerView .notesBehaviorLabel {
-  border-top: 1px solid var(--border);
-  padding-top: 14px;
 }
 
 :root #readerView #focusFigureSlot .figureCard > details {

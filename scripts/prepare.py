@@ -147,15 +147,6 @@ def build(*, raw=RAW, out=OUT, release_path=None, reports=ROOT / "data/reports")
         supplement = load("story_supplement.json", {})
         summaries = load("summaries.json", {})
         event_summaries = load("event_summaries.json", {})
-        story_variables = load("gamedata/story/story_variables.json", {}) or {}
-        music_variables = {
-            key: value
-            for key, value in story_variables.items()
-            if isinstance(value, str)
-            and value.lower().removeprefix("audio/").startswith(
-                ("sound_beta_2/music/", "sound_beta_2/dialog/")
-            )
-        }
         refs = {}
         for eid, event in review.items():
             events[eid] = {
@@ -337,7 +328,7 @@ def build(*, raw=RAW, out=OUT, release_path=None, reports=ROOT / "data/reports")
     )
     dump(out / "search.json", search)
     dump(out / "figure-usage.json", dict(figure_usage))
-    dump(out / "story-music.json", {"snapshot": actual, "variables": music_variables})
+    (out / "story-music.json").unlink(missing_ok=True)
     dump(reports / "source-inventory.json", inventory)
     dump(reports / "source-lock.json", snapshot)
     result = {

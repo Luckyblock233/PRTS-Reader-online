@@ -10,23 +10,9 @@
     >
       <span aria-hidden="true"></span>
     </button>
-    <p id="storySceneCaption" class="hint">
-      场景随正文切换
-    </p>
-    <div class="storySceneActions" role="group" aria-label="场景与声音">
-      <button id="storyScenePlacement" type="button" title="以浮窗显示场景">
-        浮窗
-      </button>
-      <button
-        id="storyMusicToggle"
-        type="button"
-        aria-pressed="false"
-        aria-controls="storyMusicDetails"
-        disabled
-      >
-        配乐
-      </button>
-    </div>
+    <button id="storyScenePlacement" type="button" title="以浮窗显示场景">
+      浮窗
+    </button>
     <button id="storySceneHide" type="button" aria-label="退出图文" title="退出图文">
       <span aria-hidden="true">×</span>
     </button>
@@ -64,12 +50,6 @@
       </button>
     </div>
   </div>
-  <div id="storyMusicDetails" class="storyMusicDetails" hidden>
-    <span id="storyMusicStatus" class="hint" role="status"></span>
-    <label for="storyMusicVolume">音量</label>
-    <input id="storyMusicVolume" type="range" min="0" max="100" value="40" />
-  </div>
-  <audio id="storyMusicAudio" preload="none"></audio>
 </section>
 
 <style>
@@ -193,24 +173,16 @@
     justify-content: flex-end;
     border-top: 1px solid var(--border);
   }
-  .storySceneActions,
   .storySceneSize {
     display: flex;
     flex: none;
     border-inline: 1px solid var(--border);
   }
-  .storySceneActions > button + button,
   .storySceneSize > button + button {
     border-inline-start: 1px solid var(--border);
   }
-  #storySceneCaption,
-  #storyMusicStatus {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  #storyScenePlacement {
+    margin-inline-start: auto;
   }
   .storySceneToolbar button,
   .storySceneWindowTools button {
@@ -244,27 +216,6 @@
     width: 10px;
     height: 15px;
     background: radial-gradient(circle, currentColor 1px, transparent 1.5px) 0 0 / 5px 5px;
-  }
-  #storyMusicToggle[aria-pressed='true'] {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  .storyMusicDetails:not([hidden]) {
-    display: flex;
-    align-items: center;
-    flex: none;
-    gap: 8px;
-    min-height: 25px;
-    padding: 0 8px 4px;
-    color: var(--muted);
-    font-size: 12px;
-  }
-  #storyMusicVolume {
-    width: clamp(54px, 13vw, 96px);
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    accent-color: var(--accent);
   }
   @media (max-width: 850px) {
     .storySceneToolbar,

@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, readdir, cp } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 const read = async (p) => JSON.parse(await readFile(p, 'utf8'));
 const write = async (p, data) => writeFile(p, JSON.stringify(data));
@@ -10,16 +10,7 @@ const catalog = await read(`${source}/catalog.json`);
 const lock = await read('config/data-source.json');
 if (catalog.snapshot.id !== lock.sha256)
   throw Error('Data snapshot differs from config/data-source.json; run data:bootstrap');
-const musicSource = await read('config/story-music-source.json');
-const music = await read(`${source}/story-music.json`).catch((error) => {
-  if (error.code !== 'ENOENT') throw error;
-  return null;
-});
-await write(`${out}/story-music.json`, {
-  ...musicSource,
-  snapshot: catalog.snapshot.id,
-  variables: music?.snapshot === catalog.snapshot.id ? music.variables : {},
-});
+await rm(`${out}/story-music.json`, { force: true });
 const operators = catalog.operators ?? [];
 if (operators.length) await mkdir(`${out}/operators`, { recursive: true });
 for (const operator of operators) {

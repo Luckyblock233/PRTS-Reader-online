@@ -72,7 +72,10 @@ for (const name of ['home', 'operators', 'acknowledgements']) {
   assert.doesNotMatch(pages[name], /id="(?:operatorDialog|operatorClose)"/);
 }
 assert.match(pages.reader, /<dialog\b[^>]*\bid="chapterPanel"/);
-assert.doesNotMatch(pages.reader, /id="chapterGallery[^"]*"/);
+assert.doesNotMatch(
+  pages.reader,
+  /id="(?:chapterGallery[^"]*|chapterDescriptor|notesBehavior|storySceneCaption|storyMusicToggle)"/,
+);
 assert.equal([...pages.reader.matchAll(/id="catalogToggle"/g)].length, 1);
 const readerRail =
   pages.reader.match(/<aside\b[^>]*\bid="readerRail"[^>]*>([\s\S]*?)<\/aside>/)?.[1] ?? '';
@@ -129,7 +132,6 @@ for (const file of [
   'reader/chapter-catalog.js',
   'reader/corpus-search.js',
   'reader/excerpt-export.js',
-  'reader/music-player.js',
   'reader/operator-library.js',
   'reader/operator-card.js',
   'reader/speaker-search.js',
@@ -186,11 +188,7 @@ for (const mark of catalog.chronology ?? []) {
 }
 const lock = JSON.parse(await read('config/data-source.json'));
 assert.equal(catalog.snapshot.id, lock.sha256);
-const storyMusic = JSON.parse(await read('dist/data/story-music.json'));
-const musicSource = JSON.parse(await read('config/story-music-source.json'));
-assert.equal(storyMusic.snapshot, catalog.snapshot.id);
-assert.equal(storyMusic.commit, musicSource.commit);
-assert.deepEqual(storyMusic.files, musicSource.files);
+await assert.rejects(access('dist/data/story-music.json'), { code: 'ENOENT' });
 assert.deepEqual(Object.keys(catalog.snapshot).sort(), [
   'id',
   'publishedAt',

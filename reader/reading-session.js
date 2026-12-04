@@ -382,7 +382,6 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
       setRailCollapsed(true);
   });
 
-  const wide = matchMedia('(min-width: 1151px)');
   const portrait = document.getElementById('figureCard');
   const portraitToggle = document.getElementById('figureToggle');
   function setPortraitHidden(hidden) {
@@ -404,9 +403,8 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   let floatingPortrait = false;
   let sidebarPortraitOpen = portrait.open;
   let thumbnailOpen = panelPrefs.portraitHidden === false ? true : null;
-  const pinnedVisible = () => root.dataset.notes === 'pinned' && root.dataset.focus !== 'on';
   function syncPortrait() {
-    const floating = view.dataset.panel !== 'notes' && !pinnedVisible();
+    const floating = view.dataset.panel !== 'notes';
     if (floating === floatingPortrait) return;
     if (floating) {
       sidebarPortraitOpen = portrait.open;
@@ -422,10 +420,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   const notesClose = document.querySelector('#notesPanel [data-close-panel]');
   function syncPanels() {
     syncPortrait();
-    inspectorToggle.setAttribute(
-      'aria-expanded',
-      String(view.dataset.panel === 'notes' || pinnedVisible()),
-    );
+    inspectorToggle.setAttribute('aria-expanded', String(view.dataset.panel === 'notes'));
   }
   let lastFocus = root.dataset.focus;
   window.addEventListener('reader:appearance', () => {
@@ -438,7 +433,6 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     restorePosition(anchor);
     anchor = null;
   });
-  wide.addEventListener('change', syncPanels);
   syncPanels();
   function closePanel(restoreFocus = true) {
     const position = capturePosition();
@@ -449,16 +443,9 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
       (railTools.hidden ? railToggle : inspectorToggle).focus({ preventScroll: true });
     restorePosition(position);
   }
-  notesClose.onclick = () => {
-    if (pinnedVisible()) {
-      const setting = document.getElementById('notesBehavior');
-      setting.value = 'auto';
-      setting.dispatchEvent(new Event('change'));
-    }
-    closePanel();
-  };
+  notesClose.onclick = () => closePanel();
   inspectorToggle.onclick = () => {
-    if (view.dataset.panel === 'notes' || pinnedVisible()) return notesClose.click();
+    if (view.dataset.panel === 'notes') return notesClose.click();
     const position = capturePosition();
     view.dataset.panel = 'notes';
     syncPanels();
@@ -477,8 +464,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
       closeRailPopover();
     if (
       view.dataset.panel === 'notes' &&
-      !event.target.closest('#notesPanel, #readerRail, #mobileReaderBar') &&
-      root.dataset.notes !== 'pinned'
+      !event.target.closest('#notesPanel, #readerRail, #mobileReaderBar')
     )
       closePanel(false);
     if (

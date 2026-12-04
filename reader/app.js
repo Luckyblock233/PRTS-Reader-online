@@ -1,7 +1,6 @@
 import { siteUrl } from './static-data.js';
 import { initReaderNavigation, showView } from './application.js';
 import { initChapterCatalog } from './chapter-catalog.js';
-import { chapterTypeLabels } from './catalog-groups.js';
 import { initCorpusSearch, setSearchSnapshot } from './corpus-search.js';
 import { formatExcerptMarkdown } from './excerpt-export.js';
 import { initOperatorLibrary } from './operator-library.js';
@@ -271,16 +270,10 @@ function renderChapterContext(meta) {
   const siblings = chaptersByEvent.get(meta.eventId);
   const position = siblings.findIndex(({ id }) => id === meta.id);
   const event = eventsById.get(meta.eventId)?.name || '其他剧情';
-  const type = meta.tag || chapterTypeLabels[meta.type] || meta.type;
   $('title').textContent = meta.title;
   $('breadcrumb').textContent = [meta.code, meta.title].filter(Boolean).join(' · ');
   $('chapterEvent').textContent = event;
-  $('chapterDescriptor').textContent = [meta.code, type, `${meta.textCount} 条含文本记录`]
-    .filter(Boolean)
-    .join(' · ');
-  $('chapterDescriptor').hidden = false;
-  $('subtitle').textContent =
-    `${type} · ${meta.textCount} 条含文本记录 · ${meta.speakers.length} 个发言标签`;
+  $('subtitle').textContent = `${meta.textCount} 条含文本记录 · ${meta.speakers.length} 个发言标签`;
 
   const currentTitle = $('railCurrentTitle');
   currentTitle.textContent = meta.title;

@@ -28,8 +28,7 @@
   display: none;
 }
 
-#readerView[data-panel] .readerHeader,
-:root[data-notes='pinned']:not([data-focus='on']) #readerView .readerHeader {
+#readerView[data-panel] .readerHeader {
   z-index: 5;
 }
 

@@ -8,7 +8,6 @@
     size: 'standard',
     focus: 'off',
     spacing: 'comfortable',
-    notes: 'auto',
   };
   let saved;
   try {
@@ -23,7 +22,6 @@
     size: ['standard', 'large'],
     focus: ['off', 'on'],
     spacing: ['comfortable', 'close', 'loose'],
-    notes: ['auto', 'pinned'],
   };
   const prefs = { ...defaults };
   for (const name of Object.keys(options)) {
@@ -37,7 +35,6 @@
       textSize: prefs.size,
       spacing: prefs.spacing,
       focus: prefs.focus,
-      notes: prefs.notes,
     });
   }
   apply();
@@ -59,7 +56,6 @@
         if (!$('readingFont')) return;
         $('readingFont').value = prefs.font;
         $('lineSpacing').value = prefs.spacing;
-        $('notesBehavior').value = prefs.notes;
         $('compactToggle').setAttribute('aria-pressed', String(prefs.density === 'compact'));
         $('compactToggle').textContent = prefs.density === 'compact' ? '✓ 紧凑模式' : '紧凑模式';
         $('size').setAttribute('aria-pressed', String(prefs.size === 'large'));
@@ -85,7 +81,6 @@
           update('theme', prefs.theme === 'light' ? 'dark' : 'light'),
         );
       }
-      bind('notesBehavior', 'change', (event) => update('notes', event.target.value));
       bind('lineSpacing', 'change', (event) => update('spacing', event.target.value));
       bind('readingFont', 'change', (event) => update('font', event.target.value));
       bind('compactToggle', 'click', () =>

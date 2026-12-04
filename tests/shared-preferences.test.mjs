@@ -33,7 +33,7 @@ for (const [name, controls] of [
       ]),
     );
     const dataset = {};
-    let saved = JSON.stringify({ theme: 'light', font: 'wenkai', focus: 'on' });
+    let saved = JSON.stringify({ theme: 'light', font: 'wenkai', focus: 'on', notes: 'pinned' });
     const context = {
       document: {
         documentElement: { dataset },
@@ -61,5 +61,7 @@ for (const [name, controls] of [
     }
     assert.equal(JSON.parse(saved).font, 'wenkai');
     assert.equal(JSON.parse(saved).focus, 'on');
+    assert.equal(dataset.notes, undefined);
+    assert.equal(JSON.parse(saved).notes, undefined);
   });
 }

@@ -1,10 +1,8 @@
-import { initStoryMusic } from './music-player.js';
 import { initSceneCast } from './scene-cast.js';
 import { initSceneWindow } from './scene-window.js';
 import { buildCastTimeline, speakingSlot, storyCastAt } from './story-cast.js';
 import { buildSceneTimeline, sceneArtworkAt } from './story-scene.js';
-import { loadStoryArtworkResolver, storyArtworkDetails, storyArtworkLabels } from './story-art.js';
-import { buildMusicTimeline, storyMusicAt } from './story-music.js';
+import { loadStoryArtworkResolver, storyArtworkDetails } from './story-art.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -15,10 +13,8 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   const panel = $('storyScene');
   const frame = $('storySceneOpen');
   const placeholder = $('storyScenePlaceholder');
-  const caption = $('storySceneCaption');
   const castLayer = $('storySceneCast');
   const cast = initSceneCast(castLayer);
-  const music = initStoryMusic();
   let enabled = false;
   try {
     enabled = localStorage.getItem(storageKey) === 'on';
@@ -29,7 +25,6 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   let chapter;
   let timeline;
   let castTimeline;
-  let musicTimeline;
   let focus;
   let scheduled;
   let art;
@@ -64,11 +59,9 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
     if (cue === art) return;
     art = cue;
     if (!cue) {
-      caption.textContent = '场景随正文切换';
       resetImage('当前段落暂无明确画面');
       return;
     }
-    caption.textContent = `${storyArtworkLabels[cue.kind]} · ${cue.ref} · 脚本 #${cue.index}`;
     const key = `${cue.kind}/${cue.ref}`;
     if (key === displayedKey) return;
     resetImage('正在加载画面…');
@@ -104,21 +97,16 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
 
   function updateViewport() {
     scheduled = undefined;
-    if (!enabled || !chapter || !isReading()) {
-      music.setCue(null);
-      return;
-    }
+    if (!enabled || !chapter || !isReading()) return;
     if (focus && Math.abs(main.scrollTop - focus.scrollTop) > 0.5) focus = null;
     const index = focus?.index ?? visibleIndex();
     timeline ??= buildSceneTimeline(chapter.lines);
     castTimeline ??= buildCastTimeline(chapter.lines);
-    musicTimeline ??= buildMusicTimeline(chapter.lines);
     const artwork = sceneArtworkAt(timeline, index);
     const stage = storyCastAt(castTimeline, index);
     void display(artwork);
     if (artwork?.kind === 'image') cast.clear();
     else cast.show(stage.actors, focus ? speakingSlot(stage, chapter.lines[focus.index]) : null);
-    music.setCue(storyMusicAt(musicTimeline, index));
   }
 
   function schedule() {
@@ -129,12 +117,9 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
     panel.hidden = !enabled;
     toggle.setAttribute('aria-pressed', String(enabled));
     sceneWindow.refresh();
-    if (enabled) void music.prepare();
-    else music.disable();
     art = undefined;
     resetImage(chapter ? '当前段落暂无明确画面' : '正在载入本篇…');
     cast.clear();
-    caption.textContent = '场景随正文切换';
     schedule();
   }
 
@@ -161,7 +146,6 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   };
   main.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('reader:viewchange', () => {
-    music.setCue(null);
     cast.clear();
     schedule();
   });
@@ -173,8 +157,7 @@ export function initScenePreview({ visibleIndex, isReading, openImage }) {
   return {
     setChapter(next) {
       chapter = next;
-      timeline = castTimeline = musicTimeline = focus = art = undefined;
-      music.setCue(null);
+      timeline = castTimeline = focus = art = undefined;
       if (enabled) applyMode();
     },
     followViewport() {
