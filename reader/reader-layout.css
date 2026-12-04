@@ -36,7 +36,7 @@
   min-width: 0;
   position: relative;
   z-index: 5;
-  padding: var(--reader-header-inset) var(--reader-inset-end) 0 var(--reader-inset-start);
+  padding-inline: var(--reader-inset-start) var(--reader-inset-end);
   pointer-events: none;
 }
 #readerView .readerHeaderBody {

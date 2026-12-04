@@ -8,10 +8,6 @@
   z-index: 14;
 }
 
-#readerView .readerHeader:has(#readerTools[hidden]) {
-  padding-block-start: 0;
-}
-
 #readerView
   .readerHeader:not(
     :has(
@@ -28,15 +24,34 @@
 }
 
 .readerDock {
-  position: relative;
+  position: absolute;
+  inset: var(--reader-header-inset) 0 auto;
   isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: clamp(9px, 2vw, 28px);
+  pointer-events: none;
 }
 
-/* The header surface never contributes height to the reading grid. */
+.readerDock :is(.readerPaging, #readerFindToggle) {
+  pointer-events: auto;
+}
+
+/* Keep expanded panels clear of the floating controls. */
+@media (width > 850px) {
+  .readerHeaderBody:has(> #readerTools:not([hidden])):has(
+      > :is(
+          #backToSearch,
+          #readerFindPanel,
+          #readerFilterBar,
+          #storyScene:not([data-floating])
+        ):not([hidden])
+    ) {
+    padding-block-start: calc(var(--reader-header-inset) + 40px);
+  }
+}
+
 .readerDock::before {
   position: absolute;
   inset: calc(-1 * var(--reader-header-inset)) -8px 0;
@@ -315,7 +330,6 @@
   }
   .readerDock {
     --breadcrumb-height: 34px;
-    position: absolute;
     inset: 100% 0 auto;
     display: block;
     height: 0;
