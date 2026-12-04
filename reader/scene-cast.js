@@ -1,10 +1,28 @@
 import { resolveFigure } from './static-figures.js';
 import { figureFamily } from './story-cast.js';
+import { measurePortraitFraming } from './portrait-framing.js';
 
 const anchors = { left: 27, middle: 50, right: 73 };
 
 export function initSceneCast(layer) {
   const portraits = new Map();
+  const framingCache = new Map();
+  let halfFraming = false;
+
+  function applyFraming(image) {
+    if (!halfFraming || !image?.crossOrigin || image.hasAttribute('data-portrait-frame')) return;
+    const url = image.currentSrc || image.src;
+    if (!framingCache.has(url)) {
+      if (framingCache.size >= 128) framingCache.delete(framingCache.keys().next().value);
+      framingCache.set(url, measurePortraitFraming(image));
+    }
+    const framing = framingCache.get(url);
+    if (!framing) return;
+    image.style.setProperty('--portrait-frame-top', `${framing.top * 100}%`);
+    image.style.setProperty('--portrait-frame-center', `${framing.center * 100}%`);
+    image.style.setProperty('--portrait-frame-scale', framing.scale);
+    image.setAttribute('data-portrait-frame', '');
+  }
 
   async function load(portrait, ref, slot) {
     const { element } = portrait;
@@ -27,12 +45,20 @@ export function initSceneCast(layer) {
       const image = new Image();
       image.alt = '';
       image.decoding = 'async';
+      image.crossOrigin = 'anonymous';
       image.onload = () => {
         if (!current()) return;
+        applyFraming(image);
         element.replaceChildren(image);
         element.setAttribute('data-ready', '');
       };
-      image.onerror = unavailable;
+      image.onerror = () => {
+        if (!current()) return;
+        // A source can be drawable without permitting pixel inspection.
+        image.onerror = unavailable;
+        image.removeAttribute('crossorigin');
+        image.src = result.url;
+      };
       image.src = result.url;
     } catch {
       unavailable();
@@ -40,6 +66,11 @@ export function initSceneCast(layer) {
   }
 
   return {
+    setHalfFraming(half) {
+      halfFraming = half;
+      if (!half) return;
+      for (const { element } of portraits.values()) applyFraming(element.firstElementChild);
+    },
     show(actors, speaking) {
       for (const [slot, portrait] of portraits) {
         if (actors.some((actor) => actor.slot === slot)) continue;

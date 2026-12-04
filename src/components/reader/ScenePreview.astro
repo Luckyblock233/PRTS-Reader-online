@@ -73,7 +73,8 @@
   .storyScene:has(#storyScenePortraitMode[aria-pressed='true']) {
     --portrait-scale: 2.15;
     --portrait-anchor: top;
-    --portrait-offset: 0 6%;
+    --portrait-headroom: 6%;
+    --portrait-offset: 0 var(--portrait-headroom);
     --portrait-rise-limit: 0%;
   }
   .storyScene[data-floating] {
@@ -159,6 +160,26 @@
     scale: calc(var(--portrait-scale, 1) * var(--portrait-focus-scale, 1));
     translate: var(--portrait-offset, none);
   }
+  .storyScene:has(#storyScenePortraitMode[aria-pressed='true'])
+    .storySceneCast
+    :global(.storySceneActor:has(> img[data-portrait-frame])) {
+    bottom: 0;
+    transform: translateX(-50%);
+  }
+  .storyScene:has(#storyScenePortraitMode[aria-pressed='true'])
+    .storySceneCast
+    :global(img[data-portrait-frame]) {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: auto;
+    max-width: none;
+    transform-origin: var(--portrait-frame-center) var(--portrait-frame-top);
+    transform: scale(var(--portrait-frame-scale));
+    scale: var(--portrait-focus-scale, 1);
+    translate: calc(-1 * var(--portrait-frame-center))
+      calc(var(--portrait-headroom) - var(--portrait-frame-top));
+  }
   .storySceneCast:has(:global([data-speaking][data-ready]))
     :global(.storySceneActor:not([data-speaking])) {
     --portrait-focus-scale: 0.96;
@@ -177,9 +198,7 @@
         filter 180ms var(--archive-ease);
     }
     .storySceneCast :global(.storySceneActor img) {
-      transition:
-        scale 180ms var(--archive-ease),
-        translate 180ms var(--archive-ease);
+      transition: scale 180ms var(--archive-ease);
     }
   }
   .storySceneToolbar,

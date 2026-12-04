@@ -144,6 +144,7 @@ export function initScenePreview({ visibleIndex, getSelected, isReading, openIma
     }
   }
   function setPortraitMode(half) {
+    cast.setHalfFraming(half);
     portraitMode.setAttribute('aria-pressed', String(half));
     portraitMode.textContent = half ? '半身' : '全身';
   }
