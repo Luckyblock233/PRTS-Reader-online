@@ -4,7 +4,15 @@ import '../../../reader/operator-card.css';
 
 <div id="operatorPreview" class="operatorPreview" hidden>
   <figure id="operatorPreviewPortrait" class="operatorPreviewPortrait" hidden>
-    <figcaption>本句剧情立绘</figcaption>
+    <button
+      id="operatorPreviewOpen"
+      type="button"
+      aria-label="放大查看立绘"
+      aria-haspopup="dialog"
+      aria-controls="figureViewer"
+      title="放大查看立绘"
+    ></button>
+    <figcaption id="operatorPreviewCaption"></figcaption>
   </figure>
   <p id="operatorPreviewForms" hidden></p>
 </div>

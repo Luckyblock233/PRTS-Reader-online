@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { operatorPortraitForm } from '../reader/operator-card.js';
+import { operatorPortraitForm, speakerPortraitLine } from '../reader/operator-card.js';
 
 test('operator card portraits require a single valid reference to a profile form', () => {
   const caster = { id: 'char_002_amiya', name: '术师' };
@@ -25,4 +25,22 @@ test('operator card portraits require a single valid reference to a profile form
   ]) {
     assert.equal(operatorPortraitForm(ref, forms), null, ref);
   }
+});
+
+test('story character portraits use the selected reference or a consistent chapter match', () => {
+  const dialogue = (index, ref, speaker = '莱昂图索') => ({
+    index,
+    speaker,
+    raw: { figure_art: ref },
+  });
+  const earlier = dialogue(4, 'avg_npc_1541_1#2$1');
+  const nearby = dialogue(10, 'avg_npc_1541_1#4$1');
+  const otherSpeaker = dialogue(8, 'avg_npc_1542_1#1$1', '乔万娜');
+  const missing = dialogue(9);
+  const differentPortrait = dialogue(12, 'avg_427_vigil_1#1$1');
+
+  assert.equal(speakerPortraitLine(earlier, [differentPortrait]), earlier);
+  assert.equal(speakerPortraitLine(missing, [earlier, otherSpeaker, nearby]), nearby);
+  assert.equal(speakerPortraitLine(missing, [nearby, differentPortrait]), null);
+  assert.equal(speakerPortraitLine(missing, [otherSpeaker]), null);
 });

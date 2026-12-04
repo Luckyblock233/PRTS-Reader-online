@@ -1,5 +1,4 @@
 ---
-import FigureCard from './FigureCard.astro';
 import { sitePath } from '../../lib/routes.js';
 
 const readerPath = sitePath('reader/');
@@ -13,7 +12,6 @@ const excerptBase = Astro.site ? new URL(readerPath, Astro.site).href : readerPa
       关闭
     </button>
   </div>
-  <FigureCard />
   <section id="notesPane" data-excerpt-base={excerptBase}>
     <h3>所选段落</h3>
     <blockquote id="selectedQuote">请选择段落</blockquote>

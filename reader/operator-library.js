@@ -69,7 +69,7 @@ function bindOperatorLink(link, open) {
   };
 }
 
-export function initOperatorLibrary(loadCatalog, openLine, { standalone = false } = {}) {
+export function initOperatorLibrary(loadCatalog, openLine, { standalone = false, openImage } = {}) {
   const dialog = standalone ? null : $('operatorDialog');
   const scroll = standalone ? document.scrollingElement : $('operatorScroll');
   const title = $('operatorTitle');
@@ -86,7 +86,7 @@ export function initOperatorLibrary(loadCatalog, openLine, { standalone = false 
   const body = $('operatorBody');
   const speech = $('operatorSpeech');
   const sections = $('operatorSections');
-  const preview = initOperatorPreview();
+  const preview = initOperatorPreview(openImage);
   const names = new Map();
   const collator = new Intl.Collator('zh-CN', { numeric: true });
   let operators;
@@ -174,6 +174,7 @@ export function initOperatorLibrary(loadCatalog, openLine, { standalone = false 
     origin = null;
     subject = null;
     version++;
+    preview.clear();
     dialog.close();
     if (!restoreFocus) return;
     previous?.onClose?.();
@@ -244,7 +245,11 @@ export function initOperatorLibrary(loadCatalog, openLine, { standalone = false 
     scroll.scrollTop = showSpeech ? subject.speechScroll : 0;
   }
 
-  async function show({ id, kind, speaker = '', line }, trigger = document.activeElement, onClose) {
+  async function show(
+    { id, kind, speaker = '', line, chapter },
+    trigger = document.activeElement,
+    onClose,
+  ) {
     const ticket = ++version;
     const isDirectory = !id && !speaker;
     if (dialog && !dialog.open) {
@@ -345,11 +350,13 @@ export function initOperatorLibrary(loadCatalog, openLine, { standalone = false 
       const opening = subject;
       loadOperatorProfile(entry.id)
         .then((profile) => {
-          if (subject === opening) preview.show(profile, line);
+          if (subject === opening) preview.show(profile, line, chapter);
         })
         .catch(() => {
           // The active archive or module displays the profile error itself.
         });
+    } else {
+      preview.show(null, line, chapter);
     }
   }
 

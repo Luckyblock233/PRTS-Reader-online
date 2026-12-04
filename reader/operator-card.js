@@ -1,37 +1,83 @@
-import { resolveFigure } from './static-figures.js';
+import { portraitOperatorId, resolveFigure, resolveOperatorPortrait } from './static-figures.js';
+import { figureFamily } from './story-cast.js';
 
 export function operatorPortraitForm(ref, forms) {
-  if (typeof ref !== 'string' || ref.trim() !== ref) return null;
-  const match = /^(?:char|avg)_(\d+_[a-z0-9]+)(?:_[a-z0-9]+)*(?:#\d+)?(?:\$\d+)?$/i.exec(ref);
-  if (!match) return null;
-  const id = `char_${match[1].toLowerCase()}`;
+  const id = portraitOperatorId(ref);
   return forms.find((form) => form.id.toLowerCase() === id) ?? null;
 }
 
-export function initOperatorPreview() {
+function portraitRef(line) {
+  const ref = line?.raw?.figure_art;
+  return typeof ref === 'string' && ref.trim() === ref && ref.toLowerCase() !== 'char_empty'
+    ? ref
+    : '';
+}
+
+export function speakerPortraitLine(line, lines = []) {
+  if (!line?.speaker) return null;
+  if (portraitRef(line)) return line;
+  let closest = null;
+  let family = null;
+  for (const candidate of lines) {
+    if (candidate.speaker !== line.speaker) continue;
+    const ref = portraitRef(candidate);
+    if (!ref) continue;
+    const candidateFamily = figureFamily(ref);
+    if (family && family !== candidateFamily) return null;
+    family = candidateFamily;
+    if (!closest || Math.abs(candidate.index - line.index) < Math.abs(closest.index - line.index))
+      closest = candidate;
+  }
+  return closest;
+}
+
+export function initOperatorPreview(openImage) {
   const preview = document.getElementById('operatorPreview');
   const portrait = document.getElementById('operatorPreviewPortrait');
+  const thumbnail = document.getElementById('operatorPreviewOpen');
+  const caption = document.getElementById('operatorPreviewCaption');
   const variants = document.getElementById('operatorPreviewForms');
+  let imageDetails;
   let revision = 0;
+  thumbnail.onclick = () => openImage(imageDetails, thumbnail);
 
   function clear() {
     revision++;
     preview.hidden = portrait.hidden = variants.hidden = true;
-    portrait.querySelector('img')?.remove();
+    thumbnail.replaceChildren();
+    imageDetails = undefined;
     variants.textContent = '';
   }
 
-  async function showPortrait(name, ref, ticket) {
-    const figure = await resolveFigure(ref);
-    if (ticket !== revision || figure.status !== 'ready') return;
+  async function showPortrait(detail, line, chapter, ticket) {
+    let sourceLine = detail ? line : speakerPortraitLine(line, chapter?.lines);
+    if (detail && !operatorPortraitForm(portraitRef(sourceLine), detail.forms)) sourceLine = null;
+    let figure = sourceLine && (await resolveFigure(portraitRef(sourceLine)));
+    if (ticket !== revision) return;
+    if (figure?.status !== 'ready' && detail) {
+      sourceLine = null;
+      figure = await resolveOperatorPortrait(detail.id, detail.forms);
+    }
+    if (ticket !== revision || figure?.status !== 'ready') return;
+    const name = `${detail?.name ?? line.speaker}的立绘`;
     const image = new Image();
-    image.alt = `${name}的剧情立绘`;
+    image.alt = name;
     image.decoding = 'async';
     image.addEventListener(
       'load',
       () => {
         if (ticket !== revision) return;
-        portrait.prepend(image);
+        imageDetails = {
+          ...figure,
+          name,
+          field: sourceLine ? 'figure_art' : '立绘资源',
+          member: sourceLine && chapter?.meta.member,
+          pointer: sourceLine?.pointer,
+          sourceId: sourceLine?.sourceId,
+        };
+        thumbnail.setAttribute('aria-label', `放大查看${name}`);
+        thumbnail.replaceChildren(image);
+        caption.textContent = sourceLine && sourceLine === line ? '本句立绘' : '剧情立绘';
         preview.hidden = portrait.hidden = false;
       },
       { once: true },
@@ -39,9 +85,9 @@ export function initOperatorPreview() {
     image.src = figure.url;
   }
 
-  function show(detail, line) {
+  function show(detail, line, chapter) {
     clear();
-    if (detail.forms.length > 1) {
+    if (detail?.forms.length > 1) {
       const labels = detail.forms.map(({ id, name }) =>
         detail.forms.some((form) => form.id !== id && form.name === name)
           ? `${name}（${id}）`
@@ -50,12 +96,9 @@ export function initOperatorPreview() {
       variants.textContent = `形态 ${labels.join('、')}`;
       preview.hidden = variants.hidden = false;
     }
-    const ref = line?.raw?.figure_art;
-    if (operatorPortraitForm(ref, detail.forms)) {
-      void showPortrait(detail.name, ref, revision).catch(() => {
-        // The operator record stays visible if the portrait cannot be fetched.
-      });
-    }
+    void showPortrait(detail, line, chapter, revision).catch(() => {
+      // A failed image request leaves the record and its sections usable.
+    });
   }
 
   return { show, clear };

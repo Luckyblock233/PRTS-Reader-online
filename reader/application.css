@@ -129,8 +129,7 @@
   width: auto;
   margin: 12px 0 0;
 }
-html:not([data-view='reader']) #exitFocus,
-html:not([data-view='reader']) #focusFigureSlot {
+html:not([data-view='reader']) #exitFocus {
   display: none !important;
 }
 .workspace,

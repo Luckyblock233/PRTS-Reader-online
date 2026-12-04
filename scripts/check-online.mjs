@@ -106,8 +106,11 @@ for (const [button, target] of [
     pages.reader,
     new RegExp(`<button\\b[^>]*id="${button}"[^>]*aria-controls="${target}"`),
   );
-assert.match(pages.reader, /<button\b[^>]*id="figureToggle"[^>]*aria-controls="figureCard"/);
-assert.doesNotMatch(pages.reader, /id="(?:figureHide|figureShow)"/);
+assert.doesNotMatch(pages.reader, /id="(?:figureToggle|figureCard|focusFigureSlot)"/);
+for (const html of [pages.reader, pages.operators]) {
+  assert.match(html, /<button\b[^>]*id="operatorPreviewOpen"[^>]*aria-controls="figureViewer"/);
+  assert.match(html, /<dialog\b[^>]*id="figureViewer"/);
+}
 assert.match(pages.reader, /<\/main>\s*<div\b[^>]*id="readingProgress"/);
 assert.match(
   pages.reader,
@@ -150,7 +153,9 @@ for (const file of [
   for (const id of ids) {
     assert.ok(pages.reader.includes(`id="${id}"`), `${file}: missing #${id} in reader page`);
     if (
-      ['reader/operator-library.js', 'reader/operator-card.js'].includes(file) &&
+      ['reader/operator-library.js', 'reader/operator-card.js', 'reader/figure-viewer.js'].includes(
+        file,
+      ) &&
       !['operatorDialog', 'operatorClose'].includes(id)
     )
       assert.ok(pages.operators.includes(`id="${id}"`), `${file}: missing #${id} in operator page`);

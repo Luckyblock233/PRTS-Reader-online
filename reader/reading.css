@@ -39,22 +39,12 @@ article.line:hover {
 pre {
   color: var(--code);
 }
-.figureCard {
-  background: linear-gradient(145deg, var(--figure-top), var(--figure-bottom));
-  border-color: var(--border);
-}
-.figureBadge {
-  border-color: var(--border);
-}
 #toast {
   color: var(--bg);
 }
 :root[data-theme='light'] mark {
   background: #ecdba5;
   color: #463d21;
-}
-:root[data-theme='light'] .figureStage img {
-  filter: drop-shadow(0 8px 12px #394f3926);
 }
 .line p {
   font-family: var(--reading-font);
@@ -233,9 +223,6 @@ main[tabindex='-1']:focus {
 .line:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
-}
-#focusFigureSlot {
-  display: none;
 }
 #exitFocus {
   position: fixed;

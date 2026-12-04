@@ -5,7 +5,7 @@ import { initCorpusSearch, setSearchSnapshot } from './corpus-search.js';
 import { formatExcerptMarkdown } from './excerpt-export.js';
 import { initOperatorLibrary } from './operator-library.js';
 import { legacyOperatorPath } from '../src/lib/routes.js';
-import { speakerColor, showFigure, clearFigure, setFigureSnapshot } from './features.js';
+import { speakerColor } from './features.js';
 import { initFigureViewer } from './figure-viewer.js';
 import { initScenePreview } from './scene-preview.js';
 import {
@@ -191,7 +191,7 @@ function renderContent() {
       highlight(label, l.speaker, highlightQuery);
       label.onclick = (event) => {
         event.stopPropagation();
-        operatorLibrary.show({ speaker: l.speaker, line: l }, label);
+        operatorLibrary.show({ speaker: l.speaker, line: l, chapter: current }, label);
       };
       head.append(label);
     } else head.append(make('span', '', kindName[l.kind]));
@@ -250,7 +250,6 @@ function selectLine(index, preserveLocation = false) {
   $('bookmark').textContent = rec()?.bookmark ? '★ 已收藏' : '☆ 收藏段落';
   if (!preserveLocation)
     history.replaceState(history.state, '', `${location.pathname}#${current.meta.id}/${index}`);
-  showFigure(selected, current.meta);
   scenePreview.focusAt(index);
   rememberPosition(index, resumePosition?.anchorIndex, resumePosition?.anchorOffset);
 }
@@ -349,7 +348,6 @@ async function navigate(
     selected = null;
     resumePosition = { chapterId: id, index: null };
     searchHighlight = typeof keyword === 'string' ? keyword.trim() : '';
-    clearFigure();
     $('brief').open = false;
     $('note').value = '';
     $('selection').textContent = '请选择段落';
@@ -666,6 +664,7 @@ const operatorLibrary = initOperatorLibrary(
     pushReaderLocation(`#${id}/${index}`);
     navigate(id, index);
   },
+  { openImage },
 );
 function redirectOperatorBookmark() {
   const path = legacyOperatorPath(location.hash);
@@ -743,7 +742,6 @@ async function loadReader() {
   catalog = await json(dataBase + '/catalog.json');
   window.dispatchEvent(new Event('archive:catalog'));
   setSearchSnapshot(catalog.snapshot.id);
-  setFigureSnapshot(catalog.snapshot.id);
   for (const event of catalog.events) eventsById.set(event.id, event);
   for (const chapter of catalog.chapters) {
     byId.set(chapter.id, chapter);

@@ -1,46 +1,13 @@
-/* The same card moves into the notes panel; only floating portraits use this size. */
-:root #readerView #focusFigureSlot {
-  width: min(var(--portrait-size, 180px), calc(100vw - 32px));
+html:has(.figureViewer[open]) {
+  overflow: hidden;
 }
-:root #readerView #focusFigureSlot .figureCard {
-  position: relative;
-}
-:root #readerView #focusFigureSlot .figureCard > summary {
-  padding-inline-end: 56px;
-}
-:root #readerView #focusFigureSlot .figureStage {
-  height: min(var(--portrait-size, 180px), calc(100dvh - var(--app-header-height) - 160px));
-}
-.figureScale {
-  display: none;
-}
-#focusFigureSlot .figureScale {
-  display: block;
-  position: absolute;
-  top: 4px;
-  right: 5px;
-  padding: 3px 7px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-#readerView .figureImageButton {
-  display: block;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  cursor: zoom-in;
-}
-#readerView .figureImageButton[hidden] {
-  display: none;
-}
-.figureImageButton:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -3px;
-}
+
 dialog.figureViewer {
+  --viewer-edge: clamp(12px, 2.5vw, 32px);
+  --viewer-ink: #f1f4eb;
+  --viewer-muted: #bac5b7;
+  --viewer-accent: #c9ed91;
+  --viewer-line: #86988050;
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -49,108 +16,209 @@ dialog.figureViewer {
   max-height: none;
   margin: 0;
   padding: 0;
+  overflow: hidden;
   border: 0;
   border-radius: 0;
-  background: var(--bg);
-  color: var(--text);
-  overflow: hidden;
+  color-scheme: dark;
+  color: var(--viewer-ink);
+  background: #1c241e;
 }
 .figureViewer[open] {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 .figureViewer::backdrop {
-  background: #000c;
+  background: #101610;
 }
-.figureViewerToolbar {
+.figureViewerHeader {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 20px;
-  padding: 16px 24px;
-  border-bottom: 1px solid var(--border);
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: max(8px, env(safe-area-inset-top)) var(--viewer-edge) 8px;
+  border-block-end: 1px solid var(--viewer-line);
+  background: #222d25;
 }
-.figureViewerToolbar h2 {
-  flex: 1;
+.figureViewerHeader h2 {
   min-width: 0;
   margin: 0;
-  font-size: 18px;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 clamp(16px, 2.2vw, 23px) / 1.3 var(--display-font);
 }
-.figureViewerControls {
+.figureViewerActions,
+.figureViewerZoom {
   display: flex;
   align-items: center;
-  gap: 8px;
 }
-.figureViewer button {
+.figureViewerActions {
+  flex: none;
+  gap: 4px;
+}
+.figureViewerActions details {
   margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.figureViewer :is(button, summary, a) {
+  display: inline-grid;
+  min-height: 44px;
+  place-items: center;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--viewer-ink);
+  background: transparent;
+  text-decoration: none;
   white-space: nowrap;
+  font-size: 14px;
 }
-#figureZoomLabel {
-  min-width: 50px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
+.figureViewer :is(button:enabled, summary, a):is(:hover, :active),
+.figureViewer details[open] summary {
+  color: var(--viewer-accent);
+  background: #394839;
 }
-.figureViewerViewport {
-  min-height: 0;
+.figureViewer :is(button, summary, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--viewer-accent);
+  outline-offset: -2px;
+}
+.figureViewer summary {
+  cursor: pointer;
+  list-style: none;
+}
+.figureViewer summary::-webkit-details-marker {
+  display: none;
+}
+.figureViewerActions a {
+  display: inline-flex;
+  gap: 5px;
+}
+#figureViewerClose {
+  min-width: 44px;
+  font-size: 25px;
+  line-height: 1;
+}
+#figureViewerSource {
+  position: absolute;
+  inset: 100% var(--viewer-edge) auto auto;
+  width: min(440px, calc(100vw - 2 * var(--viewer-edge)));
+  max-height: 45dvh;
+  margin: 6px 0 0;
+  padding: 14px 16px;
   overflow: auto;
   overscroll-behavior: contain;
-  touch-action: none;
+  border: 1px solid var(--viewer-line);
+  background: #273329;
+  box-shadow: 0 12px 24px #0b100c88;
+  color: var(--viewer-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.figureViewerStage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(#bacbad09 1px, transparent 1px) 0 0 / 36px 36px,
+    linear-gradient(90deg, #bacbad09 1px, transparent 1px) 0 0 / 36px 36px,
+    radial-gradient(ellipse at 50% 52%, #454f3d, #1b241d 76%);
+}
+.figureViewerViewport {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #778873 #212b23;
+  touch-action: pan-x pan-y;
+}
+.figureViewerViewport.canPan {
   cursor: grab;
-  background: var(--surface);
 }
 .figureViewerViewport.dragging {
   cursor: grabbing;
 }
 .figureViewerCanvas {
   display: grid;
-  place-items: center;
-  min-width: 100%;
-  min-height: 100%;
   width: max-content;
+  min-width: 100%;
   height: max-content;
+  min-height: 100%;
+  place-items: center;
 }
-#figureViewerImage {
+.figureViewerImage {
   display: block;
   max-width: none;
   max-height: none;
   object-fit: contain;
   user-select: none;
 }
-.figureViewerCaption {
-  padding: 12px 24px 16px;
-  border-top: 1px solid var(--border);
-  max-height: 28dvh;
-  overflow: auto;
-  font-size: 12px;
+.figureViewerStatus {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  margin: 0;
+  place-items: center;
+  color: var(--viewer-muted);
+  font-size: 14px;
+  pointer-events: none;
 }
-#figureViewerSource {
-  margin: 0 0 8px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.figureViewerCaption > div {
+
+.figureViewerDock {
   display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  color: var(--muted);
+  justify-content: center;
+  margin: 0;
+  padding: 8px var(--viewer-edge) max(8px, env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--viewer-line);
+  background: #222d25;
 }
-@media (max-width: 650px) {
-  .figureViewerToolbar {
-    flex-wrap: wrap;
-    padding: 10px 12px;
-    gap: 10px;
+.figureViewerZoom {
+  overflow: hidden;
+  border: 1px solid var(--viewer-line);
+  border-radius: 6px;
+  background: #19231d;
+}
+.figureViewerZoom :is(button, output) {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 0;
+}
+.figureViewerZoom :is(#figureZoomOut, #figureZoomIn) {
+  font-size: 20px;
+}
+#figureZoomLabel {
+  display: grid;
+  min-width: 54px;
+  padding-inline: 4px;
+  place-items: center;
+  color: var(--viewer-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#figureZoomFit {
+  border-inline-start: 1px solid var(--viewer-line);
+}
+@media (max-width: 420px) {
+  .figureViewerHeader {
+    gap: 4px;
   }
-  .figureViewerControls {
-    order: 3;
-    width: 100%;
-    justify-content: center;
+  .figureViewerActions :is(button, summary, a) {
+    padding-inline: 7px;
   }
-  .figureViewer button {
-    padding: 6px 8px;
-    font-size: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .figureViewer[open] {
+    animation: figureViewerReveal 160ms ease-out both;
   }
-  .figureViewerCaption {
-    padding: 10px 12px;
+  @keyframes figureViewerReveal {
+    from {
+      opacity: 0;
+    }
   }
 }

@@ -162,7 +162,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   const panelPrefs = {};
   try {
     const saved = JSON.parse(localStorage.getItem(panelStorageKey) || '{}');
-    for (const key of ['toolsHidden', 'portraitHidden', 'railCollapsed']) {
+    for (const key of ['toolsHidden', 'railCollapsed']) {
       if (typeof saved?.[key] === 'boolean') panelPrefs[key] = saved[key];
     }
   } catch {
@@ -378,48 +378,11 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   railTools.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (button && !button.matches('.railPopoverToggle')) closeRailPopover();
-    if (narrow.matches && button?.matches('#storySceneToggle, #figureToggle'))
-      setRailCollapsed(true);
+    if (narrow.matches && button?.matches('#storySceneToggle')) setRailCollapsed(true);
   });
 
-  const portrait = document.getElementById('figureCard');
-  const portraitToggle = document.getElementById('figureToggle');
-  function setPortraitHidden(hidden) {
-    portrait.hidden = hidden;
-    portraitToggle.setAttribute('aria-pressed', String(!hidden));
-  }
-  setPortraitHidden(panelPrefs.portraitHidden ?? narrow.matches);
-  narrow.addEventListener('change', () => {
-    if (panelPrefs.portraitHidden === undefined) setPortraitHidden(narrow.matches);
-  });
-  portraitToggle.onclick = () => {
-    const hidden = !portrait.hidden;
-    setPortraitHidden(hidden);
-    if (!hidden) portrait.open = true;
-    savePanelPreference('portraitHidden', hidden);
-  };
-  const portraitHome = document.createComment('portrait home');
-  portrait.before(portraitHome);
-  let floatingPortrait = false;
-  let sidebarPortraitOpen = portrait.open;
-  let thumbnailOpen = panelPrefs.portraitHidden === false ? true : null;
-  function syncPortrait() {
-    const floating = view.dataset.panel !== 'notes';
-    if (floating === floatingPortrait) return;
-    if (floating) {
-      sidebarPortraitOpen = portrait.open;
-      document.getElementById('focusFigureSlot').append(portrait);
-      portrait.open = thumbnailOpen ?? matchMedia('(min-width: 1200px)').matches;
-    } else {
-      thumbnailOpen = portrait.open;
-      portraitHome.after(portrait);
-      portrait.open = sidebarPortraitOpen;
-    }
-    floatingPortrait = floating;
-  }
   const notesClose = document.querySelector('#notesPanel [data-close-panel]');
   function syncPanels() {
-    syncPortrait();
     inspectorToggle.setAttribute('aria-expanded', String(view.dataset.panel === 'notes'));
   }
   let lastFocus = root.dataset.focus;

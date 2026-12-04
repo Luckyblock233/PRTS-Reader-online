@@ -38,8 +38,6 @@
   --choice-border: #605637;
   --notice-bg: #2b261a;
   --notice-text: #e3ca92;
-  --figure-top: #2a3022;
-  --figure-bottom: #131510;
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -65,8 +63,6 @@
   --choice-border: #bdb589;
   --notice-bg: #f2ecd9;
   --notice-text: #665322;
-  --figure-top: #d4e2d5;
-  --figure-bottom: #eef3ea;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;

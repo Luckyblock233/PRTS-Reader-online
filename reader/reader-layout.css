@@ -262,22 +262,6 @@
   background: transparent;
   padding: 8px;
 }
-#readerView .figureCard {
-  background: transparent;
-  box-shadow: none;
-}
-#readerView .figureStage {
-  height: 180px;
-}
-#readerView .figureStage img {
-  filter: none;
-}
-#readerView .figureBadge {
-  display: none;
-}
-#readerView #focusFigureSlot {
-  display: none;
-}
 :root[data-view='reader'] #exitFocus {
   display: none;
 }
@@ -364,56 +348,6 @@
   display: block;
   margin: 0 0 12px auto;
 }
-/* Portraits float outside the text flow, so loading or expanding them cannot move prose. */
-:root #readerView #focusFigureSlot {
-  display: block;
-  position: fixed;
-  top: calc(var(--app-header-height) + 20px);
-  right: 20px;
-  bottom: auto;
-  width: 180px;
-  z-index: 9;
-  background: transparent;
-}
-:root #readerView #focusFigureSlot:empty {
-  display: none;
-}
-:root #readerView #focusFigureSlot .figureCard {
-  position: static;
-  display: block;
-  width: 100%;
-  margin: 0;
-  box-shadow: none;
-  background: var(--panel);
-  max-height: calc(100dvh - var(--app-header-height) - 100px);
-  overflow: auto;
-  scrollbar-width: none;
-}
-:root #readerView #focusFigureSlot .figureHeading {
-  display: flex;
-  padding: 8px 0;
-  font-size: 13px;
-}
-:root #readerView #focusFigureSlot .figureStage {
-  height: 180px;
-  background: none;
-}
-:root #readerView #focusFigureSlot #figureStatus {
-  display: block;
-}
-:root #readerView #focusFigureSlot #figureRef {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 1150px) {
-  :root #readerView #focusFigureSlot {
-    top: auto;
-    bottom: 16px;
-    right: 16px;
-    width: 180px;
-  }
-}
-
 .updateHeadingActions {
   display: flex;
   flex-wrap: wrap;
@@ -435,22 +369,6 @@
 #readerView .notesHeading .panelClose {
   margin: 0;
   font-size: 12px;
-}
-#readerView #notesPanel .figureCard {
-  margin: 0 0 18px;
-  border-radius: 0;
-}
-#readerView #notesPanel .figureHeading {
-  font-size: 14px;
-  padding: 8px 0;
-  border: 0;
-}
-#readerView #notesPanel .figureStage {
-  height: 160px;
-  background: none;
-}
-#readerView #notesPanel .figureCard details {
-  margin-bottom: 0;
 }
 #readerView #notesPane h3 {
   margin: 12px 0 8px;
@@ -484,14 +402,4 @@
 #readerView .noteTransfer > * {
   margin: 0;
   font-size: 12px;
-}
-
-:root #readerView #focusFigureSlot .figureCard > details {
-  display: none;
-}
-/* Keep reading geometry independent of the overlaid notes panel. */
-@media (min-width: 1151px) {
-  #readerView {
-    --reader-inset-end: 220px;
-  }
 }
