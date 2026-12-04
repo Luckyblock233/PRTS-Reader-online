@@ -199,13 +199,14 @@
   margin: 4px 0 0;
   font-family: var(--mono-font);
 }
-#readerView .line.selected .lineNo {
+#readerView .line.selected:not(.scrollSelected) .lineNo {
   display: block;
 }
 #readerView .line.narration .lineHead > span:first-child {
   display: none;
 }
-#readerView .line.narration:not(.selected) .lineHead {
+#readerView .line.narration:not(.selected) .lineHead,
+#readerView .line.narration.scrollSelected .lineHead {
   display: none;
 }
 #readerView .line.narration {

@@ -55,6 +55,30 @@ test('the same browser history entry restores the position within the visible pa
     { chapterId: 'two', index: 9 },
   );
 });
+test('history resumes a paragraph selected by scrolling without rewriting the explicit link', () => {
+  const entry = {
+    ...saved,
+    index: 14,
+    anchorIndex: 14,
+    anchorOffset: -10,
+    entryHash: '#two/9',
+    fromScroll: true,
+  };
+  const options = { resumeEntry: true };
+
+  const restored = { chapterId: 'two', index: 14, anchorIndex: 14, anchorOffset: -10, fromScroll: true };
+
+  assert.deepEqual(resolveReadingPosition(chapters, '#two/9', entry, null, options), restored);
+  assert.deepEqual(
+    resolveReadingPosition(chapters, '#two', { ...entry, entryHash: '#two' }, null, options),
+    restored,
+  );
+  assert.deepEqual(resolveReadingPosition(chapters, '#two/9', entry), { chapterId: 'two', index: 9 });
+  assert.deepEqual(resolveReadingPosition(chapters, '#two/5', entry, null, options), {
+    chapterId: 'two',
+    index: 5,
+  });
+});
 test('mismatched source hash, invalid saved paragraph, and unknown chapters are ignored',()=>{
   for(const bad of [{...saved,sourceHash:'old'},{...saved,index:20},{...saved,index:-1},{...saved,chapterId:'absent'}]){
     assert.deepEqual(resolveReadingPosition(chapters,'',bad,'one'),{chapterId:'one',index:null});

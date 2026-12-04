@@ -36,16 +36,27 @@ export function resolveReadingPosition(
   const [hashId, hashLine] = hash.replace(/^#/, '').split('/');
   if (lookup.has(hashId)) {
     const meta = lookup.get(hashId);
+    const sameChapter = validSaved && saved.chapterId === hashId;
+    const savedOptions =
+      resumeEntry && sameChapter && saved.entryHash === hash && saved.fromScroll
+        ? { ...savedAnchor, fromScroll: true }
+        : savedAnchor;
     const explicit = /^\d+$/.test(hashLine ?? '') ? Number(hashLine) : null;
     if (explicit !== null && Number.isSafeInteger(explicit) && explicit < meta.lineCount) {
       const resumeAnchor =
-        resumeEntry && validSaved && saved.chapterId === hashId && saved.index === explicit;
-      return { chapterId: hashId, index: explicit, ...(resumeAnchor ? savedAnchor : {}) };
+        resumeEntry &&
+        sameChapter &&
+        (saved.entryHash ? saved.entryHash === hash : saved.index === explicit);
+      return {
+        chapterId: hashId,
+        index: resumeAnchor ? saved.index : explicit,
+        ...(resumeAnchor ? savedOptions : {}),
+      };
     }
     return {
       chapterId: hashId,
-      index: validSaved && saved.chapterId === hashId ? saved.index : null,
-      ...(savedChapter?.id === hashId ? savedAnchor : {}),
+      index: sameChapter ? saved.index : null,
+      ...(savedChapter?.id === hashId ? savedOptions : {}),
     };
   }
   if (validSaved) return { chapterId: saved.chapterId, index: saved.index, ...savedAnchor };

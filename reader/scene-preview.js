@@ -6,7 +6,13 @@ import { loadStoryArtworkResolver, storyArtworkDetails } from './story-art.js';
 
 const $ = (id) => document.getElementById(id);
 
-export function initScenePreview({ visibleIndex, getSelected, isReading, openImage }) {
+export function initScenePreview({
+  visibleIndex,
+  getSelected,
+  selectVisibleLine,
+  isReading,
+  openImage,
+}) {
   const storageKey = 'terra-illustrated-reading-v1';
   const portraitModeKey = 'terra-scene-portrait-mode-v1';
   const main = document.querySelector('#readerView main');
@@ -96,20 +102,21 @@ export function initScenePreview({ visibleIndex, getSelected, isReading, openIma
     }
   }
 
-  function selectedInView() {
-    const selected = getSelected();
-    const row = selected && $('line-' + selected.index);
-    if (!row) return null;
-    const viewport = main.getBoundingClientRect();
-    const { top, bottom } = row.getBoundingClientRect();
-    return bottom > viewport.top && top < viewport.bottom ? selected : null;
+  function lineInView(index, viewport) {
+    const bounds = $('line-' + index)?.getBoundingClientRect();
+    return bounds && bounds.bottom > viewport.top && bounds.top < viewport.bottom;
   }
 
   function updateViewport() {
     scheduled = undefined;
     if (!enabled || !chapter || !isReading()) return;
-    const selected = selectedInView();
+    const viewport = main.getBoundingClientRect();
+    let selected = getSelected();
+    if (selected && !lineInView(selected.index, viewport)) selected = null;
     const index = selected?.index ?? visibleIndex();
+    if (!selected && index !== null && lineInView(index, viewport)) {
+      selected = selectVisibleLine(index);
+    }
     timeline ??= buildSceneTimeline(chapter.lines);
     castTimeline ??= buildCastTimeline(chapter.lines);
     const artwork = sceneArtworkAt(timeline, index);

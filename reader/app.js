@@ -26,6 +26,7 @@ const plain = (text) => String(text ?? '').replace(/<[^>]*>/g, '');
 let catalog,
   current,
   selected,
+  selectedByScroll = false,
   request = 0,
   records = [],
   storageKey,
@@ -175,7 +176,11 @@ function renderContent() {
     if (q && !(l.speaker + ' ' + text).toLocaleLowerCase().includes(q.toLocaleLowerCase()))
       continue;
     count++;
-    const row = make('article', `line ${l.kind}${selected?.index === l.index ? ' selected' : ''}`);
+    const row = make('article', `line ${l.kind}`);
+    if (selected?.index === l.index) {
+      row.classList.add('selected');
+      row.classList.toggle('scrollSelected', selectedByScroll);
+    }
     row.id = 'line-' + l.index;
     if (l.text.trim() && ['dialogue', 'narration', 'text'].includes(l.kind))
       row.dataset.readingIndex = l.index;
@@ -235,12 +240,19 @@ function rememberPosition(index, anchorIndex, anchorOffset) {
   resumePosition = { chapterId: current.meta.id, index, anchorIndex, anchorOffset };
   saveReadingPosition(catalog.snapshot.id, current.meta, index, anchorIndex, anchorOffset);
 }
-function selectLine(index, preserveLocation = false) {
+function selectLine(index, { preserveLocation = false, fromScroll = false } = {}) {
+  const line = current.lines[index];
+  if (!line) return null;
+  const previousRow = selected && $('line-' + selected.index);
+  const row = $('line-' + index);
+  const anchorTop =
+    fromScroll && previousRow && !selectedByScroll ? row?.getBoundingClientRect().top : undefined;
   saveDraft();
-  selected = current.lines[index];
-  if (!selected) return;
-  document.querySelectorAll('.line.selected').forEach((e) => e.classList.remove('selected'));
-  $('line-' + index)?.classList.add('selected');
+  previousRow?.classList.remove('selected', 'scrollSelected');
+  selected = line;
+  selectedByScroll = fromScroll;
+  row?.classList.add('selected');
+  row?.classList.toggle('scrollSelected', fromScroll);
   $('selection').textContent =
     `${current.meta.member}\n${selected.pointer} · sourceId=${selected.sourceId}`;
   $('selectedQuote').textContent = plain(selected.text).slice(0, 240) || '此段为脚本指令';
@@ -248,12 +260,20 @@ function selectLine(index, preserveLocation = false) {
   $('lineRaw').textContent = JSON.stringify(selected.raw, null, 2);
   $('note').value = rec()?.note || '';
   $('bookmark').textContent = rec()?.bookmark ? '★ 已收藏' : '☆ 收藏段落';
+  if (fromScroll) {
+    // Removing an explicitly selected row's source label can change the layout above the viewport.
+    if (anchorTop !== undefined) {
+      const offset = row.getBoundingClientRect().top - anchorTop;
+      if (offset) readingMain.scrollTop += offset;
+    }
+    return selected;
+  }
   if (!preserveLocation)
     history.replaceState(history.state, '', `${location.pathname}#${current.meta.id}/${index}`);
   scenePreview.refresh();
   rememberPosition(index, resumePosition?.anchorIndex, resumePosition?.anchorOffset);
 }
-function jump(index, preserveLocation = false) {
+function jump(index, selectionOptions) {
   if (!current || !Number.isInteger(index) || index < 0 || index >= current.lines.length) return;
   $('speaker').value = '';
   $('find').value = '';
@@ -262,7 +282,7 @@ function jump(index, preserveLocation = false) {
   if (target && !target.text && !['choice', 'branch'].includes(target.kind))
     $('mode').value = 'all';
   renderContent();
-  selectLine(index, preserveLocation);
+  selectLine(index, selectionOptions);
   $('line-' + index)?.scrollIntoView({ block: 'center', behavior: 'instant' });
 }
 function renderChapterContext(meta) {
@@ -329,7 +349,14 @@ function renderChapterContext(meta) {
 async function navigate(
   id,
   index,
-  { keyword = '', fromSearch = false, anchorIndex, anchorOffset, preserveLocation = false } = {},
+  {
+    keyword = '',
+    fromSearch = false,
+    anchorIndex,
+    anchorOffset,
+    preserveLocation = false,
+    fromScroll = false,
+  } = {},
 ) {
   if (!byId.has(id)) return;
   readingProgress.flush();
@@ -375,7 +402,7 @@ async function navigate(
         : '本篇含选项：正文按文件顺序展示全部分支，点击选项可跳转对应记录。';
     renderContent();
     if (Number.isInteger(index) && index >= 0 && index < c.lines.length)
-      jump(index, preserveLocation);
+      jump(index, { preserveLocation, fromScroll });
     else {
       readingMain.scrollTop = 0;
       if (!preserveLocation) history.replaceState(null, '', location.pathname + '#' + id);
@@ -555,16 +582,19 @@ const readingProgress = initReadingProgress({
   isProse,
   isTracking: () => isReading() && isProse(),
   saveAnchor: (anchorIndex, anchorOffset) => {
+    const index = selected?.index ?? null;
     if (
+      index !== resumePosition?.index ||
       anchorIndex !== resumePosition?.anchorIndex ||
       anchorOffset !== resumePosition?.anchorOffset
     )
-      rememberPosition(selected?.index ?? null, anchorIndex, anchorOffset);
+      rememberPosition(index, anchorIndex, anchorOffset);
   },
 });
 const scenePreview = initScenePreview({
   visibleIndex: readingProgress.visibleIndex,
   getSelected: () => selected,
+  selectVisibleLine: (index) => selectLine(index, { fromScroll: true }),
   isReading,
   openImage,
 });
@@ -578,7 +608,15 @@ function rememberReaderEntry() {
   if (!isReading() || !current || resumePosition?.chapterId !== current.meta.id) return;
   readingProgress.flush();
   history.replaceState(
-    { ...history.state, readerPosition: { ...resumePosition, sourceHash: current.meta.sha256 } },
+    {
+      ...history.state,
+      readerPosition: {
+        ...resumePosition,
+        entryHash: location.hash,
+        fromScroll: selectedByScroll && selected?.index === resumePosition.index,
+        sourceHash: current.meta.sha256,
+      },
+    },
     '',
   );
 }
