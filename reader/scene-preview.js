@@ -1,3 +1,4 @@
+import { readingRowFits } from './reading-session.js';
 import { initSceneCast } from './scene-cast.js';
 import { initSceneWindow } from './scene-window.js';
 import { buildCastTimeline, speakingSlot, storyCastAt } from './story-cast.js';
@@ -8,7 +9,8 @@ const $ = (id) => document.getElementById(id);
 
 export function initScenePreview({
   visibleIndex,
-  getSelected,
+  fullyVisibleIndex,
+  getSelection,
   selectVisibleLine,
   isReading,
   openImage,
@@ -16,6 +18,9 @@ export function initScenePreview({
   const storageKey = 'terra-illustrated-reading-v1';
   const portraitModeKey = 'terra-scene-portrait-mode-v1';
   const main = document.querySelector('#readerView main');
+  const tools = $('readerTools');
+  const dock = tools.querySelector('.readerDock');
+  const locator = dock.querySelector('.readerLocator');
   const toggle = $('storySceneToggle');
   const panel = $('storyScene');
   const portraitMode = $('storyScenePortraitMode');
@@ -43,6 +48,7 @@ export function initScenePreview({
   const sceneWindow = initSceneWindow({
     panel,
     workspace: $('readerView'),
+    onGeometryChange: schedule,
     changeReadingLayout(change) {
       const scrollTop = main.scrollTop;
       window.dispatchEvent(new Event('reader:layoutchange'));
@@ -102,21 +108,40 @@ export function initScenePreview({
     }
   }
 
-  function lineInView(index, viewport) {
-    const bounds = $('line-' + index)?.getBoundingClientRect();
-    return bounds && bounds.bottom > viewport.top && bounds.top < viewport.bottom;
+  function readingViewport() {
+    const { top, bottom, left, right } = main.getBoundingClientRect();
+    if (tools.hidden) return { top, bottom, left, right };
+    let edge = Math.max(top, dock.getBoundingClientRect().bottom);
+    // On narrow screens the breadcrumb extends below its zero-height dock.
+    if (tools.hasAttribute('data-chapter-scrolled')) {
+      edge = Math.max(edge, locator.getBoundingClientRect().bottom);
+    }
+    return { top: edge, bottom, left, right };
+  }
+
+  function viewportSelection() {
+    const viewport = readingViewport();
+    const floatingWindow = panel.hasAttribute('data-floating')
+      ? panel.getBoundingClientRect()
+      : null;
+    const { line, fromScroll } = getSelection();
+    const bounds = line && $('line-' + line.index)?.getBoundingClientRect();
+    if (bounds) {
+      const inView = fromScroll
+        ? readingRowFits(bounds, viewport, floatingWindow)
+        : bounds.bottom > viewport.top && bounds.top < viewport.bottom;
+      if (inView) return line;
+    }
+    const index = fullyVisibleIndex(viewport, floatingWindow);
+    if (index !== null || (line && fromScroll)) return selectVisibleLine(index);
+    return null;
   }
 
   function updateViewport() {
     scheduled = undefined;
     if (!enabled || !chapter || !isReading()) return;
-    const viewport = main.getBoundingClientRect();
-    let selected = getSelected();
-    if (selected && !lineInView(selected.index, viewport)) selected = null;
+    const selected = viewportSelection();
     const index = selected?.index ?? visibleIndex();
-    if (!selected && index !== null && lineInView(index, viewport)) {
-      selected = selectVisibleLine(index);
-    }
     timeline ??= buildSceneTimeline(chapter.lines);
     castTimeline ??= buildCastTimeline(chapter.lines);
     const artwork = sceneArtworkAt(timeline, index);

@@ -27,7 +27,7 @@ export function sceneWindowPosition(bounds, size, position) {
   };
 }
 
-export function initSceneWindow({ panel, workspace, changeReadingLayout }) {
+export function initSceneWindow({ panel, workspace, changeReadingLayout, onGeometryChange }) {
   const placement = $('storyScenePlacement');
   const grip = $('storySceneGrip');
   const sizes = $('storySceneWindowTools');
@@ -80,6 +80,7 @@ export function initSceneWindow({ panel, workspace, changeReadingLayout }) {
     panel.style.setProperty('--scene-window-y', `${next.y}px`);
     smaller.disabled = limits.width <= limits.min;
     larger.disabled = limits.width >= limits.max;
+    onGeometryChange();
     return next;
   }
 

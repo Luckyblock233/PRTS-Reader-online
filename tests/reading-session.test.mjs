@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {stepReadingIndex,resolveReadingPosition,saveReadingPosition} from '../reader/reading-session.js';
+import {
+  firstFullyVisibleReadingIndex,
+  stepReadingIndex,
+  resolveReadingPosition,
+  saveReadingPosition,
+} from '../reader/reading-session.js';
 
 const chapters=[{id:'one',sha256:'hash-1',lineCount:12,type:'MAINLINE'},{id:'two',sha256:'hash-2',lineCount:20}];
 const saved={chapterId:'two',sourceHash:'hash-2',index:9};
@@ -10,6 +15,34 @@ test('up/down follows visible text indices, skipping hidden rows and commands',(
   assert.equal(stepReadingIndex([2,7,100],98,1),100);
   assert.equal(stepReadingIndex([2,7,100],98,-1),7);
 });
+const readingViewport = { left: 40, right: 600, top: 100, bottom: 300 };
+const readingRow = (index, top, bottom) => ({
+  dataset: { readingIndex: index },
+  getBoundingClientRect: () => ({ left: 60, right: 580, top, bottom }),
+});
+
+test('automatic selection starts at the first complete row below the reading edge', () => {
+  const rows = [readingRow(1, 10, 60), readingRow(3, 60, 140), readingRow(5, 140, 180)];
+  assert.equal(firstFullyVisibleReadingIndex(rows, readingViewport), 5);
+  assert.equal(firstFullyVisibleReadingIndex(rows.slice(0, 2), readingViewport), null);
+  assert.equal(firstFullyVisibleReadingIndex([readingRow(7, 100, 300)], readingViewport), 7);
+  assert.equal(firstFullyVisibleReadingIndex([readingRow(7, 100, 301)], readingViewport), null);
+});
+
+test('floating scenes only obstruct rows they overlap', () => {
+  const rows = [readingRow(5, 110, 150), readingRow(7, 150, 210), readingRow(9, 210, 270)];
+  const floating = { left: 400, right: 600, top: 125, bottom: 210 };
+  assert.equal(firstFullyVisibleReadingIndex(rows, readingViewport, floating), 9);
+  assert.equal(
+    firstFullyVisibleReadingIndex(rows, readingViewport, { ...floating, left: 580 }),
+    5,
+  );
+  assert.equal(
+    firstFullyVisibleReadingIndex(rows, { ...readingViewport, bottom: 269 }, floating),
+    null,
+  );
+});
+
 test('boundaries do not loop or cross chapters',()=>{
   assert.equal(stepReadingIndex([2,7],7,1),null);
   assert.equal(stepReadingIndex([2,7],2,-1),null);

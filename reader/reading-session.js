@@ -84,6 +84,43 @@ export function saveReadingPosition(snapshotId, meta, index, anchorIndex, anchor
   }
 }
 
+function firstRowAfter(rows, edge) {
+  let low = 0;
+  let high = rows.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (rows[middle].getBoundingClientRect().bottom <= edge) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+export function readingRowFits(row, viewport, floatingWindow) {
+  return (
+    row.top >= viewport.top &&
+    row.bottom <= viewport.bottom &&
+    row.left >= viewport.left &&
+    row.right <= viewport.right &&
+    !(
+      floatingWindow &&
+      row.top < floatingWindow.bottom &&
+      row.bottom > floatingWindow.top &&
+      row.left < floatingWindow.right &&
+      row.right > floatingWindow.left
+    )
+  );
+}
+
+export function firstFullyVisibleReadingIndex(rows, viewport, floatingWindow) {
+  for (let i = firstRowAfter(rows, viewport.top); i < rows.length; i++) {
+    const row = rows[i];
+    const bounds = row.getBoundingClientRect();
+    if (bounds.bottom > viewport.bottom) break;
+    if (readingRowFits(bounds, viewport, floatingWindow)) return Number(row.dataset.readingIndex);
+  }
+  return null;
+}
+
 export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
   const main = document.querySelector('#readerView main');
   const progress = document.getElementById('readingProgress');
@@ -107,15 +144,12 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
 
   function visibleIndex() {
     if (!rows.length) return null;
-    const edge = visibleEdge();
-    let low = 0;
-    let high = rows.length - 1;
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      if (rows[middle].getBoundingClientRect().bottom <= edge) low = middle + 1;
-      else high = middle;
-    }
-    return Number(rows[low].dataset.readingIndex);
+    const index = Math.min(firstRowAfter(rows, visibleEdge()), rows.length - 1);
+    return Number(rows[index].dataset.readingIndex);
+  }
+
+  function fullyVisibleIndex(viewport, floatingWindow) {
+    return firstFullyVisibleReadingIndex(rows, viewport, floatingWindow);
   }
 
   function flush() {
@@ -165,7 +199,7 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
       if (rows.length && isTracking()) requestAnimationFrame(updateProgress);
     });
   window.addEventListener('pagehide', flush);
-  return { refresh, restore, flush, visibleIndex };
+  return { refresh, restore, flush, visibleIndex, fullyVisibleIndex };
 }
 
 export function initReadingSession({ getSelected, selectLine, isLoading, notify }) {
@@ -192,10 +226,11 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   const tools = document.getElementById('readerTools');
   new IntersectionObserver(
     ([{ boundingClientRect, isIntersecting, rootBounds }]) => {
-      tools.toggleAttribute(
-        'data-chapter-scrolled',
-        !isIntersecting && rootBounds?.height > 0 && boundingClientRect.bottom <= rootBounds.top,
-      );
+      const scrolled =
+        !isIntersecting && rootBounds?.height > 0 && boundingClientRect.bottom <= rootBounds.top;
+      if (scrolled === tools.hasAttribute('data-chapter-scrolled')) return;
+      tools.toggleAttribute('data-chapter-scrolled', scrolled);
+      window.dispatchEvent(new Event('reader:layoutchange'));
     },
     { root: main },
   ).observe(main.querySelector('.readerCover'));

@@ -240,26 +240,32 @@ function rememberPosition(index, anchorIndex, anchorOffset) {
   resumePosition = { chapterId: current.meta.id, index, anchorIndex, anchorOffset };
   saveReadingPosition(catalog.snapshot.id, current.meta, index, anchorIndex, anchorOffset);
 }
+function renderLineSelection() {
+  $('selection').textContent = selected
+    ? `${current.meta.member}\n${selected.pointer} · sourceId=${selected.sourceId}`
+    : '请选择段落';
+  $('selectedQuote').textContent = selected
+    ? plain(selected.text).slice(0, 240) || '此段为脚本指令'
+    : '请选择段落';
+  $('exportExcerpt').disabled = !selected;
+  $('lineRaw').textContent = selected ? JSON.stringify(selected.raw, null, 2) : '';
+  $('note').value = rec()?.note || '';
+  $('bookmark').textContent = rec()?.bookmark ? '★ 已收藏' : '☆ 收藏段落';
+}
 function selectLine(index, { preserveLocation = false, fromScroll = false } = {}) {
-  const line = current.lines[index];
-  if (!line) return null;
+  const line = index === null ? null : current.lines[index];
+  if (!line && !(fromScroll && index === null)) return null;
   const previousRow = selected && $('line-' + selected.index);
-  const row = $('line-' + index);
+  const row = line && $('line-' + index);
   const anchorTop =
     fromScroll && previousRow && !selectedByScroll ? row?.getBoundingClientRect().top : undefined;
   saveDraft();
   previousRow?.classList.remove('selected', 'scrollSelected');
   selected = line;
-  selectedByScroll = fromScroll;
+  selectedByScroll = Boolean(line && fromScroll);
   row?.classList.add('selected');
   row?.classList.toggle('scrollSelected', fromScroll);
-  $('selection').textContent =
-    `${current.meta.member}\n${selected.pointer} · sourceId=${selected.sourceId}`;
-  $('selectedQuote').textContent = plain(selected.text).slice(0, 240) || '此段为脚本指令';
-  $('exportExcerpt').disabled = false;
-  $('lineRaw').textContent = JSON.stringify(selected.raw, null, 2);
-  $('note').value = rec()?.note || '';
-  $('bookmark').textContent = rec()?.bookmark ? '★ 已收藏' : '☆ 收藏段落';
+  renderLineSelection();
   if (fromScroll) {
     // Removing an explicitly selected row's source label can change the layout above the viewport.
     if (anchorTop !== undefined) {
@@ -373,14 +379,11 @@ async function navigate(
     current = c;
     scenePreview.setChapter(c);
     selected = null;
+    selectedByScroll = false;
     resumePosition = { chapterId: id, index: null };
     searchHighlight = typeof keyword === 'string' ? keyword.trim() : '';
     $('brief').open = false;
-    $('note').value = '';
-    $('selection').textContent = '请选择段落';
-    $('selectedQuote').textContent = '请选择段落';
-    $('exportExcerpt').disabled = true;
-    $('lineRaw').textContent = '';
+    renderLineSelection();
     $('speaker').replaceChildren(make('option', '', '全部说话人'));
     $('speaker').firstChild.value = '';
     for (const s of c.meta.speakers) {
@@ -593,7 +596,8 @@ const readingProgress = initReadingProgress({
 });
 const scenePreview = initScenePreview({
   visibleIndex: readingProgress.visibleIndex,
-  getSelected: () => selected,
+  fullyVisibleIndex: readingProgress.fullyVisibleIndex,
+  getSelection: () => ({ line: selected, fromScroll: selectedByScroll }),
   selectVisibleLine: (index) => selectLine(index, { fromScroll: true }),
   isReading,
   openImage,
