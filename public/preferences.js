@@ -46,7 +46,9 @@
         const themeAction = light ? '切换到夜间模式' : '切换到白天模式';
         const themeIcon = light ? '☾' : '☀';
         for (const button of themeButtons) {
-          button.textContent = button.hasAttribute('data-theme-text') ? themeAction : themeIcon;
+          if (button.hasAttribute('data-theme-static')) button.title = themeAction;
+          else
+            button.textContent = button.hasAttribute('data-theme-text') ? themeAction : themeIcon;
           button.setAttribute('aria-label', themeAction);
         }
         // Shared pages have theme controls; reading controls exist only on /reader/.

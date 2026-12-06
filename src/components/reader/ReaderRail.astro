@@ -92,29 +92,36 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
       >
         筛选与原文
       </button>
-      <div class="railDisplayControls" role="group" aria-label="显示快捷操作">
+      <h3 id="readerDisplayTitle" class="railSectionLabel">
+        显示
+      </h3>
+      <div class="railDisplayControls" role="group" aria-labelledby="readerDisplayTitle">
         <button id="storySceneToggle" type="button" aria-pressed="false" aria-controls="storyScene">
           图文模式
         </button>
-        <button id="readerThemeToggle" type="button" data-theme-text>
-          切换到白天模式
+        <button id="readerThemeToggle" type="button" data-theme-static>
+          切换主题
         </button>
         <button
           id="readerToolsToggle"
           type="button"
+          aria-label="收起顶部栏"
+          title="收起顶部栏"
           aria-controls="readerTools"
           aria-expanded="true"
         >
-          收起顶部栏
+          收起顶栏
         </button>
         <button
           id="readerToolsShow"
           type="button"
+          aria-label="显示顶部栏"
+          title="显示顶部栏"
           aria-controls="readerTools"
           aria-expanded="false"
           hidden
         >
-          显示顶部栏
+          显示顶栏
         </button>
       </div>
       <div class="readingControls" role="group" aria-label="阅读设置">
@@ -365,11 +372,14 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
     background: linear-gradient(135deg, transparent 43%, currentColor 44% 55%, transparent 56%);
     content: '';
   }
+  #readerDisplayTitle {
+    margin-block-start: 12px;
+  }
   .railDisplayControls {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     overflow: hidden;
-    margin-block: 10px 12px;
+    margin-block-end: 12px;
     border: 1px solid var(--border);
     border-radius: var(--control-radius, var(--corner));
     background: var(--field);
@@ -382,12 +392,12 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
     gap: 4px;
     min-width: 0;
     min-height: 52px;
-    padding: 6px 3px;
+    padding: 6px 2px;
     border: 0;
     border-radius: 0;
     color: var(--text);
     background: transparent;
-    font: 600 12px / 1.25 var(--display-font);
+    font: 550 var(--text-sm, 0.8125rem) / 1.25 var(--ui-font);
     text-align: center;
     text-wrap: balance;
     white-space: normal;
@@ -398,11 +408,14 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
   .railDisplayControls > button:focus-visible {
     outline-offset: -3px;
   }
+  :global(#readerView) .railDisplayControls > button:hover {
+    background: var(--hover);
+  }
   :global(#readerView)
     .railDisplayControls
-    > button:is(:hover, [aria-checked='true'], [aria-pressed='true'], [aria-expanded='true']) {
+    > button:is([aria-checked='true'], [aria-pressed='true']) {
     color: var(--accent);
-    background: var(--active);
+    box-shadow: inset 0 -2px 0 var(--accent);
   }
   .railSectionLabel {
     display: block;
@@ -482,15 +495,24 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
     min-width: 0;
     width: 100%;
     min-height: 40px;
-    font-size: var(--text-sm, 0.8125rem);
+    padding-block: 8px;
+    padding-inline-start: 10px;
+    border-radius: var(--control-radius, var(--corner));
+    color: var(--text);
+    background-color: var(--field);
+    font: 500 var(--text-sm, 0.8125rem) / 1.4 var(--ui-font);
   }
   .readingControls > button {
     gap: 6px;
-    padding-inline: 8px;
+    padding-inline-end: 10px;
+    text-align: start;
   }
-  .readingControls button[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--active);
+  .readingControls > :is(select, button):hover {
+    border-color: var(--border);
+    color: var(--text);
+    background-color: var(--hover);
+  }
+  #compactToggle[aria-pressed='true'] {
     color: var(--accent);
   }
   .filterControls select {

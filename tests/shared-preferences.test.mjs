@@ -21,7 +21,12 @@ for (const [name, controls] of [
       controls.map(([id, showText]) => [
         id,
         {
-          hasAttribute: (name) => showText && name === 'data-theme-text',
+          hasAttribute(name) {
+            return name === 'data-theme-static'
+              ? id === 'readerThemeToggle'
+              : showText && name === 'data-theme-text';
+          },
+          textContent: id === 'readerThemeToggle' ? '切换主题' : '',
           setAttribute(name, value) {
             attributes[id] = { [name]: value };
           },
@@ -52,12 +57,15 @@ for (const [name, controls] of [
     vm.runInNewContext(readFileSync('public/preferences.js', 'utf8'), context);
     assert.equal(dataset.focus, undefined);
     for (const [id, showText] of controls) {
-      assert.equal(buttons[id].textContent, showText ? '切换到夜间模式' : '☾');
+      const themeText = id === 'readerThemeToggle' ? '切换主题' : showText ? '切换到夜间模式' : '☾';
+      assert.equal(buttons[id].textContent, themeText);
     }
     handlers[controls.at(-1)[0]]();
     assert.equal(dataset.theme, 'dark');
     for (const [id, showText] of controls) {
-      assert.equal(buttons[id].textContent, showText ? '切换到白天模式' : '☀');
+      const themeText =
+        id === 'readerThemeToggle' ? '切换主题' : showText ? '切换到白天模式' : '☀';
+      assert.equal(buttons[id].textContent, themeText);
       assert.equal(attributes[id]['aria-label'], '切换到白天模式');
     }
     assert.equal(JSON.parse(saved).font, 'wenkai');

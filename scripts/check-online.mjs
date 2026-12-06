@@ -84,8 +84,11 @@ const railContext =
   readerRail.match(
     /<section\b[^>]*\bid="railContext"[^>]*\baria-labelledby="railCurrentTitle"[^>]*>([\s\S]*?)<\/section>/,
   )?.[1] ?? '';
+assert.match(readerRail, /<h3\b[^>]*\bid="readerDisplayTitle"[^>]*>\s*显示\s*<\/h3>/);
 const displayControls =
-  readerRail.match(/<div\b[^>]*\baria-label="显示快捷操作"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
+  readerRail.match(
+    /<div\b[^>]*\baria-labelledby="readerDisplayTitle"[^>]*>([\s\S]*?)<\/div>/,
+  )?.[1] ?? '';
 for (const id of ['storySceneToggle', 'readerThemeToggle', 'readerToolsToggle', 'readerToolsShow']) {
   assert.match(displayControls, new RegExp(`id="${id}"`));
 }
