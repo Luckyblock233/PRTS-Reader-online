@@ -296,7 +296,10 @@ function renderChapterContext(meta) {
   const position = siblings.findIndex(({ id }) => id === meta.id);
   const event = eventsById.get(meta.eventId)?.name || '其他剧情';
   $('title').textContent = meta.title;
-  $('breadcrumb').textContent = [meta.code, meta.title].filter(Boolean).join(' · ');
+  $('breadcrumbTitle').textContent = [meta.code, meta.title].filter(Boolean).join(' · ');
+  const phase = $('breadcrumbPhase');
+  phase.hidden = meta.tag !== '行动前' && meta.tag !== '行动后';
+  phase.textContent = phase.hidden ? '' : `· ${meta.tag}`;
   $('chapterEvent').textContent = event;
   $('subtitle').textContent = `${meta.textCount} 条含文本记录 · ${meta.speakers.length} 个发言标签`;
 

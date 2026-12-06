@@ -89,12 +89,24 @@
 }
 
 #readerView #breadcrumb {
+  display: flex;
+  gap: 0.4em;
+  min-width: 0;
   margin: 0;
-  overflow: hidden;
   color: var(--text);
   font: 680 15px / 1.5 var(--display-font);
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+#breadcrumbTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#breadcrumbPhase {
+  flex: none;
+  color: var(--muted);
 }
 
 .readerPaging {
