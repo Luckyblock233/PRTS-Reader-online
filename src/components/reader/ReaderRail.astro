@@ -92,11 +92,6 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
       >
         筛选与原文
       </button>
-    </section>
-    <section class="railSection" aria-labelledby="readerMediaTitle">
-      <h2 id="readerMediaTitle" class="railSectionLabel">
-        显示
-      </h2>
       <div class="railDisplayControls" role="group" aria-label="显示快捷操作">
         <button id="storySceneToggle" type="button" aria-pressed="false" aria-controls="storyScene">
           图文模式
@@ -122,21 +117,28 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
           显示顶部栏
         </button>
       </div>
-    </section>
-    <section class="railSection" aria-labelledby="readerAppearanceTools">
-      <h2 id="readerAppearanceTools" class="railSectionLabel">
-        阅读外观
-      </h2>
-      <button
-        id="readingSettingsToggle"
-        class="railRow railPopoverToggle"
-        type="button"
-        aria-haspopup="dialog"
-        aria-controls="readingSettings"
-        aria-expanded="false"
-      >
-        阅读设置
-      </button>
+      <div class="readingControls" role="group" aria-label="阅读设置">
+        <label for="readingFont">字体</label>
+        <select id="readingFont" aria-label="正文字体">
+          <option value="wenkai">霞鹜文楷</option>
+          <option value="serif">书卷宋体</option>
+          <option value="sans">清晰黑体</option>
+        </select>
+        <label for="size">字号</label>
+        <button id="size" type="button" aria-pressed="false">
+          标准
+        </button>
+        <label for="lineSpacing">行距</label>
+        <select id="lineSpacing" aria-label="正文行距">
+          <option value="comfortable">舒适</option>
+          <option value="close">适中</option>
+          <option value="loose">宽松</option>
+        </select>
+        <label for="compactToggle">段落间距</label>
+        <button id="compactToggle" type="button" aria-pressed="false">
+          紧凑模式
+        </button>
+      </div>
     </section>
   </div>
   <section
@@ -170,42 +172,6 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
       </label>
       <button id="clearFilters" type="button">
         清除筛选与查找
-      </button>
-    </div>
-  </section>
-  <section
-    id="readingSettings"
-    class="railPopover"
-    role="dialog"
-    aria-labelledby="readingSettingsTitle"
-    hidden
-  >
-    <header class="railPopoverHeading">
-      <h2 id="readingSettingsTitle">阅读设置</h2>
-      <button class="railPopoverClose" type="button">
-        关闭
-      </button>
-    </header>
-    <div class="railPopoverBody readingControls">
-      <label for="readingFont">字体</label>
-      <select id="readingFont" aria-label="正文字体">
-        <option value="wenkai">霞鹜文楷</option>
-        <option value="serif">书卷宋体</option>
-        <option value="sans">清晰黑体</option>
-      </select>
-      <label for="size">字号</label>
-      <button id="size" type="button" aria-pressed="false">
-        标准
-      </button>
-      <label for="lineSpacing">行距</label>
-      <select id="lineSpacing" aria-label="正文行距">
-        <option value="comfortable">舒适</option>
-        <option value="close">适中</option>
-        <option value="loose">宽松</option>
-      </select>
-      <label for="compactToggle">段落间距</label>
-      <button id="compactToggle" type="button" aria-pressed="false">
-        紧凑模式
       </button>
     </div>
   </section>
@@ -403,7 +369,7 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     overflow: hidden;
-    margin-block: 2px 6px;
+    margin-block: 10px 12px;
     border: 1px solid var(--border);
     border-radius: var(--control-radius, var(--corner));
     background: var(--field);
@@ -506,6 +472,21 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
   .readingControls {
     grid-template-columns: max-content minmax(0, 1fr);
     align-items: center;
+    gap: 8px 10px;
+  }
+  .readingControls > label {
+    margin: 0;
+    font-size: var(--text-sm, 0.8125rem);
+  }
+  .readingControls > :is(select, button) {
+    min-width: 0;
+    width: 100%;
+    min-height: 40px;
+    font-size: var(--text-sm, 0.8125rem);
+  }
+  .readingControls > button {
+    gap: 6px;
+    padding-inline: 8px;
   }
   .readingControls button[aria-pressed='true'] {
     border-color: var(--accent);
@@ -590,7 +571,7 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
     }
     .railRow,
     .railPopoverClose,
-    .railPopoverBody :is(select, button) {
+    :is(.railPopoverBody, .readingControls) :is(select, button) {
       min-height: 44px;
     }
     .railPopoverBody select {

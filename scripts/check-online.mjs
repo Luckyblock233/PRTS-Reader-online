@@ -53,19 +53,15 @@ assert.deepEqual(
     (path) => '/PRTS-Reader-online/' + path,
   ),
 );
-for (const [id, control] of [
-  ['readerFilters', 'mode'],
-  ['readingSettings', 'readingFont'],
-]) {
-  assert.match(
-    pages.reader,
-    new RegExp(`<button\\b[^>]*id="${id}Toggle"[^>]*aria-controls="${id}"`),
-  );
-  const panel = pages.reader.match(
-    new RegExp(`<section\\b[^>]*id="${id}"[^>]*role="dialog"[^>]*>([\\s\\S]*?)</section>`),
-  );
-  assert.match(panel?.[1] ?? '', new RegExp(`id="${control}"`));
-}
+assert.match(
+  pages.reader,
+  /<button\b[^>]*id="readerFiltersToggle"[^>]*aria-controls="readerFilters"/,
+);
+const filtersPanel = pages.reader.match(
+  /<section\b[^>]*id="readerFilters"[^>]*role="dialog"[^>]*>([\s\S]*?)<\/section>/,
+);
+assert.match(filtersPanel?.[1] ?? '', /id="mode"/);
+assert.doesNotMatch(pages.reader, /id="(?:readingSettings|readingSettingsToggle)"/);
 assert.match(pages.reader, /<dialog\b[^>]*\bid="operatorDialog"/);
 assert.match(pages.operators, /<main\b[^>]*\bid="operatorPage"/);
 for (const name of ['home', 'operators', 'acknowledgements']) {
@@ -92,6 +88,12 @@ const displayControls =
   readerRail.match(/<div\b[^>]*\baria-label="显示快捷操作"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
 for (const id of ['storySceneToggle', 'readerThemeToggle', 'readerToolsToggle', 'readerToolsShow']) {
   assert.match(displayControls, new RegExp(`id="${id}"`));
+}
+const readingControls =
+  readerRail.match(/<div\b[^>]*\baria-label="阅读设置"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
+assert.doesNotMatch(readerRail, /<h2\b[^>]*>\s*(?:显示与阅读|阅读显示|阅读设置)\s*<\/h2>/);
+for (const id of ['readingFont', 'size', 'lineSpacing', 'compactToggle']) {
+  assert.match(readingControls, new RegExp(`id="${id}"`));
 }
 assert.match(
   railContext,
