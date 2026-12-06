@@ -262,17 +262,8 @@
   background: transparent;
   padding: 8px;
 }
-:root[data-view='reader'] #exitFocus {
-  display: none;
-}
 @media (width > 850px) {
-  :root[data-focus='on'] #readerView {
-    --reader-rail-width: 128px;
-  }
   #readerView[data-rail='collapsed'] {
-    --reader-rail-width: 52px;
-  }
-  :root[data-focus='on'] #readerView[data-rail='collapsed'] {
     --reader-rail-width: 52px;
   }
 }

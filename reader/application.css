@@ -129,11 +129,7 @@
   width: auto;
   margin: 12px 0 0;
 }
-html:not([data-view='reader']) #exitFocus {
-  display: none !important;
-}
-.workspace,
-:root[data-focus='on'] .workspace {
+.workspace {
   height: calc(100dvh - var(--app-header-height));
 }
 @media (max-width: 1150px) {
