@@ -25,9 +25,6 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
     </div>
     <ReaderSiteNav />
     <div id="readerRailToggleHome">
-      <button id="exitFocus" type="button" title="退出专注（Esc）" hidden>
-        <span>退出专注</span>
-      </button>
       <button
         id="readerRailToggle"
         type="button"
@@ -114,9 +111,6 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
       <h2 id="readerAppearanceTools" class="railSectionLabel">
         阅读外观
       </h2>
-      <button id="focusToggle" class="railRow railSwitch" type="button" aria-pressed="false">
-        专注阅读
-      </button>
       <button
         id="readingSettingsToggle"
         class="railRow railPopoverToggle"
@@ -225,25 +219,6 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
 </aside>
 
 <style>
-  #exitFocus:not([hidden]) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    width: 100%;
-    min-height: 40px;
-    padding: 5px 2px;
-    border: 0;
-    background: var(--active);
-    color: var(--accent);
-    font-size: 12px;
-    line-height: 1.25;
-    white-space: normal;
-    text-wrap: balance;
-  }
-  :global(#readerView[data-rail='collapsed']) #exitFocus {
-    flex-direction: column;
-  }
   .readerRail {
     --rail-gutter: clamp(9px, 1.2vw, 16px);
     grid-area: 1 / 1 / -1 / 2;

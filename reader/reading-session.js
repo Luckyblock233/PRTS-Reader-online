@@ -221,7 +221,6 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
       // Hiding and restoring panels still works without persistent storage.
     }
   }
-  const root = document.documentElement;
   const main = document.querySelector('main');
   const tools = document.getElementById('readerTools');
   new IntersectionObserver(
@@ -298,8 +297,6 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   const rail = document.getElementById('readerRail');
   const railTools = document.getElementById('readerRailTools');
   const railToggle = document.getElementById('readerRailToggle');
-  const focusToggle = document.getElementById('focusToggle');
-  const exitFocus = document.getElementById('exitFocus');
   const inspectorToggle = document.getElementById('inspectorToggle');
   const catalog = document.getElementById('catalogToggle');
   const mobileBar = document.getElementById('mobileReaderBar');
@@ -315,7 +312,6 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     railToggle,
   ].map((control) => ({ control, home: control.parentElement }));
   const narrow = matchMedia('(max-width: 850px)');
-  const isFocused = () => root.dataset.focus === 'on';
   let railPopover;
   function placeRailPopover() {
     if (!railPopover || narrow.matches) return;
@@ -375,9 +371,6 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     railToggle.title = label;
     if (restoreFocus) railToggle.focus({ preventScroll: true });
   }
-  function syncRailVisibility() {
-    setRailCollapsed(narrow.matches || isFocused() || panelPrefs.railCollapsed === true);
-  }
   function syncToolLocations() {
     closeRailPopover(true);
     const focused = document.activeElement;
@@ -392,7 +385,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     siteNav.hidden = !narrow.matches;
     siteToggle.setAttribute('aria-expanded', 'false');
     mobileBar.hidden = !narrow.matches;
-    syncRailVisibility();
+    setRailCollapsed(narrow.matches || panelPrefs.railCollapsed === true);
     if (wasSiteControl) (narrow.matches ? railToggle : siteToggle).focus({ preventScroll: true });
     else if (wasMovable && focused.getClientRects().length) focused.focus({ preventScroll: true });
   }
@@ -409,7 +402,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
       return;
     }
     changeReaderLayout(() => setRailCollapsed(collapsed));
-    if (!isFocused()) savePanelPreference('railCollapsed', collapsed);
+    savePanelPreference('railCollapsed', collapsed);
   };
   siteToggle.onclick = () => {
     if (closeSiteNav(true)) return;
@@ -446,19 +439,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   function syncPanels() {
     inspectorToggle.setAttribute('aria-expanded', String(view.dataset.panel === 'notes'));
   }
-  let lastFocus = isFocused();
   window.addEventListener('reader:appearance', () => {
-    const focused = isFocused();
-    if (focused !== lastFocus) {
-      const activatedFromSwitch = document.activeElement === focusToggle;
-      if (focused && view.dataset.panel === 'notes') closePanel(false);
-      syncRailVisibility();
-      if (focused && activatedFromSwitch && !narrow.matches) {
-        exitFocus.focus({ preventScroll: true });
-      }
-      lastFocus = focused;
-    }
-    syncPanels();
     restorePosition(anchor);
     anchor = null;
   });
@@ -524,12 +505,6 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     else return;
     event.preventDefault();
   });
-  function leaveFocus() {
-    const restoreFocus = document.activeElement === exitFocus;
-    focusToggle.click();
-    if (restoreFocus) (railTools.hidden ? railToggle : focusToggle).focus({ preventScroll: true });
-  }
-  exitFocus.onclick = leaveFocus;
   document.addEventListener('keydown', (event) => {
     if (
       event.defaultPrevented ||
@@ -548,11 +523,6 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
         'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]',
       );
     if (editing) return;
-    if (event.key === 'Escape' && isFocused() && root.dataset.view === 'reader') {
-      event.preventDefault();
-      leaveFocus();
-      return;
-    }
     if (!['ArrowUp', 'ArrowDown'].includes(event.key) || isLoading()) return;
     if (target instanceof Element && target.closest('button,a,summary,[role="button"]')) return;
     const rows = [...document.querySelectorAll('#content .line[data-reading-index]')];

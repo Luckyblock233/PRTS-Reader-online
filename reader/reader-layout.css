@@ -265,6 +265,8 @@
 @media (width > 850px) {
   #readerView[data-rail='collapsed'] {
     --reader-rail-width: 52px;
+    /* Mirror the space taken up by the rail so the reading column uses the window center. */
+    --reader-inset-end: calc(var(--reader-inset-start) + var(--reader-rail-width));
   }
 }
 @media (max-width: 850px) {

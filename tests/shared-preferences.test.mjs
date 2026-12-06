@@ -50,6 +50,7 @@ for (const [name, controls] of [
       Event: class {},
     };
     vm.runInNewContext(readFileSync('public/preferences.js', 'utf8'), context);
+    assert.equal(dataset.focus, undefined);
     for (const [id, showText] of controls) {
       assert.equal(buttons[id].textContent, showText ? '切换到夜间模式' : '☾');
     }
@@ -60,7 +61,7 @@ for (const [name, controls] of [
       assert.equal(attributes[id]['aria-label'], '切换到白天模式');
     }
     assert.equal(JSON.parse(saved).font, 'wenkai');
-    assert.equal(JSON.parse(saved).focus, 'on');
+    assert.equal(JSON.parse(saved).focus, undefined);
     assert.equal(dataset.notes, undefined);
     assert.equal(JSON.parse(saved).notes, undefined);
   });

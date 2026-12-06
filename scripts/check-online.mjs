@@ -107,6 +107,7 @@ for (const [button, target] of [
     new RegExp(`<button\\b[^>]*id="${button}"[^>]*aria-controls="${target}"`),
   );
 assert.doesNotMatch(pages.reader, /id="(?:figureToggle|figureCard|focusFigureSlot)"/);
+assert.doesNotMatch(pages.reader, /id="(?:focusToggle|exitFocus)"/);
 for (const html of [pages.reader, pages.operators]) {
   assert.match(html, /<button\b[^>]*id="operatorPreviewOpen"[^>]*aria-controls="figureViewer"/);
   assert.match(html, /<dialog\b[^>]*id="figureViewer"/);

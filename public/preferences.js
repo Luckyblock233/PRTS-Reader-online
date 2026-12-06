@@ -6,7 +6,6 @@
     font: 'serif',
     density: 'comfortable',
     size: 'standard',
-    focus: 'off',
     spacing: 'comfortable',
   };
   let saved;
@@ -20,7 +19,6 @@
     font: ['wenkai', 'serif', 'sans'],
     density: ['comfortable', 'compact'],
     size: ['standard', 'large'],
-    focus: ['off', 'on'],
     spacing: ['comfortable', 'close', 'loose'],
   };
   const prefs = { ...defaults };
@@ -34,7 +32,6 @@
       density: prefs.density,
       textSize: prefs.size,
       spacing: prefs.spacing,
-      focus: prefs.focus,
     });
   }
   apply();
@@ -60,9 +57,6 @@
         $('compactToggle').textContent = prefs.density === 'compact' ? '✓ 紧凑模式' : '紧凑模式';
         $('size').setAttribute('aria-pressed', String(prefs.size === 'large'));
         $('size').textContent = prefs.size === 'large' ? '大字 · 21 px' : '标准 · 18 px';
-        $('focusToggle').setAttribute('aria-pressed', String(prefs.focus === 'on'));
-        $('focusToggle').textContent = prefs.focus === 'on' ? '退出专注' : '专注阅读';
-        $('exitFocus').hidden = prefs.focus !== 'on';
       }
       function update(name, value) {
         window.dispatchEvent(new Event('reader:beforeappearance'));
@@ -87,7 +81,6 @@
         update('density', prefs.density === 'compact' ? 'comfortable' : 'compact'),
       );
       bind('size', 'click', () => update('size', prefs.size === 'large' ? 'standard' : 'large'));
-      bind('focusToggle', 'click', () => update('focus', prefs.focus === 'on' ? 'off' : 'on'));
       render();
     },
     { once: true },
