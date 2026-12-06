@@ -95,17 +95,33 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
     </section>
     <section class="railSection" aria-labelledby="readerMediaTitle">
       <h2 id="readerMediaTitle" class="railSectionLabel">
-        画面
+        显示
       </h2>
-      <button
-        id="storySceneToggle"
-        class="railRow railSwitch"
-        type="button"
-        aria-pressed="false"
-        aria-controls="storyScene"
-      >
-        图文模式
-      </button>
+      <div class="railDisplayControls" role="group" aria-label="显示快捷操作">
+        <button id="storySceneToggle" type="button" aria-pressed="false" aria-controls="storyScene">
+          图文模式
+        </button>
+        <button id="readerThemeToggle" type="button" data-theme-text>
+          切换到白天模式
+        </button>
+        <button
+          id="readerToolsToggle"
+          type="button"
+          aria-controls="readerTools"
+          aria-expanded="true"
+        >
+          收起顶部栏
+        </button>
+        <button
+          id="readerToolsShow"
+          type="button"
+          aria-controls="readerTools"
+          aria-expanded="false"
+          hidden
+        >
+          显示顶部栏
+        </button>
+      </div>
     </section>
     <section class="railSection" aria-labelledby="readerAppearanceTools">
       <h2 id="readerAppearanceTools" class="railSectionLabel">
@@ -171,10 +187,6 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
       </button>
     </header>
     <div class="railPopoverBody readingControls">
-      <label for="readerThemeToggle">主题</label>
-      <button id="readerThemeToggle" type="button" data-theme-text>
-        切换到白天模式
-      </button>
       <label for="readingFont">字体</label>
       <select id="readingFont" aria-label="正文字体">
         <option value="wenkai">霞鹜文楷</option>
@@ -195,25 +207,6 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
       <button id="compactToggle" type="button" aria-pressed="false">
         紧凑模式
       </button>
-      <div class="railSettingActions">
-        <button
-          id="readerToolsToggle"
-          type="button"
-          aria-controls="readerTools"
-          aria-expanded="true"
-        >
-          收起顶部栏
-        </button>
-        <button
-          id="readerToolsShow"
-          type="button"
-          aria-controls="readerTools"
-          aria-expanded="false"
-          hidden
-        >
-          显示顶部栏
-        </button>
-      </div>
     </div>
   </section>
 </aside>
@@ -275,8 +268,7 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
   }
   #readerRailToggle:hover,
   .railRow:hover,
-  .railRow[aria-expanded='true'],
-  .railSwitch[aria-pressed='true'] {
+  .railRow[aria-expanded='true'] {
     color: var(--accent);
     background: var(--active);
   }
@@ -407,6 +399,45 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
     background: linear-gradient(135deg, transparent 43%, currentColor 44% 55%, transparent 56%);
     content: '';
   }
+  .railDisplayControls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: hidden;
+    margin-block: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius, var(--corner));
+    background: var(--field);
+  }
+  :global(#readerView) .railDisplayControls > button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 6px 3px;
+    border: 0;
+    border-radius: 0;
+    color: var(--text);
+    background: transparent;
+    font: 600 12px / 1.25 var(--display-font);
+    text-align: center;
+    text-wrap: balance;
+    white-space: normal;
+  }
+  :global(#readerView) .railDisplayControls > button + button {
+    border-inline-start: 1px solid var(--border);
+  }
+  .railDisplayControls > button:focus-visible {
+    outline-offset: -3px;
+  }
+  :global(#readerView)
+    .railDisplayControls
+    > button:is(:hover, [aria-checked='true'], [aria-pressed='true'], [aria-expanded='true']) {
+    color: var(--accent);
+    background: var(--active);
+  }
   .railSectionLabel {
     display: block;
     margin: 0 0 4px;
@@ -415,18 +446,6 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
   }
   .railSection > .railSectionLabel {
     margin-inline: 7px;
-  }
-  .railSwitch::after {
-    flex: 0 0 20px;
-    height: 10px;
-    border: 1px solid var(--line-accent);
-    border-radius: 1px;
-    background: linear-gradient(var(--muted), var(--muted)) 2px center / 5px 5px no-repeat;
-    content: '';
-  }
-  .railSwitch[aria-pressed='true']::after {
-    border-color: var(--accent);
-    background: linear-gradient(var(--accent), var(--accent)) right 2px center / 5px 5px no-repeat;
   }
   .railPopover {
     --rail-popover-offset: translateX(-12px);
@@ -492,12 +511,6 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
     border-color: var(--accent);
     background: var(--active);
     color: var(--accent);
-  }
-  .railSettingActions {
-    grid-column: 1 / -1;
-    margin-block-start: 3px;
-    padding-block-start: 9px;
-    border-block-start: 1px solid var(--border);
   }
   .filterControls select {
     margin-block-start: 4px;

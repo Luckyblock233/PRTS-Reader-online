@@ -55,7 +55,7 @@ assert.deepEqual(
 );
 for (const [id, control] of [
   ['readerFilters', 'mode'],
-  ['readingSettings', 'readerThemeToggle'],
+  ['readingSettings', 'readingFont'],
 ]) {
   assert.match(
     pages.reader,
@@ -88,6 +88,11 @@ const railContext =
   readerRail.match(
     /<section\b[^>]*\bid="railContext"[^>]*\baria-labelledby="railCurrentTitle"[^>]*>([\s\S]*?)<\/section>/,
   )?.[1] ?? '';
+const displayControls =
+  readerRail.match(/<div\b[^>]*\baria-label="显示快捷操作"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
+for (const id of ['storySceneToggle', 'readerThemeToggle', 'readerToolsToggle', 'readerToolsShow']) {
+  assert.match(displayControls, new RegExp(`id="${id}"`));
+}
 assert.match(
   railContext,
   /\bid="railChapterPosition"[\s\S]*?\bid="railCurrentTitle"[^>]*\baria-current="page"/,
