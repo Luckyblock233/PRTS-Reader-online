@@ -74,3 +74,82 @@ for (const [name, controls] of [
     assert.equal(JSON.parse(saved).notes, undefined);
   });
 }
+
+test('the font-size dropdown restores and saves the selected size', () => {
+  const script = readFileSync('public/preferences.js', 'utf8');
+  let saved = JSON.stringify({ size: 'large' });
+
+  function loadReader() {
+    const dataset = {};
+    const events = [];
+    const handlers = {};
+    const size = {
+      dataset: {},
+      addEventListener(type, listener) {
+        handlers[type] = listener;
+      },
+    };
+    const controls = {
+      readingFont: { addEventListener() {} },
+      lineSpacing: { addEventListener() {} },
+      compactToggle: { addEventListener() {}, setAttribute() {} },
+      size,
+    };
+    vm.runInNewContext(script, {
+      document: {
+        documentElement: { dataset },
+        getElementById: (id) => controls[id] ?? null,
+        addEventListener: (_, ready) => ready(),
+      },
+      localStorage: {
+        getItem: () => saved,
+        setItem: (_, value) => {
+          saved = value;
+        },
+      },
+      window: {
+        dispatchEvent(event) {
+          events.push(event.type);
+        },
+      },
+      Event: class {
+        constructor(type) {
+          this.type = type;
+        }
+      },
+    });
+    return {
+      dataset,
+      events,
+      size,
+      handlers,
+      select(value) {
+        size.value = value;
+        handlers.change({ target: size });
+      },
+    };
+  }
+
+  const reader = loadReader();
+  assert.equal(reader.size.value, 'large');
+  assert.equal(reader.dataset.textSize, 'large');
+  assert.equal(reader.handlers.click, undefined);
+  const pointer = { currentTarget: reader.size, button: 0 };
+  reader.handlers.pointerdown(pointer);
+  assert.equal(reader.size.dataset.pointerFocus, '');
+  for (const value of ['standard', 'large', 'small']) {
+    reader.select(value);
+    assert.equal(reader.dataset.textSize, value);
+    assert.equal(JSON.parse(saved).size, value);
+    assert.deepEqual(reader.events.splice(0), ['reader:beforeappearance', 'reader:appearance']);
+  }
+  assert.equal(reader.size.dataset.pointerFocus, '');
+  reader.handlers.keydown({ currentTarget: reader.size });
+  assert.equal(reader.size.dataset.pointerFocus, undefined);
+  reader.handlers.pointerdown(pointer);
+  reader.handlers.blur({ currentTarget: reader.size });
+  assert.equal(reader.size.dataset.pointerFocus, undefined);
+  const restored = loadReader();
+  assert.equal(restored.size.value, 'small');
+  assert.equal(restored.dataset.textSize, 'small');
+});

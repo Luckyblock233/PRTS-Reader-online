@@ -73,6 +73,9 @@
 :root[data-font='sans'] {
   --reading-font: var(--ui-font);
 }
+:root[data-text-size='small'] {
+  --reading-size: 16px;
+}
 :root[data-text-size='large'] {
   --reading-size: 21px;
 }

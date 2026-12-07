@@ -95,9 +95,10 @@ for (const id of ['storySceneToggle', 'readerThemeToggle', 'readerToolsToggle', 
 const readingControls =
   readerRail.match(/<div\b[^>]*\baria-label="阅读设置"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
 assert.doesNotMatch(readerRail, /<h2\b[^>]*>\s*(?:显示与阅读|阅读显示|阅读设置)\s*<\/h2>/);
-for (const id of ['readingFont', 'size', 'lineSpacing', 'compactToggle']) {
+for (const id of ['readingFont', 'lineSpacing', 'compactToggle']) {
   assert.match(readingControls, new RegExp(`id="${id}"`));
 }
+assert.match(readingControls, /<select\b[^>]*\bid="size"/);
 assert.match(
   railContext,
   /\bid="railChapterPosition"[\s\S]*?\bid="railCurrentTitle"[^>]*\baria-current="page"/,

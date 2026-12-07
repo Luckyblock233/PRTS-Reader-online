@@ -18,7 +18,7 @@
     theme: ['light', 'dark'],
     font: ['wenkai', 'serif', 'sans'],
     density: ['comfortable', 'compact'],
-    size: ['standard', 'large'],
+    size: ['small', 'standard', 'large'],
     spacing: ['comfortable', 'close', 'loose'],
   };
   const prefs = { ...defaults };
@@ -57,8 +57,7 @@
         $('lineSpacing').value = prefs.spacing;
         $('compactToggle').setAttribute('aria-pressed', String(prefs.density === 'compact'));
         $('compactToggle').textContent = prefs.density === 'compact' ? '✓ 紧凑模式' : '紧凑模式';
-        $('size').setAttribute('aria-pressed', String(prefs.size === 'large'));
-        $('size').textContent = prefs.size === 'large' ? '大字 · 21 px' : '标准 · 18 px';
+        $('size').value = prefs.size;
       }
       function update(name, value) {
         window.dispatchEvent(new Event('reader:beforeappearance'));
@@ -82,7 +81,16 @@
       bind('compactToggle', 'click', () =>
         update('density', prefs.density === 'compact' ? 'comfortable' : 'compact'),
       );
-      bind('size', 'click', () => update('size', prefs.size === 'large' ? 'standard' : 'large'));
+      bind('size', 'change', (event) => update('size', event.target.value));
+      // Some browsers show focus-visible on selects opened with a pointer.
+      bind('size', 'pointerdown', (event) => {
+        if (event.button === 0) event.currentTarget.dataset.pointerFocus = '';
+      });
+      const clearSizePointerFocus = (event) => {
+        delete event.currentTarget.dataset.pointerFocus;
+      };
+      bind('size', 'keydown', clearSizePointerFocus);
+      bind('size', 'blur', clearSizePointerFocus);
       render();
     },
     { once: true },

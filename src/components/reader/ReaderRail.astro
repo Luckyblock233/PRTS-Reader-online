@@ -132,9 +132,13 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
           <option value="sans">清晰黑体</option>
         </select>
         <label for="size">字号</label>
-        <button id="size" type="button" aria-pressed="false">
-          标准
-        </button>
+        <select id="size" aria-label="正文字号">
+          <option value="small">小字 · 16 px</option>
+          <option value="standard" selected>
+            标准 · 18 px
+          </option>
+          <option value="large">大字 · 21 px</option>
+        </select>
         <label for="lineSpacing">行距</label>
         <select id="lineSpacing" aria-label="正文行距">
           <option value="comfortable">舒适</option>
@@ -511,6 +515,10 @@ import ReaderSiteNav from './ReaderSiteNav.astro';
     border-color: var(--border);
     color: var(--text);
     background-color: var(--hover);
+  }
+  #size[data-pointer-focus]:focus {
+    border-color: var(--border);
+    outline: none;
   }
   #compactToggle[aria-pressed='true'] {
     color: var(--accent);
