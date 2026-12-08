@@ -11,6 +11,8 @@ import {
   X,
   RotateCcw,
 } from '@lucide/astro';
+
+const { record = false } = Astro.props;
 ---
 
 <div class="readerHeader">
@@ -27,14 +29,20 @@ import {
           </p>
         </div>
         <div id="readerPagingHome">
-          <div class="readerPaging" id="readerPaging" role="group" aria-label="同组切换">
-            <button id="prev" type="button" aria-label="上一篇" disabled>
+          <div
+            class="readerPaging"
+            id="readerPaging"
+            role="group"
+            aria-label="同组切换"
+            hidden={record}
+          >
+            <button id="prev" type="button" aria-label="上一篇" disabled hidden={record}>
               <ChevronLeft class="uiIcon" />
               <span class="readerPagingLabel" aria-hidden="true">
                 上篇
               </span>
             </button>
-            <button id="next" type="button" aria-label="下一篇" disabled>
+            <button id="next" type="button" aria-label="下一篇" disabled hidden={record}>
               <span class="readerPagingLabel" aria-hidden="true">
                 下篇
               </span>
@@ -73,7 +81,7 @@ import {
     <ScenePreview />
   </div>
 </div>
-<main>
+<main tabindex={record ? 0 : undefined}>
   <header class="readerCover" style={`--chapter-cover: url("${coverArt}")`}>
     <div class="readerCoverHeading" id="readerCoverHeading">
       <p id="chapterEvent">剧情阅读</p>

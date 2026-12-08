@@ -1,35 +1,5 @@
 ---
-import SiteLayout from '../layouts/SiteLayout.astro';
-import ChapterLibrary from '../components/reader/ChapterLibrary.astro';
-import ReaderRail from '../components/reader/ReaderRail.astro';
-import ReadingDesk from '../components/reader/ReadingDesk.astro';
-import NotesPanel from '../components/reader/NotesPanel.astro';
-import SearchPanel from '../components/reader/SearchPanel.astro';
-import FigureViewer from '../components/reader/FigureViewer.astro';
-import OperatorLibrary from '../components/reader/OperatorLibrary.astro';
-import RecordReader from '../components/reader/RecordReader.astro';
-import '../../reader/style.css';
-import '../../reader/features.css';
-import '../../reader/reading.css';
-import '../../reader/application.css';
-import '../../reader/reader-layout.css';
-import '../../reader/reader-controls.css';
+import ReaderWorkspace from '../components/reader/ReaderWorkspace.astro';
 ---
 
-<SiteLayout page="reader" title="阅读 · 泰拉纪事">
-  <div id="readerView" class="workspace">
-    <ReaderRail />
-    <ReadingDesk />
-    <NotesPanel />
-    <nav id="mobileReaderBar" aria-label="手机阅读快捷操作" hidden></nav>
-  </div>
-  <ChapterLibrary />
-  <SearchPanel />
-  <OperatorLibrary />
-  <RecordReader />
-  <FigureViewer />
-  <div id="toast" role="status"></div>
-  <script>
-    import '../../reader/app.js';
-  </script>
-</SiteLayout>
+<ReaderWorkspace />

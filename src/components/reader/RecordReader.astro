@@ -1,187 +1,21 @@
 ---
-import {
-  ArrowLeft,
-  Images,
-  Search,
-  SlidersHorizontal,
-  X,
-  Sun,
-  Moon,
-  RotateCcw,
-} from '@lucide/astro';
-import ScenePreview from './ScenePreview.astro';
-import RecordNotes from './RecordNotes.astro';
-import SearchField from '../ui/SearchField.astro';
-import '../../../reader/story-prose.css';
+import { ArrowLeft } from '@lucide/astro';
 ---
 
 <dialog id="recordReader" class="recordReader" aria-labelledby="recordReaderTitle">
-  <header class="recordReaderBar">
-    <div class="recordReaderInner">
-      <div class="recordReaderActions">
-        <button id="recordReaderBack" class="uiButton uiButtonQuiet" type="button" autofocus>
-          <ArrowLeft class="uiIcon" />
-          <span>返回</span>
-        </button>
-        <div class="recordReaderControls">
-          <button
-            id="recordSceneToggle"
-            class="uiButton uiButtonQuiet"
-            type="button"
-            role="switch"
-            aria-label="图文模式"
-            aria-checked="false"
-            aria-controls="recordScene"
-            hidden
-          >
-            <Images class="uiIcon" />
-            <span>
-              图文<span class="recordSceneLabelSuffix">模式</span>
-            </span>
-          </button>
-          <button
-            id="recordReaderFindToggle"
-            class="uiButton uiButtonQuiet"
-            type="button"
-            aria-label="篇内查找"
-            aria-controls="recordReaderFind"
-            aria-expanded="false"
-            hidden
-          >
-            <Search class="uiIcon" />
-            <span>查找</span>
-          </button>
-          <details id="recordReaderTools" class="recordReaderTools">
-            <summary class="uiButton uiButtonQuiet">
-              <SlidersHorizontal class="uiIcon" />
-              <span>工具</span>
-            </summary>
-            <div class="recordReaderToolPanel">
-              <fieldset id="recordReaderFilters" hidden>
-                <legend>筛选与原文</legend>
-                <label for="recordReaderMode">显示内容</label>
-                <select id="recordReaderMode">
-                  <option value="read">正文阅读</option>
-                  <option value="all">正文与脚本指令</option>
-                  <option value="raw">查看源 JSON</option>
-                </select>
-                <label for="recordReaderSpeaker">说话人</label>
-                <select id="recordReaderSpeaker"></select>
-              </fieldset>
-              <fieldset class="recordReaderAppearance">
-                <legend>显示</legend>
-                <label for="recordReadingFont">字体</label>
-                <select id="recordReadingFont">
-                  <option value="wenkai">霞鹜文楷</option>
-                  <option value="serif">书卷宋体</option>
-                  <option value="sans">清晰黑体</option>
-                </select>
-                <label for="recordReadingSize">字号</label>
-                <select id="recordReadingSize">
-                  <option value="small">小字 · 16 px</option>
-                  <option value="standard" selected>
-                    标准 · 18 px
-                  </option>
-                  <option value="large">大字 · 21 px</option>
-                </select>
-                <label for="recordLineSpacing">行距</label>
-                <select id="recordLineSpacing">
-                  <option value="comfortable">舒适</option>
-                  <option value="close">适中</option>
-                  <option value="loose">宽松</option>
-                </select>
-                <span id="recordReadingDensity">段落间距</span>
-                <button
-                  id="recordCompactToggle"
-                  class="uiSwitch"
-                  type="button"
-                  role="switch"
-                  aria-label="紧凑模式"
-                  aria-describedby="recordReadingDensity"
-                  aria-checked="false"
-                >
-                  <span>紧凑模式</span>
-                  <svg
-                    class="uiSwitchTrack"
-                    viewBox="0 0 36 20"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <rect width="36" height="20" rx="10" fill="currentColor"></rect>
-                    <circle cx="10" cy="10" r="7"></circle>
-                  </svg>
-                </button>
-                <button
-                  id="recordThemeToggle"
-                  class="uiButton uiButtonQuiet"
-                  type="button"
-                  data-theme-static
-                >
-                  <Sun class="uiIcon themeSun" />
-                  <Moon class="uiIcon themeMoon" />
-                  <span>切换主题</span>
-                </button>
-              </fieldset>
-              <RecordNotes />
-            </div>
-          </details>
-        </div>
-      </div>
-      <div
-        id="recordReaderFind"
-        class="recordReaderFind"
-        role="search"
-        aria-label="秘录篇内查找"
-        hidden
-      >
-        <SearchField
-          id="recordReaderQuery"
-          aria-label="篇内关键词"
-          autocomplete="off"
-          maxlength={100}
-        />
-        <button
-          id="recordReaderFindClose"
-          class="iconButton"
-          type="button"
-          aria-label="关闭篇内查找"
-        >
-          <X class="uiIcon" />
-        </button>
-      </div>
-      <div id="recordReaderFilterBar" class="recordReaderFilterBar" hidden>
-        <span id="recordReaderMatch" role="status"></span>
-        <button id="recordReaderReset" class="uiButton uiButtonQuiet" type="button">
-          <RotateCcw class="uiIcon" />
-          <span>恢复正文</span>
-        </button>
-      </div>
-      <ScenePreview id="recordScene" label="秘录场景" />
-    </div>
-  </header>
-  <section
-    id="recordReaderScroll"
-    class="recordReaderScroll"
-    aria-labelledby="recordReaderTitle"
-    tabindex="0"
-  >
-    <div class="recordReaderInner">
-      <header class="recordReaderCover">
-        <h1 id="recordReaderTitle">干员秘录</h1>
-        <p id="recordReaderOwner"></p>
-      </header>
-      <p id="recordReaderStatus" class="hint" role="status" hidden></p>
-      <div id="recordReaderContent"></div>
-    </div>
-  </section>
-  <progress
-    id="recordReaderProgress"
-    class="recordReaderProgress"
-    aria-label="秘录阅读进度"
-    max="100"
-    value="0"
-    hidden
-  ></progress>
+  <h2 id="recordReaderTitle" class="visuallyHidden">
+    干员秘录
+  </h2>
+  <div id="recordReaderHost" class="recordReaderHost"></div>
+  <div id="recordReaderWaiting" class="recordReaderWaiting" hidden>
+    <button id="recordReaderLoadingBack" class="uiButton uiButtonQuiet" type="button">
+      <ArrowLeft class="uiIcon" />
+      <span>返回</span>
+    </button>
+    <p class="hint" role="status">
+      正在读取干员秘录…
+    </p>
+  </div>
 </dialog>
 
 <style>
@@ -190,10 +24,6 @@ import '../../../reader/story-prose.css';
     overscroll-behavior: none;
   }
   .recordReader {
-    --record-width: 820px;
-    --record-inset: clamp(14px, 4vw, 42px);
-    --reader-inset-start: var(--record-inset);
-    --reader-inset-end: var(--record-inset);
     position: fixed;
     inset: 0;
     width: 100%;
@@ -207,189 +37,20 @@ import '../../../reader/story-prose.css';
     background: var(--bg);
     color: var(--text);
   }
-  .recordReader[open] {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+  .recordReaderHost {
+    width: 100%;
+    height: 100%;
   }
-  .recordReaderBar {
-    grid-area: 1 / 1;
-    padding: 8px var(--record-inset);
-    padding-block-start: max(8px, env(safe-area-inset-top));
-    border-bottom: 1px solid var(--border);
-    background: var(--panel);
-  }
-  .recordReaderInner {
-    width: min(100%, var(--record-width));
-    margin-inline: auto;
-  }
-  .recordReaderActions,
-  .recordReaderControls,
-  .recordReaderFind,
-  .recordReaderFilterBar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .recordReaderActions {
-    position: relative;
-    justify-content: space-between;
-  }
-  .recordReaderControls > button,
-  .recordReaderTools > summary {
-    min-height: 44px;
-    padding-inline: 9px;
-  }
-  .recordReaderTools > summary {
-    cursor: pointer;
-    list-style: none;
-  }
-  .recordReaderTools > summary::-webkit-details-marker {
-    display: none;
-  }
-  .recordReaderControls
-    > button:is([aria-checked='true'], [aria-expanded='true'], [data-query-active]),
-  .recordReaderTools[open] > summary {
-    color: var(--accent);
-    background: var(--active);
-  }
-  .recordReaderToolPanel {
-    position: absolute;
-    z-index: 2;
-    inset-block-start: calc(100% + 7px);
-    inset-inline-end: 0;
-    display: grid;
-    gap: 12px;
-    width: min(340px, 100%);
-    max-height: min(64dvh, 540px);
-    padding: 14px;
-    overflow: auto;
-    overscroll-behavior: contain;
-    border: 1px solid var(--border);
-    border-radius: var(--popover-radius);
-    background: var(--surface);
-    box-shadow: var(--popover-shadow);
-  }
-  .recordReaderToolPanel fieldset {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 6px 10px;
-    min-width: 0;
-    margin: 0;
-    padding: 5px 0 0;
+  .recordReaderHost :global(iframe) {
+    display: block;
+    width: 100%;
+    height: 100%;
     border: 0;
-    font-size: var(--text-sm);
   }
-  .recordReaderToolPanel legend {
-    padding: 0;
-    color: var(--muted);
-    font-weight: 650;
-  }
-  .recordReaderToolPanel :is(select, button) {
-    min-width: 0;
-    min-height: 44px;
-  }
-  #recordReadingSize[data-pointer-focus]:focus {
-    border-color: var(--border);
-    outline: none;
-  }
-  #recordThemeToggle {
-    grid-column: 2;
-    justify-self: start;
-  }
-  .recordReaderFind {
-    margin-block-start: 7px;
-  }
-  .recordReaderFilterBar {
-    justify-content: space-between;
-    color: var(--muted);
-    font-size: var(--text-sm);
-  }
-  #recordReaderMatch {
-    overflow-wrap: anywhere;
-  }
-  #recordReaderReset {
-    flex: none;
-  }
-  #recordReaderBack {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding-inline: 12px;
-    border-color: transparent;
-    background: transparent;
-    font-weight: 650;
-  }
-  #recordReaderBack:hover {
-    border-color: var(--border);
-    background: var(--hover);
-  }
-  .recordReaderScroll {
-    grid-area: 2 / 1;
-    min-height: 0;
-    padding: 0 var(--record-inset) max(42px, env(safe-area-inset-bottom));
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-  }
-  .recordReaderProgress {
-    grid-area: 2 / 1;
-    align-self: start;
-    justify-self: end;
-    width: 3px;
-    height: min(42dvh, 210px);
-    margin-block-start: 16px;
-    margin-inline-end: max(11px, calc((100% - var(--record-width)) / 2 - 15px));
-    accent-color: var(--accent);
-    writing-mode: vertical-lr;
-    pointer-events: none;
-  }
-  .recordReaderScroll:focus-visible {
-    outline-offset: -3px;
-  }
-  .recordReaderCover {
-    padding-block: clamp(28px, 5vh, 56px) 22px;
-    border-bottom: 1px solid var(--line-accent);
-  }
-  #recordReaderTitle {
-    margin: 0 0 6px;
-    font: 750 clamp(26px, 5vw, 42px) / 1.25 var(--display-font);
-    letter-spacing: -0.025em;
-    overflow-wrap: anywhere;
-  }
-  #recordReaderOwner {
-    margin: 0;
-    color: var(--accent);
-    font-weight: 600;
-  }
-  #recordReaderContent {
-    padding-block-start: 18px;
-  }
-  #recordReaderContent :global(.recordChoice) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-block-start: 6px;
-  }
-  #recordReaderContent :global(.recordChoiceText) {
-    padding: 6px 9px;
-    border-inline-start: 1px solid var(--line-accent);
-    color: var(--muted);
-  }
-  @media (max-width: 375px) {
-    #recordReaderBack {
-      padding-inline: 8px;
-    }
-    .recordSceneLabelSuffix {
-      display: none;
-    }
-    .recordReaderControls {
-      gap: 2px;
-    }
-    .recordReaderControls > button,
-    .recordReaderTools > summary {
-      padding-inline: 6px;
-    }
+  .recordReaderWaiting {
+    position: absolute;
+    inset: 0;
+    padding: 12px;
+    background: var(--bg);
   }
 </style>

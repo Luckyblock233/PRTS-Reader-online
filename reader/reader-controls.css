@@ -142,6 +142,11 @@
   border-radius: 0 var(--control-radius) var(--control-radius) 0;
 }
 
+.readerPaging:has(> button[hidden]) > button:not([hidden]) {
+  border: 0;
+  border-radius: var(--control-radius);
+}
+
 .readerPaging > button:enabled:hover,
 #readerFindToggle:hover,
 #readerFindToggle[aria-expanded='true'],
@@ -152,7 +157,7 @@
   background: var(--active);
 }
 
-#readerView #catalogToggle {
+#readerView :is(#catalogToggle, #recordReaderBack) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -166,12 +171,12 @@
   font: 650 var(--text-sm) / 1.5 var(--display-font);
 }
 
-#readerView #catalogToggle:enabled:hover {
+#readerView :is(#catalogToggle, #recordReaderBack):enabled:hover {
   border-color: var(--line-accent);
   background: color-mix(in srgb, var(--active) 90%, var(--accent));
 }
 
-#readerView:not([data-rail='collapsed']) #readerCatalogHome #catalogToggle {
+#readerView:not([data-rail='collapsed']) #readerCatalogHome :is(#catalogToggle, #recordReaderBack) {
   justify-content: flex-start;
   gap: 10px;
   padding-inline: 10px;
@@ -196,7 +201,7 @@
   display: inline;
 }
 
-#readerView[data-rail='collapsed'] #readerCatalogHome #catalogToggle {
+#readerView[data-rail='collapsed'] #readerCatalogHome :is(#catalogToggle, #recordReaderBack) {
   flex-direction: column;
   gap: 4px;
   min-height: 50px;
@@ -218,6 +223,14 @@
   overflow-wrap: anywhere;
   white-space: normal;
   text-align: start;
+}
+
+#readerView .readingChoiceText {
+  display: inline-block;
+  padding: 6px 9px;
+  border-inline-start: 1px solid var(--line-accent);
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 #readerView .returnToResults {
@@ -349,10 +362,10 @@
     border-top: 1px solid var(--line-accent);
     background: var(--panel);
   }
-  #mobileReaderBar > :is(#catalogToggle, #readerRailToggle) {
+  #mobileReaderBar > :is(#catalogToggle, #recordReaderBack, #readerRailToggle) {
     padding-inline: 8px;
   }
-  #mobileReaderBar #catalogToggle {
+  #mobileReaderBar :is(#catalogToggle, #recordReaderBack) {
     gap: 6px;
     min-height: 44px;
     font-size: var(--text-sm);
@@ -368,6 +381,12 @@
   }
   #mobileReaderBar #readerFindToggle {
     padding-inline: 8px;
+  }
+  #mobileReaderBar:has(> .readerPaging[hidden]) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  #mobileReaderBar:has(> .readerPaging[hidden]) #readerFindToggle {
+    justify-self: end;
   }
   #mobileReaderBar > :is(button, .readerPaging),
   #mobileReaderBar .readerPaging > button {

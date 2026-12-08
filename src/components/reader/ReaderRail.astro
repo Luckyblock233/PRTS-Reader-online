@@ -2,6 +2,7 @@
 import ReaderSiteNav from './ReaderSiteNav.astro';
 import BrandMark from '../ui/BrandMark.astro';
 import {
+  ArrowLeft,
   List,
   ChevronRight,
   ChevronDown,
@@ -20,35 +21,50 @@ import {
   PanelTopOpen,
 } from '@lucide/astro';
 import { sitePath } from '../../lib/routes.js';
+
+const { record = false } = Astro.props;
 ---
 
 <aside id="readerRail" class="readerRail" aria-label="阅读侧栏">
   <div class="railHeading">
-    <a class="railBrand" href={sitePath()} aria-label="泰拉纪事首页" title="泰拉纪事首页">
+    <a
+      class="railBrand"
+      href={sitePath()}
+      target={record ? '_blank' : undefined}
+      aria-label="泰拉纪事首页"
+      title="泰拉纪事首页"
+    >
       <BrandMark />
       <span>泰拉纪事</span>
     </a>
     <div id="readerCatalogHome">
-      <button
-        id="catalogToggle"
-        type="button"
-        aria-label="章节目录"
-        aria-haspopup="dialog"
-        aria-controls="chapterPanel"
-        aria-expanded="false"
-        disabled
-      >
-        <List class="uiIcon" />
-        <span class="catalogLabel" aria-hidden="true">
-          章节目录
-        </span>
-        <span class="catalogCompactLabel" aria-hidden="true">
-          目录
-        </span>
-        <ChevronRight class="uiIcon catalogChevron" />
-      </button>
+      {record ? (
+        <button id="recordReaderBack" type="button" title="返回打开秘录的位置">
+          <ArrowLeft class="uiIcon" />
+          <span>返回</span>
+        </button>
+      ) : (
+        <button
+          id="catalogToggle"
+          type="button"
+          aria-label="章节目录"
+          aria-haspopup="dialog"
+          aria-controls="chapterPanel"
+          aria-expanded="false"
+          disabled
+        >
+          <List class="uiIcon" />
+          <span class="catalogLabel" aria-hidden="true">
+            章节目录
+          </span>
+          <span class="catalogCompactLabel" aria-hidden="true">
+            目录
+          </span>
+          <ChevronRight class="uiIcon catalogChevron" />
+        </button>
+      )}
     </div>
-    <ReaderSiteNav />
+    <ReaderSiteNav record={record} />
   </div>
   <div id="readerRailTools" class="railTools" hidden>
     <h2 class="railMobileHeading">阅读工具</h2>
@@ -68,18 +84,20 @@ import { sitePath } from '../../lib/routes.js';
           <ChevronDown class="uiIcon" />
         </summary>
         <ol id="railChapters" class="railChapters" aria-label="同组篇目"></ol>
-        <button
-          id="railGroupCatalog"
-          class="railRow railGroupCatalog"
-          type="button"
-          aria-haspopup="dialog"
-          aria-controls="chapterPanel"
-          aria-expanded="false"
-          hidden
-        >
-          <span id="railGroupCatalogLabel">查看本组篇目</span>
-          <ChevronRight class="uiIcon" />
-        </button>
+        {!record && (
+          <button
+            id="railGroupCatalog"
+            class="railRow railGroupCatalog"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="chapterPanel"
+            aria-expanded="false"
+            hidden
+          >
+            <span id="railGroupCatalogLabel">查看本组篇目</span>
+            <ChevronRight class="uiIcon" />
+          </button>
+        )}
       </details>
     </section>
     <section class="railSection" aria-labelledby="readerTextTools">
@@ -630,13 +648,13 @@ import { sitePath } from '../../lib/routes.js';
     .railBrand :global(.uiIcon) {
       color: var(--muted);
     }
-    :global(#readerView) #readerCatalogHome #catalogToggle {
+    :global(#readerView) #readerCatalogHome :is(#catalogToggle, #recordReaderBack) {
       border-color: var(--border);
       background: transparent;
       color: var(--text);
       font-weight: 550;
     }
-    :global(#readerView) #readerCatalogHome #catalogToggle:enabled:hover {
+    :global(#readerView) #readerCatalogHome :is(#catalogToggle, #recordReaderBack):enabled:hover {
       border-color: var(--border);
       background: var(--hover);
     }
@@ -678,7 +696,9 @@ import { sitePath } from '../../lib/routes.js';
     :global(#readerView[data-rail='collapsed']) .railBrand {
       display: none;
     }
-    :global(#readerView[data-rail='collapsed']) #readerCatalogHome #catalogToggle {
+    :global(#readerView[data-rail='collapsed'])
+      #readerCatalogHome
+      :is(#catalogToggle, #recordReaderBack) {
       border: 0;
     }
     :global(#readerView[data-rail='collapsed']) .railFooter {

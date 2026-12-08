@@ -10,13 +10,15 @@ interface Props {
   page: 'home' | 'reader' | 'operators' | 'acknowledgements';
   title?: string;
   description?: string;
+  record?: boolean;
 }
 const {
   page,
   title = '泰拉 · 纪事',
   description = '在线阅读明日方舟剧情，检索对白、收藏段落并记录观察。',
+  record = false,
 } = Astro.props;
-const hasStartup = page === 'home' || page === 'reader';
+const hasStartup = !record && (page === 'home' || page === 'reader');
 ---
 
 <!doctype html>
@@ -26,7 +28,7 @@ const hasStartup = page === 'home' || page === 'reader';
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="description" content={description} />
     <title>{title}</title>
-    <script is:inline src={`${sitePath('preferences.js')}?v=archive-9`}></script>
+    <script is:inline src={`${sitePath('preferences.js')}?v=archive-10`}></script>
     {hasStartup && <script is:inline src={sitePath('startup.js')}></script>}
   </head>
   <body>

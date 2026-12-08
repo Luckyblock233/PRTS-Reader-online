@@ -5,19 +5,11 @@ import { initRecordReader } from '../../reader/record-reader.js';
 import { sitePath } from '../lib/routes.js';
 
 const openImage = initFigureViewer();
-let catalogRequest;
-function getCatalog() {
-  catalogRequest ??= readData('data/catalog.json').catch((error) => {
-    catalogRequest = undefined;
-    throw error;
-  });
-  return catalogRequest;
-}
-const recordReader = initRecordReader({ openImage, getCatalog });
+const recordReader = initRecordReader();
 window.addEventListener('popstate', recordReader.restoreHistory);
 
 initOperatorLibrary(
-  getCatalog,
+  () => readData('data/catalog.json'),
   (id, index) => location.assign(sitePath(`reader/#${id}/${index}`)),
   { standalone: true, openImage, readRecord: recordReader.open },
 );

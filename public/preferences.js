@@ -8,12 +8,6 @@
     size: 'standard',
     spacing: 'comfortable',
   };
-  let saved;
-  try {
-    saved = JSON.parse(localStorage.getItem(key) || '{}');
-  } catch {
-    saved = {};
-  }
   const options = {
     theme: ['light', 'dark'],
     font: ['wenkai', 'serif', 'sans'],
@@ -21,10 +15,19 @@
     size: ['small', 'standard', 'large'],
     spacing: ['comfortable', 'close', 'loose'],
   };
-  const prefs = { ...defaults };
-  for (const name of Object.keys(options)) {
-    if (options[name].includes(saved?.[name])) prefs[name] = saved[name];
+  function readPreferences() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || '{}');
+      const prefs = { ...defaults };
+      for (const name of Object.keys(options)) {
+        if (options[name].includes(saved?.[name])) prefs[name] = saved[name];
+      }
+      return prefs;
+    } catch {
+      return null;
+    }
   }
+  let prefs = readPreferences() ?? { ...defaults };
   function apply() {
     Object.assign(document.documentElement.dataset, {
       theme: prefs.theme,
@@ -39,13 +42,12 @@
     'DOMContentLoaded',
     () => {
       const $ = (id) => document.getElementById(id);
-      const controls = (...ids) => ids.map($).filter(Boolean);
-      const themeButtons = controls('themeToggle', 'readerThemeToggle', 'recordThemeToggle');
-      const compactButtons = controls('compactToggle', 'recordCompactToggle');
+      const themeButtons = [$('themeToggle'), $('readerThemeToggle')].filter(Boolean);
+      const compact = $('compactToggle');
       const fields = {
-        font: controls('readingFont', 'recordReadingFont'),
-        spacing: controls('lineSpacing', 'recordLineSpacing'),
-        size: controls('size', 'recordReadingSize'),
+        font: $('readingFont'),
+        spacing: $('lineSpacing'),
+        size: $('size'),
       };
       function render() {
         const light = prefs.theme === 'light';
@@ -56,19 +58,20 @@
           button.setAttribute('aria-label', themeAction);
           button.title = themeAction;
         }
-        for (const [name, inputs] of Object.entries(fields)) {
-          for (const input of inputs) input.value = prefs[name];
+        for (const [name, input] of Object.entries(fields)) {
+          if (input) input.value = prefs[name];
         }
-        for (const button of compactButtons) {
-          button.setAttribute('aria-checked', String(prefs.density === 'compact'));
-        }
+        compact?.setAttribute('aria-checked', String(prefs.density === 'compact'));
       }
-      function update(name, value) {
+      function applyAppearance(next) {
         window.dispatchEvent(new Event('reader:beforeappearance'));
-        prefs[name] = value;
+        prefs = next;
         apply();
         render();
         window.dispatchEvent(new Event('reader:appearance'));
+      }
+      function update(name, value) {
+        applyAppearance({ ...prefs, [name]: value });
         try {
           localStorage.setItem(key, JSON.stringify(prefs));
         } catch {
@@ -80,26 +83,31 @@
           update('theme', prefs.theme === 'light' ? 'dark' : 'light'),
         );
       }
-      for (const [name, inputs] of Object.entries(fields)) {
-        for (const input of inputs)
-          input.addEventListener('change', (event) => update(name, event.target.value));
+      for (const [name, input] of Object.entries(fields)) {
+        input?.addEventListener('change', (event) => update(name, event.target.value));
       }
-      for (const button of compactButtons) {
-        button.addEventListener('click', () =>
-          update('density', prefs.density === 'compact' ? 'comfortable' : 'compact'),
-        );
-      }
+      compact?.addEventListener('click', () =>
+        update('density', prefs.density === 'compact' ? 'comfortable' : 'compact'),
+      );
       // Some browsers show focus-visible on selects opened with a pointer.
       const clearSizePointerFocus = (event) => {
         delete event.currentTarget.dataset.pointerFocus;
       };
-      for (const input of fields.size) {
-        input.addEventListener('pointerdown', (event) => {
-          if (event.button === 0) event.currentTarget.dataset.pointerFocus = '';
-        });
-        input.addEventListener('keydown', clearSizePointerFocus);
-        input.addEventListener('blur', clearSizePointerFocus);
+      fields.size?.addEventListener('pointerdown', (event) => {
+        if (event.button === 0) event.currentTarget.dataset.pointerFocus = '';
+      });
+      fields.size?.addEventListener('keydown', clearSizePointerFocus);
+      fields.size?.addEventListener('blur', clearSizePointerFocus);
+      function syncStoredAppearance() {
+        const saved = readPreferences();
+        if (saved && Object.keys(options).some((name) => saved[name] !== prefs[name]))
+          applyAppearance(saved);
       }
+      window.addEventListener('storage', (event) => {
+        // An operator record shares preferences without moving the covered page mid-session.
+        if (event.key === key && !$('recordReader')?.open) syncStoredAppearance();
+      });
+      window.addEventListener('reader:recordclosed', syncStoredAppearance);
       render();
     },
     { once: true },

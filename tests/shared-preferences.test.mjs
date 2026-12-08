@@ -56,7 +56,7 @@ for (const [name, controls] of [
           saved = value;
         },
       },
-      window: { dispatchEvent() {} },
+      window: { dispatchEvent() {}, addEventListener() {} },
       Event: class {},
     };
     vm.runInNewContext(readFileSync('public/preferences.js', 'utf8'), context);
@@ -82,7 +82,7 @@ for (const [name, controls] of [
 
 test('the compact reading switch keeps its label while restoring and changing state', () => {
   const controls = Object.fromEntries(
-    ['readingFont', 'lineSpacing', 'compactToggle', 'size', 'recordCompactToggle'].map((id) => [
+    ['readingFont', 'lineSpacing', 'compactToggle', 'size'].map((id) => [
       id,
       {
         textContent: '紧凑模式',
@@ -111,16 +111,13 @@ test('the compact reading switch keeps its label while restoring and changing st
         saved = value;
       },
     },
-    window: { dispatchEvent() {} },
+    window: { dispatchEvent() {}, addEventListener() {} },
     Event: class {},
   });
   const compact = controls.compactToggle;
-  const recordCompact = controls.recordCompactToggle;
   assert.equal(compact.attributes['aria-checked'], 'true');
-  assert.equal(recordCompact.attributes['aria-checked'], 'true');
-  recordCompact.handlers.click();
+  compact.handlers.click();
   assert.equal(compact.attributes['aria-checked'], 'false');
-  assert.equal(recordCompact.attributes['aria-checked'], 'false');
   assert.equal(compact.textContent, '紧凑模式');
   assert.equal(dataset.density, 'comfortable');
   assert.equal(JSON.parse(saved).font, 'sans');
@@ -130,24 +127,19 @@ test('the font-size dropdown restores and saves the selected size', () => {
   const script = readFileSync('public/preferences.js', 'utf8');
   let saved = JSON.stringify({ size: 'large' });
 
-  function loadReader({ record = false } = {}) {
+  function loadReader() {
     const dataset = {};
     const events = [];
     const handlers = {};
+    const windowHandlers = {};
+    const recordDialog = { open: false };
     const size = {
       dataset: {},
       addEventListener(type, listener) {
         handlers[type] = listener;
       },
     };
-    const controls = record
-      ? { recordReadingSize: size }
-      : {
-          readingFont: { addEventListener() {} },
-          lineSpacing: { addEventListener() {} },
-          compactToggle: { addEventListener() {}, setAttribute() {} },
-          size,
-        };
+    const controls = { size, recordReader: recordDialog };
     vm.runInNewContext(script, {
       document: {
         documentElement: { dataset },
@@ -161,6 +153,9 @@ test('the font-size dropdown restores and saves the selected size', () => {
         },
       },
       window: {
+        addEventListener(type, listener) {
+          windowHandlers[type] = listener;
+        },
         dispatchEvent(event) {
           events.push(event.type);
         },
@@ -176,6 +171,8 @@ test('the font-size dropdown restores and saves the selected size', () => {
       events,
       size,
       handlers,
+      windowHandlers,
+      recordDialog,
       select(value) {
         size.value = value;
         handlers.change({ target: size });
@@ -205,9 +202,13 @@ test('the font-size dropdown restores and saves the selected size', () => {
   const restored = loadReader();
   assert.equal(restored.size.value, 'small');
   assert.equal(restored.dataset.textSize, 'small');
-  const record = loadReader({ record: true });
-  assert.equal(record.size.value, 'small');
-  record.select('large');
-  assert.equal(record.dataset.textSize, 'large');
-  assert.equal(JSON.parse(saved).size, 'large');
+  restored.recordDialog.open = true;
+  saved = JSON.stringify({ size: 'large' });
+  restored.windowHandlers.storage({ key: 'terra-reading-preferences-v1' });
+  assert.equal(restored.dataset.textSize, 'small');
+  restored.recordDialog.open = false;
+  restored.windowHandlers['reader:recordclosed']();
+  assert.equal(restored.size.value, 'large');
+  assert.equal(restored.dataset.textSize, 'large');
+  assert.deepEqual(restored.events, ['reader:beforeappearance', 'reader:appearance']);
 });

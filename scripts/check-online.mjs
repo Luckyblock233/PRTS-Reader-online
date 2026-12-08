@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 const read = (path) => readFile(path, 'utf8');
-const page = await read('src/pages/reader.astro');
+const page = await read('src/components/reader/ReaderWorkspace.astro');
 const pages = {
   home: await read('dist/index.html'),
   reader: await read('dist/reader/index.html'),
+  record: await read('dist/reader/record/index.html'),
   operators: await read('dist/operators/index.html'),
   acknowledgements: await read('dist/acknowledgements/index.html'),
 };
@@ -134,19 +135,23 @@ for (const html of [pages.reader, pages.operators]) {
   assert.match(html, /<button\b[^>]*id="operatorPreviewOpen"[^>]*aria-controls="figureViewer"/);
   assert.match(html, /<dialog\b[^>]*id="figureViewer"/);
   const recordReader = html.match(/<dialog\b[^>]*id="recordReader"[^>]*>([\s\S]*?)<\/dialog>/)?.[1];
-  assert.match(recordReader ?? '', /<button\b[^>]*id="recordReaderBack"/);
-  assert.match(
-    recordReader ?? '',
-    /<button\b[^>]*id="recordSceneToggle"[^>]*aria-controls="recordScene"/,
-  );
-  for (const control of [
-    'recordSceneOpen', 'recordScenePortraitMode', 'recordScenePlacement',
-    'recordReaderFindToggle', 'recordReaderMode', 'recordReaderNotes', 'recordReadingSize',
-  ]) {
-    assert.match(recordReader ?? '', new RegExp(`id="${control}"`));
-  }
-  assert.doesNotMatch(recordReader ?? '', /id="(?:catalogToggle|chapterPanel|prev|next)"/);
+  assert.match(recordReader ?? '', /id="recordReaderHost"/);
+  assert.match(recordReader ?? '', /id="recordReaderLoadingBack"/);
+  assert.doesNotMatch(recordReader ?? '', /id="(?:readerView|chapterPanel|readerRail)"/);
 }
+for (const id of [
+  'readerView', 'readerRail', 'readerTools', 'readerFindToggle', 'readerFilters',
+  'readerRailToggle', 'storySceneToggle', 'storyScene', 'storyScenePortraitMode',
+  'mobileReaderBar', 'notesPanel', 'content', 'readingProgressBar',
+]) {
+  assert.match(pages.record, new RegExp(`id="${id}"`), `record: missing shared control #${id}`);
+}
+assert.match(pages.record, /id="readerCatalogHome"[^>]*>\s*<button\b[^>]*id="recordReaderBack"/);
+assert.doesNotMatch(pages.record, /<button\b[^>]*id="railGroupCatalog"/);
+for (const id of ['readerPaging', 'prev', 'next']) {
+  assert.match(pages.record, new RegExp(`id="${id}"[^>]*\\bhidden\\b`));
+}
+assert.doesNotMatch(pages.record, /id="(?:catalogToggle|chapterPanel|recordReader|archiveStartup)"/);
 assert.match(pages.reader, /<\/main>\s*<div\b[^>]*id="readingProgress"/);
 assert.match(
   pages.reader,
@@ -189,7 +194,8 @@ for (const file of [
   // Check direct DOM dependencies: upstream UI changes must arrive with matching markup.
   const ids = [...source.matchAll(/(?:\$|getElementById)\(['"]([^'"]+)['"]\)/g)].map((m) => m[1]);
   for (const id of ids) {
-    assert.ok(pages.reader.includes(`id="${id}"`), `${file}: missing #${id} in reader page`);
+    const pageWithControl = id === 'recordReaderBack' ? pages.record : pages.reader;
+    assert.ok(pageWithControl.includes(`id="${id}"`), `${file}: missing #${id} in reader page`);
     if (
       [
         'reader/operator-library.js',

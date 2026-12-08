@@ -3,6 +3,7 @@ import { initOperatorPreview } from './operator-card.js';
 import { initOperatorFilters } from './operator-filters.js';
 import { renderSpeakerResults } from './speaker-search.js';
 import { readData } from './static-data.js';
+import { operatorRecordChapters, operatorRecordParts } from './operator-records.js';
 import { operatorPagePath, operatorPageRoute, sitePath } from '../src/lib/routes.js';
 import { createIcon, decorateControl } from './ui-controls.js';
 
@@ -90,7 +91,7 @@ function bindOperatorLink(link, open) {
 export function initOperatorLibrary(
   loadCatalog,
   openLine,
-  { standalone = false, openImage, readRecord } = {},
+  { standalone = false, openImage, readRecord, recordLinkTarget } = {},
 ) {
   const dialog = standalone ? null : $('operatorDialog');
   const scroll = standalone ? document.scrollingElement : $('operatorScroll');
@@ -258,9 +259,7 @@ export function initOperatorLibrary(
   }
 
   function renderRecords(operator) {
-    const records = (operator?.recordChapters ?? [])
-      .map((id) => chaptersById.get(id))
-      .filter(Boolean);
+    const records = operatorRecordChapters(operator, chaptersById);
     if (!records.length) {
       const empty = document.createElement('p');
       empty.className = 'hint';
@@ -272,7 +271,7 @@ export function initOperatorLibrary(
     for (const chapter of records) {
       const item = document.createElement('li');
       const link = document.createElement('a');
-      const parts = records.filter((record) => record.title === chapter.title);
+      const parts = operatorRecordParts(chapter, operator, chaptersById);
       link.href = sitePath(`reader/#${chapter.id}`);
       const title = document.createElement('span');
       title.textContent =
@@ -284,6 +283,9 @@ export function initOperatorLibrary(
         link.setAttribute('aria-haspopup', 'dialog');
         link.setAttribute('aria-controls', 'recordReader');
         bindOperatorLink(link, () => readRecord(chapter, operator, { trigger: link }));
+      } else if (recordLinkTarget) {
+        link.target = recordLinkTarget;
+        link.rel = 'noopener';
       }
       item.append(link);
       list.append(item);

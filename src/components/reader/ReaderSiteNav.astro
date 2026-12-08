@@ -2,6 +2,8 @@
 import { sitePath } from '../../lib/routes.js';
 import { Compass, Search, Users, House, Heart } from '@lucide/astro';
 
+const { record = false } = Astro.props;
+
 const links = [
   { id: 'readerSiteSearch', label: '全文检索', href: sitePath('reader/#search'), icon: Search },
   { id: 'readerSiteOperators', label: '干员资料', href: sitePath('operators/'), icon: Users },
@@ -25,7 +27,7 @@ const links = [
   </button>
   <nav id="readerSiteNav" class="readerSiteNav" aria-label="站点导航" hidden>
     {links.map(({ id, label, href, icon: Icon }) => (
-      <a id={id} href={href}>
+      <a id={id} href={href} target={record ? '_blank' : undefined}>
         <Icon class="uiIcon" />
         <span>{label}</span>
       </a>

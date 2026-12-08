@@ -206,11 +206,14 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
   return { refresh, restore, flush, visibleIndex, fullyVisibleIndex };
 }
 
-export function initReadingSession({ getSelected, selectLine, isLoading, notify }) {
-  const panelStorageKey = 'terra-reader-panels-v1';
+export function initReadingSession({ getSelected, selectLine, isLoading, notify, record }) {
+  const storyPanelKey = 'terra-reader-panels-v1';
+  const panelStorageKey = record ? 'terra-record-reader-panels-v1' : storyPanelKey;
   const panelPrefs = {};
   try {
-    const saved = JSON.parse(localStorage.getItem(panelStorageKey) || '{}');
+    const saved = JSON.parse(
+      localStorage.getItem(panelStorageKey) || localStorage.getItem(storyPanelKey) || '{}',
+    );
     for (const key of ['toolsHidden', 'railCollapsed']) {
       if (typeof saved?.[key] === 'boolean') panelPrefs[key] = saved[key];
     }
@@ -310,7 +313,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
   const siteNav = document.getElementById('readerSiteNav');
   const firstSiteLink = document.getElementById('readerSiteSearch');
   const movableControls = [
-    catalog,
+    catalog ?? document.getElementById('recordReaderBack'),
     document.getElementById('readerPaging'),
     findToggle,
     railToggle,
@@ -430,7 +433,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     if (narrow.matches) setRailCollapsed(true);
     else closeRailPopover();
   });
-  catalog.addEventListener('click', () => {
+  catalog?.addEventListener('click', () => {
     closeSiteNav();
     closeRailPopover();
   });

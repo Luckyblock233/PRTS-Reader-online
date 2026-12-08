@@ -5,9 +5,15 @@ import { initCorpusSearch, setSearchSnapshot } from './corpus-search.js';
 import { formatExcerptMarkdown } from './excerpt-export.js';
 import { createLineNote, notesStorageKey, readLineNotes, writeLineNotes } from './line-notes.js';
 import { initOperatorLibrary } from './operator-library.js';
-import { legacyOperatorPath } from '../src/lib/routes.js';
+import { legacyOperatorPath, operatorPagePath } from '../src/lib/routes.js';
 import { initFigureViewer } from './figure-viewer.js';
 import { initRecordReader } from './record-reader.js';
+import {
+  RECORD_READER_READY,
+  RECORD_READER_RETURN,
+  operatorRecordParts,
+  recordReaderRequest,
+} from './operator-records.js';
 import { initReaderScenePreview } from './scene-preview.js';
 import { createIcon, setControlLabel } from './ui-controls.js';
 import {
@@ -26,7 +32,11 @@ import {
   saveReadingPosition,
 } from './reading-session.js';
 const $ = (id) => document.getElementById(id);
-const readingMain = document.querySelector('#readerView main');
+const workspace = $('readerView');
+const readingMain = workspace.querySelector('main');
+const recordRequest = workspace.hasAttribute('data-record-reader')
+  ? recordReaderRequest(location.hash)
+  : null;
 const make = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -45,6 +55,9 @@ const byId = new Map();
 const eventsById = new Map();
 const chaptersByEvent = new Map();
 const recordOwners = new Map();
+let recordOwner;
+let recordParts = [];
+let sceneChapter;
 let loadingChapter = false;
 let searchHighlight = '';
 let searchReturn;
@@ -135,6 +148,15 @@ function renderContent() {
     q = $('find').value.trim(),
     speaker = $('speaker').value,
     highlightQuery = q || searchHighlight;
+  const nextScene = recordRequest && mode === 'raw' ? null : current;
+  if (nextScene !== sceneChapter) {
+    sceneChapter = nextScene;
+    scenePreview.setChapter(nextScene);
+  }
+  if (recordRequest) {
+    $('speaker').closest('label').hidden = mode === 'raw' || !current.meta.speakers.length;
+    $('clearFilters').hidden = !q && !speaker;
+  }
   const filterStatus = [
     q && `匹配「${q}」的段落`,
     speaker && `发言标签「${speaker}」`,
@@ -173,9 +195,13 @@ function renderContent() {
       for (const { label, target } of storyChoices(l)) {
         const destination = storyChoiceDestination(current, target);
         const detail = mode === 'all' && target ? target : destination ? '' : '仅供查看';
+        const labelText = [plain(label) || '选项', detail].filter(Boolean).join(' · ');
+        if (recordRequest && !destination) {
+          row.append(make('span', 'readingChoiceText', labelText));
+          continue;
+        }
         const button = make('button', 'uiButton');
         button.type = 'button';
-        const labelText = [plain(label) || '选项', detail].filter(Boolean).join(' · ');
         button.append(
           make('span', '', labelText),
           createIcon(destination ? 'arrow-right' : 'file-text'),
@@ -205,7 +231,8 @@ function renderContent() {
 }
 function rememberPosition(index, anchorIndex, anchorOffset) {
   resumePosition = { chapterId: current.meta.id, index, anchorIndex, anchorOffset };
-  saveReadingPosition(catalog.snapshot.id, current.meta, index, anchorIndex, anchorOffset);
+  if (!recordRequest)
+    saveReadingPosition(catalog.snapshot.id, current.meta, index, anchorIndex, anchorOffset);
 }
 function renderLineSelection() {
   $('selection').textContent = selected
@@ -231,7 +258,7 @@ function selectLine(index, { preserveLocation = false, fromScroll = false } = {}
   row?.classList.add('selected');
   renderLineSelection();
   if (fromScroll) return selected;
-  if (!preserveLocation)
+  if (!recordRequest && !preserveLocation)
     history.replaceState(history.state, '', `${location.pathname}#${current.meta.id}/${index}`);
   scenePreview.refresh();
   rememberPosition(index, resumePosition?.anchorIndex, resumePosition?.anchorOffset);
@@ -249,9 +276,9 @@ function jump(index, selectionOptions) {
   $('line-' + index)?.scrollIntoView({ block: 'center', behavior: 'instant' });
 }
 function renderChapterContext(meta) {
-  const siblings = chaptersByEvent.get(meta.eventId);
+  const siblings = recordRequest ? recordParts : chaptersByEvent.get(meta.eventId);
   const position = siblings.findIndex(({ id }) => id === meta.id);
-  const event = eventsById.get(meta.eventId)?.name || '其他剧情';
+  const event = recordOwner?.name ?? (eventsById.get(meta.eventId)?.name || '其他剧情');
   $('title').textContent = meta.title;
   $('breadcrumbTitle').textContent = [meta.code, meta.title].filter(Boolean).join(' · ');
   const phase = $('breadcrumbPhase');
@@ -275,7 +302,9 @@ function renderChapterContext(meta) {
       const row = make('li');
       const entry = make('button', 'railChapter');
       entry.append(make('span', '', chapter.title));
-      const label = [chapter.code, chapter.tag].filter(Boolean).join(' · ');
+      const label = recordRequest
+        ? `第 ${siblings.indexOf(chapter) + 1} 篇`
+        : [chapter.code, chapter.tag].filter(Boolean).join(' · ');
       if (label) entry.append(make('small', '', label));
       entry.append(createIcon('chevron-right'));
       entry.type = 'button';
@@ -285,8 +314,10 @@ function renderChapterContext(meta) {
     });
   list.replaceChildren(...nearby);
   $('railNearby').hidden = !nearby.length;
-  $('railGroupCatalog').hidden = siblings.length <= previewLimit;
-  $('railGroupCatalogLabel').textContent = `查看本组 ${siblings.length} 篇`;
+  if (!recordRequest) {
+    $('railGroupCatalog').hidden = siblings.length <= previewLimit;
+    $('railGroupCatalogLabel').textContent = `查看本组 ${siblings.length} 篇`;
+  }
   $('railContext').hidden = false;
   if (restoreFocus) currentTitle.focus({ preventScroll: true });
 
@@ -296,9 +327,11 @@ function renderChapterContext(meta) {
   ]) {
     const button = $(control);
     button.disabled = !chapter;
+    if (recordRequest) button.hidden = !chapter;
     button.title = chapter?.title ?? '';
     button.onclick = chapter ? () => navigate(chapter.id) : null;
   }
+  if (recordRequest) $('readerPaging').hidden = $('prev').hidden && $('next').hidden;
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const heading = $('readerCoverHeading');
     for (const animation of heading.getAnimations()) animation.cancel();
@@ -327,12 +360,20 @@ async function navigate(
   } = {},
 ) {
   if (!byId.has(id)) return;
+  if (recordRequest && !recordParts.some((chapter) => chapter.id === id)) {
+    window.open(
+      siteUrl(`reader/#${id}${Number.isInteger(index) ? `/${index}` : ''}`),
+      '_blank',
+      'noopener',
+    );
+    return;
+  }
   if (openRecordChapter(id, index, { keyword })) return;
   readingProgress.flush();
   saveDraft();
   showView('reader');
   $('backToSearch').hidden = !fromSearch;
-  if (!preserveLocation && !fromSearch && history.state?.searchResult)
+  if (!recordRequest && !preserveLocation && !fromSearch && history.state?.searchResult)
     history.replaceState(null, '');
   const version = ++request;
   loadingChapter = true;
@@ -340,12 +381,12 @@ async function navigate(
     const c = await json(`${dataBase}/chapters/${id}.json`);
     if (version !== request) return;
     current = c;
-    scenePreview.setChapter(c);
     selected = null;
     selectedByScroll = false;
     resumePosition = { chapterId: id, index: null };
     searchHighlight = typeof keyword === 'string' ? keyword.trim() : '';
     $('brief').open = false;
+    if (recordRequest) $('brief').hidden = !c.brief && !c.summary;
     renderLineSelection();
     $('speaker').replaceChildren(make('option', '', '全部说话人'));
     $('speaker').firstChild.value = '';
@@ -371,7 +412,8 @@ async function navigate(
       jump(index, { preserveLocation, fromScroll });
     else {
       readingMain.scrollTop = 0;
-      if (!preserveLocation) history.replaceState(null, '', location.pathname + '#' + id);
+      if (!recordRequest && !preserveLocation)
+        history.replaceState(null, '', location.pathname + '#' + id);
       rememberPosition(null);
     }
     readingProgress.restore(anchorIndex, anchorOffset);
@@ -379,9 +421,11 @@ async function navigate(
       scenePreview.refresh();
       rememberPosition(selected?.index ?? null, anchorIndex, anchorOffset);
     }
-    try {
-      localStorage.setItem(storageKey + '-last', id);
-    } catch {}
+    if (!recordRequest) {
+      try {
+        localStorage.setItem(storageKey + '-last', id);
+      } catch {}
+    }
   } catch (e) {
     toast('读取章节失败：' + e.message);
   } finally {
@@ -535,26 +579,39 @@ $('import').onchange = async (e) => {
 window.addEventListener('beforeunload', saveDraft);
 window.addEventListener('pagehide', saveDraft);
 const openImage = initFigureViewer();
-const recordReader = initRecordReader({
-  openImage,
-  getCatalog: () => catalog,
-  getNotes: () => records,
-  beforeOpen: saveDraft,
-  onNotesChanged() {
+function syncStoredNotes() {
+  if (!catalog || dirty) return;
+  try {
+    const saved = readLineNotes(catalog.snapshot.id);
+    if (JSON.stringify(records) === JSON.stringify(saved)) return;
+    records = saved;
     renderNotes();
     if (current) renderLineSelection();
-  },
+  } catch {
+    toast('无法读取浏览器笔记，请从导出文件恢复');
+  }
+}
+const recordReader = recordRequest
+  ? null
+  : initRecordReader({ beforeOpen: saveDraft, afterClose: syncStoredNotes });
+window.addEventListener('storage', (event) => {
+  if (event.key === storageKey && !recordReader?.isOpen()) syncStoredNotes();
 });
 const isProse = () => $('mode').value === 'read' && !$('speaker').value && !$('find').value.trim();
 const isReading = () =>
-  !loadingChapter && !recordReader.isOpen() && document.documentElement.dataset.view === 'reader';
-const chapterCatalog = initChapterCatalog({
-  getPosition: () => ({ chapterId: current?.meta.id, index: selected?.index }),
-  onSelect: navigate,
-  eventsById,
-  chaptersByEvent,
-  chaptersById: byId,
-});
+  !loadingChapter &&
+  !recordReader?.isOpen() &&
+  document.documentElement.dataset.view === 'reader' &&
+  (!recordRequest || window.parent === window || window.frameElement?.getClientRects().length > 0);
+const chapterCatalog = recordRequest
+  ? null
+  : initChapterCatalog({
+      getPosition: () => ({ chapterId: current?.meta.id, index: selected?.index }),
+      onSelect: navigate,
+      eventsById,
+      chaptersByEvent,
+      chaptersById: byId,
+    });
 const readingProgress = initReadingProgress({
   isProse,
   isTracking: () => isReading() && isProse(),
@@ -575,12 +632,18 @@ const scenePreview = initReaderScenePreview({
   selectVisibleLine: (index) => selectLine(index, { fromScroll: true }),
   isReading,
   openImage,
+  ...(recordRequest && {
+    preferencePrefix: 'terra-record',
+    defaultEnabled: true,
+    requireArtwork: true,
+  }),
 });
 initReadingSession({
   getSelected: () => selected,
   selectLine,
   isLoading: () => !isReading(),
   notify: toast,
+  record: Boolean(recordRequest),
 });
 function rememberReaderEntry() {
   if (!isReading() || !current || resumePosition?.chapterId !== current.meta.id) return;
@@ -677,19 +740,24 @@ function openSearchFromUrl() {
 }
 function openRecordChapter(id, index, options = {}) {
   const owner = recordOwners.get(id);
-  if (!owner) return false;
+  if (!recordReader || !owner) return false;
   recordReader.open(byId.get(id), owner, { ...options, index });
   return true;
 }
 const operatorLibrary = initOperatorLibrary(
   () => catalog,
   (id, index, _speaker, trigger) => {
+    if (recordRequest) return navigate(id, index);
     if (openRecordChapter(id, index, { trigger })) return;
     readingProgress.flush();
     pushReaderLocation(`#${id}/${index}`);
     navigate(id, index);
   },
-  { openImage, readRecord: recordReader.open },
+  {
+    openImage,
+    readRecord: recordReader?.open,
+    recordLinkTarget: recordRequest ? '_blank' : undefined,
+  },
 );
 function redirectOperatorBookmark() {
   const path = legacyOperatorPath(location.hash);
@@ -718,7 +786,34 @@ function openSpeakerFromUrl(route) {
   });
 }
 $('backToSearch').onclick = () => history.back();
-initReaderNavigation({ read: resumeReader, search: openSearch, leave: rememberReaderEntry });
+function returnFromRecord(event) {
+  saveDraft();
+  if (window.parent === window) {
+    location.assign(operatorPagePath(recordOwner?.id, recordOwner ? 'records' : undefined));
+    return;
+  }
+  const pointer = event?.detail === 1 ? { x: event.clientX, y: event.clientY } : {};
+  window.parent.postMessage({ type: RECORD_READER_RETURN, ...pointer }, location.origin);
+}
+
+if (recordRequest) {
+  $('recordReaderBack').onclick = returnFromRecord;
+  document.addEventListener('keydown', (event) => {
+    if (
+      event.key !== 'Escape' ||
+      event.defaultPrevented ||
+      event.isComposing ||
+      document.querySelector('dialog[open]')
+    )
+      return;
+    event.preventDefault();
+    returnFromRecord();
+  });
+  if (window.parent !== window)
+    window.parent.postMessage({ type: RECORD_READER_READY }, location.origin);
+} else {
+  initReaderNavigation({ read: resumeReader, search: openSearch, leave: rememberReaderEntry });
+}
 function resolveReaderLocation(hash, saved, legacyId) {
   const entry = history.state?.readerPosition;
   const useEntry = entry?.chapterId === hash.slice(1).split('/')[0];
@@ -751,13 +846,16 @@ function restoreHistory() {
     fromSearch,
   });
 }
-let historyTimer;
-for (const event of ['popstate', 'hashchange'])
-  window.addEventListener(event, () => {
-    clearTimeout(historyTimer);
-    historyTimer = setTimeout(restoreHistory, 0);
-  });
-initCorpusSearch(openSearchResult);
+if (!recordRequest) {
+  let historyTimer;
+  for (const event of ['popstate', 'hashchange']) {
+    window.addEventListener(event, () => {
+      clearTimeout(historyTimer);
+      historyTimer = setTimeout(restoreHistory, 0);
+    });
+  }
+  initCorpusSearch(openSearchResult);
+}
 $('clearSearchHighlight').onclick = () => {
   searchHighlight = '';
   renderContent();
@@ -777,7 +875,7 @@ async function loadReader() {
   for (const operator of catalog.operators ?? [])
     for (const id of operator.recordChapters ?? [])
       if (byId.has(id)) recordOwners.set(id, operator);
-  chapterCatalog.setData(catalog);
+  chapterCatalog?.setData(catalog);
   storageKey = notesStorageKey(catalog.snapshot.id);
   try {
     records = readLineNotes(catalog.snapshot.id);
@@ -785,6 +883,14 @@ async function loadReader() {
     toast('无法读取浏览器笔记，请从导出文件恢复');
   }
   renderNotes();
+  if (recordRequest) {
+    const { chapterId, index, keyword } = recordRequest;
+    recordOwner = recordOwners.get(chapterId);
+    if (!recordOwner) throw new Error('未找到这篇干员秘录。');
+    recordParts = operatorRecordParts(byId.get(chapterId), recordOwner, byId);
+    await navigate(chapterId, index, { keyword });
+    return;
+  }
   let last, previous;
   try {
     last = localStorage.getItem(storageKey + '-last');
@@ -814,7 +920,7 @@ async function loadReader() {
   }
 }
 try {
-  if (!redirectOperatorBookmark()) await loadReader();
+  if (recordRequest || !redirectOperatorBookmark()) await loadReader();
 } catch (e) {
   $('content').textContent = '资料库加载失败，请检查网络连接后刷新页面。\n' + e.message;
 } finally {
