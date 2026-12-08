@@ -1,5 +1,6 @@
 import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { pinyin } from 'pinyin-pro';
 const read = async (p) => JSON.parse(await readFile(p, 'utf8'));
 const write = async (p, data) => writeFile(p, JSON.stringify(data));
 // Export only public, reproducible content, never local notes or configuration.
@@ -12,6 +13,8 @@ if (catalog.snapshot.id !== lock.sha256)
   throw Error('Data snapshot differs from config/data-source.json; run data:bootstrap');
 await rm(`${out}/story-music.json`, { force: true });
 const operators = catalog.operators ?? [];
+const { dates: releaseDates } = await read('config/operator-release-dates.json');
+const tagLabels = new Set(catalog.events.map(({ name }) => name).filter(Boolean));
 if (operators.length) await mkdir(`${out}/operators`, { recursive: true });
 for (const operator of operators) {
   if (!/^char_[0-9a-zA-Z_]+$/.test(operator.id)) throw Error('Invalid operator ID');
@@ -24,8 +27,18 @@ for (const operator of operators) {
     Boolean(profile.modules.length) !== operator.hasModules
   )
     throw Error(`Operator profile does not match catalog: ${operator.id}`);
+  if (Object.hasOwn(releaseDates, operator.id)) operator.releaseDate = releaseDates[operator.id];
+  for (const facet of ['professions', 'birthplaces', 'races']) {
+    for (const label of operator[facet] ?? []) tagLabels.add(label);
+  }
   await write(`${out}/${path}`, profile);
 }
+catalog.operatorTagInitials = Object.fromEntries(
+  [...tagLabels].map((label) => {
+    const initials = pinyin(label.normalize('NFKC'), { pattern: 'first', toneType: 'none' });
+    return [label, initials.match(/[a-z0-9]/i)?.[0].toUpperCase() ?? ''];
+  }),
+);
 await write(`${out}/catalog.json`, catalog);
 for (const chapter of catalog.chapters) {
   await write(

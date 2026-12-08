@@ -31,6 +31,8 @@
 
 感谢 PRTS Wiki 编辑者整理的社区资料。本站提供 [PRTS 泰拉年表](https://prts.wiki/w/泰拉年表) 和 [PRTS Wiki 首页](https://prts.wiki/w/首页) 作为外部参考链接，不复制或再许可 Wiki 正文。
 
+标签排序使用的国服干员实装日期整理自 PRTS Wiki《干员上线时间一览》的第 307987 号修订，按本项目干员 ID 保存日期字段。这份日期资料采用 CC BY-NC-SA 4.0 许可。 [上线时间表](https://prts.wiki/w/干员实装时间) · [许可条款](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+
 ## 权利说明
 
 - 游戏文本、图片、音频和相关角色等内容的权利归原权利人所有。第三方下载或缓存仓库的代码许可不等于游戏素材许可。

@@ -141,7 +141,7 @@ export function initOperatorLibrary(
           .sort((a, b) => collator.compare(a.name, b.name));
         for (const operator of operators)
           names.set(operator.name, (names.get(operator.name) ?? 0) + 1);
-        filters.setData(operators, catalog.events);
+        filters.setData(operators, catalog.events, catalog.operatorTagInitials);
       })
       .catch((error) => {
         loadingCatalog = null;

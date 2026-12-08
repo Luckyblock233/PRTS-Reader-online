@@ -15,6 +15,12 @@ const modeRules = {
   union: '满足任意一个已选标签。',
   difference: '匹配差集基准，并排除匹配其余任一标签的干员。',
 };
+const sortOptions = [
+  ['initial', '拼音首字母'],
+  ['opening', '剧情开放日期'],
+  ['operatorRelease', '关联干员最新实装日期'],
+  ['count', '关联干员人数'],
+];
 
 export function matchesOperatorTags(operator, selected, mode = 'category', base) {
   if (mode === 'category') {
@@ -36,24 +42,42 @@ export function matchesOperatorTags(operator, selected, mode = 'category', base)
   return matches(included) && tags.every((tag) => tag === included || !matches(tag));
 }
 
-export function buildOperatorFacet(facet, operators, events) {
-  const values = new Set(operators.flatMap((operator) => operator[facet] ?? []));
+export function buildOperatorFacet(facet, operators, events, initials = {}) {
+  const associations = new Map();
+  for (const operator of operators) {
+    for (const value of new Set(operator[facet] ?? [])) {
+      if (!associations.has(value)) associations.set(value, { operatorCount: 0 });
+      const entry = associations.get(value);
+      entry.operatorCount++;
+      if (operator.releaseDate && operator.releaseDate > (entry.latestOperatorRelease ?? '')) {
+        entry.latestOperatorRelease = operator.releaseDate;
+      }
+    }
+  }
+  const tag = (value, label) => ({
+    ...associations.get(value),
+    facet,
+    value,
+    label,
+    initial: Object.hasOwn(initials, label) ? initials[label] : '',
+  });
   if (facet !== 'storyEvents') {
-    return { choices: [...values].map((value) => ({ facet, value, label: value })), types: [] };
+    return { choices: [...associations.keys()].map((value) => tag(value, value)), types: [] };
   }
 
   const byType = new Map();
   const choices = [];
   for (const event of events) {
-    if (!values.has(event.id) || !event.name) continue;
+    if (!associations.has(event.id) || !event.name) continue;
     const type = event.type || 'NONE';
     const typeLabel = chapterTypeLabels[type] ?? '其他';
-    const year = activityReleaseDate(event.startTime)?.year ?? '';
+    const release = activityReleaseDate(event.startTime);
+    const year = release?.year ?? '';
     const yearLabel = year ? `${year} 年` : '未注明开放年份';
     const choice = {
-      facet,
-      value: event.id,
-      label: event.name,
+      ...tag(event.id, event.name),
+      openingTime: release ? event.startTime : null,
+      openingDetail: release ? `${typeLabel} · ${year}-${release.date}` : null,
       detail: `${typeLabel} · ${yearLabel}`,
     };
     if (!byType.has(type)) byType.set(type, new Map());
@@ -62,18 +86,15 @@ export function buildOperatorFacet(facet, operators, events) {
     years.get(year).choices.push(choice);
     choices.push(choice);
   }
-  const byLabel = (a, b) =>
-    collator.compare(a.label, b.label) || collator.compare(a.value, b.value);
-  choices.sort(byLabel);
   const types = [...byType].map(([id, byYear]) => {
-    const years = [...byYear]
-      .sort(([a], [b]) => collator.compare(b, a))
-      .map(([, year]) => ({ ...year, choices: year.choices.sort(byLabel) }));
-    const all = years.flatMap(({ choices }) => choices).sort(byLabel);
+    const years = [...byYear].sort(([a], [b]) => collator.compare(b, a)).map(([, year]) => year);
     return {
       id,
       label: chapterTypeLabels[id] ?? '其他',
-      years: [{ id: 'all', label: '所有年份', choices: all }, ...years],
+      years: [
+        { id: 'all', label: '所有年份', choices: years.flatMap(({ choices }) => choices) },
+        ...years,
+      ],
     };
   });
   const typeOrder = Object.keys(chapterTypeLabels);
@@ -82,6 +103,40 @@ export function buildOperatorFacet(facet, operators, events) {
     return order(a.id) - order(b.id) || collator.compare(a.label, b.label);
   });
   return { choices, types };
+}
+
+export function sortOperatorFacetChoices(choices, orderBy, direction) {
+  const key = {
+    initial: 'initial',
+    opening: 'openingTime',
+    operatorRelease: 'latestOperatorRelease',
+    count: 'operatorCount',
+  }[orderBy];
+  const sign = direction === 'asc' ? 1 : -1;
+  return choices.slice().sort((a, b) => {
+    const left = a[key] ?? '';
+    const right = b[key] ?? '';
+    if (left === '' && right !== '') return 1;
+    if (right === '' && left !== '') return -1;
+    if (left !== right) return left < right ? -sign : sign;
+    return (
+      b.operatorCount - a.operatorCount ||
+      collator.compare(a.label, b.label) ||
+      collator.compare(a.value, b.value)
+    );
+  });
+}
+
+function tagDetail(tag, orderBy) {
+  if (orderBy === 'opening') return tag.openingDetail ?? tag.detail;
+  const note = {
+    initial: tag.initial,
+    count: `${tag.operatorCount} 位干员`,
+    operatorRelease: tag.latestOperatorRelease
+      ? `最新实装 ${tag.latestOperatorRelease}`
+      : '实装日期未收录',
+  }[orderBy];
+  return [tag.detail, note].filter(Boolean).join(' · ');
 }
 
 export function operatorFacetPages(rowHeights, availableHeight) {
@@ -115,6 +170,11 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
   const query = inside('operatorFacetQuery');
   const type = inside('operatorFacetType');
   const year = inside('operatorFacetYear');
+  const sorting = inside('operatorFacetSorting');
+  const sortToggle = sorting.querySelector('summary');
+  const orderBy = inside('operatorFacetOrderBy');
+  const direction = inside('operatorFacetDirection');
+  const releaseNote = inside('operatorFacetReleaseNote');
   const stage = inside('operatorFacetStage');
   const optionList = inside('operatorFacetValues');
   const tagList = inside('operatorFacetList');
@@ -128,6 +188,7 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
   const selected = new Map();
   const models = new Map();
   const choiceButtons = new Map();
+  const facetOrder = new Map();
   let facet;
   let rows = [];
   let pages = [];
@@ -205,6 +266,7 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
     for (const [button, tag] of choiceButtons) updateChoice(button, tag);
     updateCategoryCounts();
     onChange();
+    fitPages();
   }
 
   function yearsForType() {
@@ -255,8 +317,9 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
         )
       : (yearsForType().find(({ id }) => id === year.value)?.choices ?? model.choices);
     type.disabled = year.disabled = Boolean(needle);
+    releaseNote.hidden = orderBy.value !== 'operatorRelease';
     choiceButtons.clear();
-    rows = visible.map((tag) => {
+    rows = sortOperatorFacetChoices(visible, orderBy.value, direction.value).map((tag) => {
       const row = document.createElement('li');
       const button = document.createElement('button');
       const label = document.createElement('span');
@@ -266,10 +329,11 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
       label.className = 'catalogGroupLabel';
       title.textContent = tag.label;
       label.append(title);
-      if (tag.detail) {
+      const detail = tagDetail(tag, orderBy.value);
+      if (detail) {
         const metadata = document.createElement('span');
         metadata.className = 'catalogGroupKind';
-        metadata.textContent = tag.detail;
+        metadata.textContent = detail;
         label.append(metadata);
       }
       const key = choiceKey(tag);
@@ -316,6 +380,11 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
       const { types } = models.get(facet);
       type.replaceChildren(...types.map(({ id, label }) => new Option(label, id)));
       inside('operatorFacetTypeLabel').hidden = types.length < 2;
+      const sortChoices = sortOptions.filter(([value]) => value !== 'opening' || types.length);
+      orderBy.replaceChildren(...sortChoices.map(([value, label]) => new Option(label, value)));
+      const saved = facetOrder.get(facet);
+      orderBy.value = saved?.orderBy ?? (types.length ? 'opening' : 'count');
+      direction.value = saved?.direction ?? 'desc';
       updateYears();
     }
     if (focus && narrow.matches) {
@@ -327,6 +396,7 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
 
   function close(restoreFocus = true) {
     if (!panel.open) return;
+    sorting.open = false;
     panel.close();
     toggle.setAttribute('aria-expanded', 'false');
     if (restoreFocus) toggle.focus({ preventScroll: true });
@@ -345,6 +415,17 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
     closeButton.focus({ preventScroll: true });
   };
   closeButton.onclick = () => close();
+  function dismissOrdering(event) {
+    if (sorting.open && !sorting.contains(event.target)) sorting.open = false;
+  }
+  panel.addEventListener('focusin', dismissOrdering);
+  panel.addEventListener('click', dismissOrdering);
+  sorting.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.isComposing || !sorting.open) return;
+    event.preventDefault();
+    sorting.open = false;
+    sortToggle.focus({ preventScroll: true });
+  });
   panel.addEventListener('cancel', (event) => {
     event.preventDefault();
     close();
@@ -357,6 +438,15 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
   });
   type.onchange = updateYears;
   year.onchange = renderValues;
+  function changeOrdering() {
+    facetOrder.set(facet, { orderBy: orderBy.value, direction: direction.value });
+    renderValues();
+  }
+  orderBy.onchange = () => {
+    direction.value = orderBy.value === 'initial' ? 'asc' : 'desc';
+    changeOrdering();
+  };
+  direction.onchange = changeOrdering;
   previous.onclick = () => turnPage(-1, previous, next);
   next.onclick = () => turnPage(1, next, previous);
   mode.onchange = syncSelection;
@@ -384,10 +474,10 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
 
   return {
     close,
-    setData(operators, events) {
+    setData(operators, events, initials) {
       for (const button of nav) {
         const key = button.dataset.operatorFacet;
-        const model = buildOperatorFacet(key, operators, events);
+        const model = buildOperatorFacet(key, operators, events, initials);
         models.set(key, model);
         button.hidden = !model.choices.length;
       }

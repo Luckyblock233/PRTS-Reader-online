@@ -1,6 +1,7 @@
 ---
-import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw } from '@lucide/astro';
+import { ArrowDownUp, ArrowLeft, ChevronLeft, ChevronRight, RotateCcw } from '@lucide/astro';
 import SearchField from '../ui/SearchField.astro';
+import operatorReleaseDates from '../../../config/operator-release-dates.json';
 import '../../styles/archive-directory.css';
 
 const facets = [
@@ -71,13 +72,42 @@ const facets = [
   </nav>
   <section id="operatorFacetStage" aria-labelledby="operatorFacetTitle">
     <div class="catalogStageHeading">
-      <button id="operatorFacetBack" class="uiButton" type="button">
-        <ArrowLeft class="uiIcon" />
-        <span>返回类别</span>
-      </button>
-      <h3 id="operatorFacetTitle" tabindex="-1">
-        标签
-      </h3>
+      <div class="operatorFacetHeading">
+        <button id="operatorFacetBack" class="uiButton" type="button">
+          <ArrowLeft class="uiIcon" />
+          <span>返回类别</span>
+        </button>
+        <h3 id="operatorFacetTitle" tabindex="-1">
+          标签
+        </h3>
+        <details id="operatorFacetSorting">
+          <summary class="uiButton">
+            <ArrowDownUp class="uiIcon" />
+            <span>排序</span>
+          </summary>
+          <div class="operatorFacetSortMenu">
+            <label>
+              <span>排序方式</span>
+              <select id="operatorFacetOrderBy" aria-controls="operatorFacetValues"></select>
+            </label>
+            <label>
+              <span>排序方向</span>
+              <select id="operatorFacetDirection" aria-controls="operatorFacetValues">
+                <option value="asc">升序</option>
+                <option value="desc" selected>
+                  降序
+                </option>
+              </select>
+            </label>
+            <p id="operatorFacetReleaseNote" hidden>
+              取关联干员中最晚的已知国服实装日期。
+              <a href={operatorReleaseDates.source} target="_blank" rel="noopener">
+                日期来源
+              </a>
+            </p>
+          </div>
+        </details>
+      </div>
       <div class="operatorFacetControls">
         <label class="operatorFacetSearch">
           <span class="visuallyHidden">在当前类别搜索标签</span>
@@ -171,14 +201,14 @@ const facets = [
     gap: 8px 12px;
     width: 100%;
   }
-  :is(.operatorModeControls, .operatorFacetControls) > label {
+  :is(.operatorModeControls, .operatorFacetControls, .operatorFacetSortMenu) > label {
     flex: 0 1 195px;
     min-width: 0;
     margin: 0;
     color: var(--muted);
     font-size: var(--text-sm);
   }
-  :is(.operatorModeControls, .operatorFacetControls) select {
+  :is(.operatorModeControls, .operatorFacetControls, .operatorFacetSortMenu) select {
     min-height: 42px;
     margin-block-start: 4px;
     font-size: var(--text-sm);
@@ -232,6 +262,50 @@ const facets = [
   #operatorFacetBack {
     display: none;
   }
+  .operatorFacetHeading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  #operatorFacetTitle {
+    flex: 1;
+    min-width: 0;
+  }
+  #operatorFacetSorting {
+    position: relative;
+    flex: none;
+  }
+  #operatorFacetSorting summary {
+    min-height: 44px;
+    list-style: none;
+    cursor: pointer;
+  }
+  #operatorFacetSorting summary::-webkit-details-marker {
+    display: none;
+  }
+  #operatorFacetSorting[open] summary {
+    border-color: var(--line-accent);
+    background: var(--active);
+  }
+  .operatorFacetSortMenu {
+    position: absolute;
+    z-index: 2;
+    inset: calc(100% + 5px) 0 auto auto;
+    display: grid;
+    gap: 8px;
+    width: min(250px, calc(100vw - var(--catalog-gutter) - var(--catalog-gutter)));
+    padding: 12px;
+    border: 1px solid var(--line-accent);
+    border-radius: var(--corner);
+    background: var(--panel);
+    box-shadow: 0 8px 22px rgb(0 0 0 / 20%);
+  }
+  #operatorFacetReleaseNote {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
   .operatorFacetControls .operatorFacetSearch {
     flex: 1 1 100%;
   }
@@ -244,6 +318,13 @@ const facets = [
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  .operatorFacetValues :global(.catalogGroupLabel) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 12px;
   }
   #operatorFacetPager {
     display: flex;
@@ -282,18 +363,16 @@ const facets = [
       display: inline-flex;
     }
     .operatorFacetDialog .catalogStageHeading {
-      grid-template-columns: auto minmax(0, 1fr);
-      align-items: center;
-      gap: 6px 12px;
+      gap: 6px;
       padding-block: 8px;
     }
-    .operatorFacetControls {
-      grid-column: 1 / -1;
+    #operatorFacetTitle {
+      font-size: clamp(18px, 5.6vw, var(--text-heading));
     }
     :is(.operatorModeControls, .operatorFacetControls) > label {
       flex: 1 1 46%;
     }
-    :is(.operatorModeControls, .operatorFacetControls) select {
+    :is(.operatorModeControls, .operatorFacetControls, .operatorFacetSortMenu) select {
       min-height: 44px;
     }
   }

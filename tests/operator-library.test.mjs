@@ -5,6 +5,7 @@ import {
   buildOperatorFacet,
   matchesOperatorTags,
   operatorFacetPages,
+  sortOperatorFacetChoices,
 } from '../reader/operator-filters.js';
 
 test('speaker links require a unique, exact source name or alias', () => {
@@ -145,4 +146,28 @@ test('all release years include dated and undated events of the current story ty
     [['activity'], ['earlier'], ['undated']],
   );
   assert.equal(story.choices.length, 4);
+  const eventOrder = (direction) =>
+    sortOperatorFacetChoices(years[0].choices, 'opening', direction).map(({ value }) => value);
+  assert.deepEqual(eventOrder('asc'), ['earlier', 'activity', 'undated']);
+  assert.deepEqual(eventOrder('desc'), ['activity', 'earlier', 'undated']);
+});
+
+test('facet ordering uses the initial, associated operator count or latest known release', () => {
+  const operators = [
+    { races: ['角族', '共选'], releaseDate: '2022-01-01' },
+    { races: ['角族'], releaseDate: '2025-01-01' },
+    { races: ['海民'], releaseDate: '2019-01-01' },
+    { races: ['无日期'] },
+  ];
+  const initials = { 角族: 'J', 共选: 'G', 海民: 'H', 无日期: 'W' };
+  const { choices } = buildOperatorFacet('races', operators, [], initials);
+  const values = (orderBy, direction) =>
+    sortOperatorFacetChoices(choices, orderBy, direction).map(({ value }) => value);
+  assert.deepEqual(values('initial', 'asc'), ['共选', '海民', '角族', '无日期']);
+  assert.deepEqual(values('initial', 'desc'), ['无日期', '角族', '海民', '共选']);
+  assert.equal(values('count', 'desc')[0], '角族');
+  assert.equal(values('count', 'asc').at(-1), '角族');
+  assert.deepEqual(values('operatorRelease', 'desc'), ['角族', '共选', '海民', '无日期']);
+  assert.deepEqual(values('operatorRelease', 'asc'), ['海民', '共选', '角族', '无日期']);
+  assert.equal(choices.find(({ value }) => value === '角族').latestOperatorRelease, '2025-01-01');
 });

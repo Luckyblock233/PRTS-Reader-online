@@ -19,6 +19,7 @@
     "data:bootstrap": "python scripts/bootstrap.py"
   },
   "devDependencies": {
+    "pinyin-pro": "3.28.2",
     "prettier": "3.6.2",
     "prettier-plugin-astro": "1.1.2"
   },

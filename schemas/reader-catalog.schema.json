@@ -53,6 +53,7 @@
           },
           "hasArchive": { "type": "boolean" },
           "hasModules": { "type": "boolean" },
+          "releaseDate": { "type": "string", "format": "date" },
           "recordChapters": {
             "type": "array",
             "uniqueItems": true,
@@ -64,6 +65,10 @@
           "storyEvents": { "$ref": "#/$defs/tagValues" }
         }
       }
+    },
+    "operatorTagInitials": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "pattern": "^[A-Z0-9]?$" }
     },
     "storylines": {
       "type": "array",
