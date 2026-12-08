@@ -95,6 +95,12 @@ function firstRowAfter(rows, edge) {
   return low;
 }
 
+export function readingIndexAt(rows, edge) {
+  if (!rows.length) return null;
+  const index = Math.min(firstRowAfter(rows, edge), rows.length - 1);
+  return Number(rows[index].dataset.readingIndex);
+}
+
 export function readingRowFits(row, viewport, floatingWindow) {
   return (
     row.top >= viewport.top &&
@@ -143,9 +149,7 @@ export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
   }
 
   function visibleIndex() {
-    if (!rows.length) return null;
-    const index = Math.min(firstRowAfter(rows, visibleEdge()), rows.length - 1);
-    return Number(rows[index].dataset.readingIndex);
+    return readingIndexAt(rows, visibleEdge());
   }
 
   function fullyVisibleIndex(viewport, floatingWindow) {

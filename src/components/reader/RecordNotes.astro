@@ -1,0 +1,103 @@
+---
+import { Bookmark, ChevronDown, Download, NotebookPen, Save } from '@lucide/astro';
+import { sitePath } from '../../lib/routes.js';
+
+const readerPath = sitePath('reader/');
+const excerptBase = Astro.site ? new URL(readerPath, Astro.site).href : readerPath;
+---
+
+<details id="recordReaderNotes" data-excerpt-base={excerptBase} hidden>
+  <summary class="uiDisclosure">
+    <span class="recordNoteHeading">
+      <NotebookPen class="uiIcon" />
+      笔记与出处
+    </span>
+    <ChevronDown class="uiIcon" />
+  </summary>
+  <p id="recordNoteStatus" role="status"></p>
+  <div id="recordNoteEditor" hidden>
+    <blockquote id="recordNoteQuote"></blockquote>
+    <details class="recordNoteSourceDetails">
+      <summary class="uiDisclosure">
+        <span>段落出处与源记录</span>
+        <ChevronDown class="uiIcon" />
+      </summary>
+      <pre id="recordNoteSource"></pre>
+      <pre id="recordNoteRaw"></pre>
+    </details>
+    <label for="recordNoteText">段落笔记</label>
+    <textarea id="recordNoteText" rows="3"></textarea>
+    <div class="recordNoteActions">
+      <button id="recordNoteSave" class="uiButton" type="button" disabled>
+        <Save class="uiIcon" />
+        <span>保存</span>
+      </button>
+      <button id="recordNoteBookmark" class="uiButton" type="button" aria-pressed="false">
+        <Bookmark class="uiIcon bookmarkIcon" />
+        <span data-control-label>收藏段落</span>
+      </button>
+      <button id="recordNoteExport" class="uiButton" type="button">
+        <Download class="uiIcon" />
+        <span>导出摘录</span>
+      </button>
+    </div>
+  </div>
+  <div id="recordNoteList" aria-label="本篇笔记与收藏" hidden></div>
+</details>
+
+<style>
+  #recordReaderNotes {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    font-size: var(--text-sm);
+  }
+  .recordNoteHeading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+  }
+  #recordNoteStatus {
+    margin: 0;
+    color: var(--muted);
+  }
+  #recordNoteQuote {
+    margin: 6px 0;
+    padding: 7px 9px;
+    border-inline-start: 2px solid var(--line-accent);
+    background: var(--panel);
+    overflow-wrap: anywhere;
+  }
+  .recordNoteSourceDetails {
+    margin: 0 0 10px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+  }
+  .recordNoteSourceDetails pre {
+    max-height: 160px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .recordNoteActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  #recordNoteList {
+    display: grid;
+    gap: 4px;
+    margin-block-start: 8px;
+  }
+  #recordNoteList :global(button) {
+    justify-content: flex-start;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+</style>

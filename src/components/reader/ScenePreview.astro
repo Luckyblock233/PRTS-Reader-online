@@ -10,13 +10,15 @@ import {
   Scan,
   ZoomIn,
 } from '@lucide/astro';
+
+const { id = 'storyScene', label = '正文场景' } = Astro.props;
 ---
 
-<section id="storyScene" class="storyScene" aria-label="正文场景" hidden>
+<section id={id} class="storyScene" aria-label={label} hidden>
   <div class="storySceneToolbar">
     <button
-      id="storySceneGrip"
-      class="iconButton"
+      id={`${id}Grip`}
+      class="iconButton sceneGrip"
       type="button"
       aria-label="移动场景浮窗"
       aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
@@ -26,8 +28,8 @@ import {
       <GripVertical class="uiIcon" />
     </button>
     <button
-      id="storyScenePlacement"
-      class="uiButton"
+      id={`${id}Placement`}
+      class="uiButton scenePlacement"
       type="button"
       title="以浮窗显示场景"
       aria-label="以浮窗显示场景"
@@ -37,20 +39,20 @@ import {
       <span data-control-label>浮窗</span>
     </button>
     <button
-      id="storyScenePortraitMode"
-      class="uiButton"
+      id={`${id}PortraitMode`}
+      class="uiButton scenePortraitMode"
       type="button"
       aria-pressed="false"
       aria-label="全身立绘，切换到半身"
-      aria-controls="storySceneCast"
+      aria-controls={`${id}Cast`}
       title="切换全身和半身立绘"
     >
       <Scan class="uiIcon" />
       <span data-control-label>全身</span>
     </button>
     <button
-      id="storySceneHide"
-      class="iconButton"
+      id={`${id}Hide`}
+      class="iconButton sceneHide"
       type="button"
       aria-label="退出图文"
       title="退出图文"
@@ -60,7 +62,7 @@ import {
   </div>
   <div class="storySceneStage">
     <button
-      id="storySceneOpen"
+      id={`${id}Open`}
       class="storySceneFrame"
       type="button"
       aria-label="查看当前场景大图"
@@ -68,22 +70,24 @@ import {
       aria-controls="figureViewer"
       disabled
     >
-      <span id="storyScenePlaceholder">当前段落暂无明确画面</span>
+      <span id={`${id}Placeholder`} class="scenePlaceholder">
+        当前段落暂无明确画面
+      </span>
       <span class="sceneZoomMark" aria-hidden="true">
         <ZoomIn class="uiIcon" />
       </span>
     </button>
-    <div id="storySceneCast" class="storySceneCast" aria-hidden="true"></div>
+    <div id={`${id}Cast`} class="storySceneCast" aria-hidden="true"></div>
   </div>
   <div
-    id="storySceneWindowTools"
+    id={`${id}WindowTools`}
     class="storySceneWindowTools"
     role="group"
     aria-label="场景浮窗大小"
     hidden
   >
     <button
-      id="storySceneReset"
+      id={`${id}Reset`}
       class="uiButton"
       type="button"
       aria-label="复位场景浮窗"
@@ -94,7 +98,7 @@ import {
     </button>
     <div class="storySceneSize">
       <button
-        id="storySceneSmaller"
+        id={`${id}Smaller`}
         class="iconButton"
         type="button"
         aria-label="缩小场景浮窗"
@@ -103,7 +107,7 @@ import {
         <Minus class="uiIcon" />
       </button>
       <button
-        id="storySceneLarger"
+        id={`${id}Larger`}
         class="iconButton"
         type="button"
         aria-label="放大场景浮窗"
@@ -123,7 +127,7 @@ import {
     border-radius: var(--corner);
     background: var(--panel);
   }
-  .storyScene:has(#storyScenePortraitMode[aria-pressed='true']) {
+  .storyScene:has(.scenePortraitMode[aria-pressed='true']) {
     --portrait-scale: 2.15;
     --portrait-anchor: top;
     --portrait-headroom: 6%;
@@ -153,7 +157,7 @@ import {
   .storyScene[data-floating] .storySceneStage {
     --scene-stage-height: max(52px, calc(var(--scene-window-width, 320px) * 0.5625));
   }
-  #storySceneOpen {
+  .storySceneFrame {
     position: relative;
     display: grid;
     place-items: center;
@@ -169,6 +173,7 @@ import {
   }
   .sceneZoomMark {
     position: absolute;
+    z-index: 1;
     inset: auto 8px 8px auto;
     display: grid;
     width: 34px;
@@ -180,21 +185,21 @@ import {
     border-radius: var(--control-radius);
     pointer-events: none;
   }
-  #storySceneOpen:hover .sceneZoomMark,
-  #storySceneOpen:focus-visible .sceneZoomMark {
+  .storySceneFrame:hover .sceneZoomMark,
+  .storySceneFrame:focus-visible .sceneZoomMark {
     color: var(--accent);
     border-color: var(--accent);
   }
-  #storySceneOpen:disabled {
+  .storySceneFrame:disabled {
     opacity: 1;
   }
-  #storySceneOpen:disabled .sceneZoomMark {
+  .storySceneFrame:disabled .sceneZoomMark {
     display: none;
   }
-  #storySceneOpen:enabled {
+  .storySceneFrame:enabled {
     cursor: zoom-in;
   }
-  #storySceneOpen:focus-visible {
+  .storySceneFrame:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -3px;
   }
@@ -235,13 +240,13 @@ import {
     scale: calc(var(--portrait-scale, 1) * var(--portrait-focus-scale, 1));
     translate: var(--portrait-offset, none);
   }
-  .storyScene:has(#storyScenePortraitMode[aria-pressed='true'])
+  .storyScene:has(.scenePortraitMode[aria-pressed='true'])
     .storySceneCast
     :global(.storySceneActor:has(> img[data-portrait-frame])) {
     bottom: 0;
     transform: translateX(-50%);
   }
-  .storyScene:has(#storyScenePortraitMode[aria-pressed='true'])
+  .storyScene:has(.scenePortraitMode[aria-pressed='true'])
     .storySceneCast
     :global(img[data-portrait-frame]) {
     position: absolute;
@@ -260,10 +265,10 @@ import {
     --portrait-focus-scale: 0.96;
     filter: grayscale(0.9);
   }
-  .storySceneStage:has(:global(.storySceneActor[data-ready])) #storySceneOpen:disabled {
+  .storySceneStage:has(:global(.storySceneActor[data-ready])) .storySceneFrame:disabled {
     background: radial-gradient(ellipse at 50% 90%, var(--surface), var(--panel) 80%);
   }
-  .storySceneStage:has(:global(.storySceneActor[data-ready])) #storyScenePlaceholder {
+  .storySceneStage:has(:global(.storySceneActor[data-ready])) .scenePlaceholder {
     visibility: hidden;
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -296,13 +301,13 @@ import {
   .storySceneSize > button + button {
     border-inline-start: 1px solid var(--border);
   }
-  #storyScenePlacement {
+  .scenePlacement {
     margin-inline-start: auto;
   }
-  #storyScenePortraitMode {
+  .scenePortraitMode {
     min-width: 44px;
   }
-  #storyScenePortraitMode[aria-pressed='true'] {
+  .scenePortraitMode[aria-pressed='true'] {
     color: var(--accent);
     background: var(--active);
   }
@@ -319,11 +324,11 @@ import {
   .storySceneWindowTools button {
     min-width: 28px;
   }
-  #storySceneHide {
+  .sceneHide {
     min-width: 28px;
     font: var(--text-heading) / 1 var(--mono-font);
   }
-  #storySceneGrip {
+  .sceneGrip {
     display: grid;
     place-items: center;
     width: 30px;
@@ -331,14 +336,14 @@ import {
     user-select: none;
     cursor: grab;
   }
-  #storySceneGrip.dragging {
+  .sceneGrip.dragging {
     cursor: grabbing;
   }
-  #storyScenePlacement :global(.sceneDockIcon),
-  .storyScene[data-floating] #storyScenePlacement :global(.sceneFloatIcon) {
+  .scenePlacement :global(.sceneDockIcon),
+  .storyScene[data-floating] .scenePlacement :global(.sceneFloatIcon) {
     display: none;
   }
-  .storyScene[data-floating] #storyScenePlacement :global(.sceneDockIcon) {
+  .storyScene[data-floating] .scenePlacement :global(.sceneDockIcon) {
     display: block;
   }
   @media (max-width: 850px) {
@@ -358,7 +363,7 @@ import {
       min-height: 44px;
     }
     .storySceneWindowTools button,
-    #storySceneHide {
+    .sceneHide {
       min-width: 44px;
     }
   }

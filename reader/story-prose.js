@@ -14,6 +14,10 @@ export function hasStoryContent(line) {
   return Boolean(line.text || line.kind === 'choice' || line.kind === 'branch');
 }
 
+export function isReadingText(line) {
+  return Boolean(['dialogue', 'narration', 'text'].includes(line.kind) && line.text.trim());
+}
+
 export function storyLineText(line) {
   const attrs = line.raw.attributes || {};
   return line.text || (line.kind === 'choice' ? attrs.options : JSON.stringify(attrs));

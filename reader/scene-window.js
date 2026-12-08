@@ -1,7 +1,6 @@
 import { setControlLabel } from './ui-controls.js';
 
 const $ = (id) => document.getElementById(id);
-const storageKey = 'terra-scene-window-v1';
 const widthStep = 56;
 const moveStep = 20;
 const directions = {
@@ -29,13 +28,22 @@ export function sceneWindowPosition(bounds, size, position) {
   };
 }
 
-export function initSceneWindow({ panel, workspace, changeReadingLayout, onGeometryChange }) {
-  const placement = $('storyScenePlacement');
-  const grip = $('storySceneGrip');
-  const sizes = $('storySceneWindowTools');
-  const smaller = $('storySceneSmaller');
-  const larger = $('storySceneLarger');
-  const mobileBar = $('mobileReaderBar');
+export function initSceneWindow({
+  panel,
+  workspace,
+  scrollArea,
+  windowViewport = (rect) => rect,
+  resizeWith = [],
+  storageKey,
+  changeReadingLayout,
+  onGeometryChange,
+}) {
+  const control = (suffix) => $(panel.id + suffix);
+  const placement = control('Placement');
+  const grip = control('Grip');
+  const sizes = control('WindowTools');
+  const smaller = control('Smaller');
+  const larger = control('Larger');
   let floating = false;
   let position;
   let width;
@@ -60,16 +68,13 @@ export function initSceneWindow({ panel, workspace, changeReadingLayout, onGeome
   }
 
   function render() {
-    if (!floating || panel.hidden || workspace.hidden) return position;
-    const rect = workspace.getBoundingClientRect();
-    const railWidth = parseFloat(
-      getComputedStyle(workspace).getPropertyValue('--reader-rail-width'),
-    );
+    if (!floating || panel.hidden || !workspace.getClientRects().length) return position;
+    const rect = windowViewport(workspace.getBoundingClientRect());
     const bounds = {
-      left: rect.left + (railWidth || 0) + 12,
+      left: rect.left + 12,
       top: rect.top + 10,
       right: rect.right - 12,
-      bottom: rect.bottom - mobileBar.offsetHeight - 8,
+      bottom: rect.bottom - 8,
     };
     const limits = sceneWindowWidth(bounds.right - bounds.left, width);
     panel.style.setProperty('--scene-window-width', `${limits.width}px`);
@@ -122,7 +127,7 @@ export function initSceneWindow({ panel, workspace, changeReadingLayout, onGeome
   }
   smaller.onclick = () => resizeBy(-widthStep);
   larger.onclick = () => resizeBy(widthStep);
-  $('storySceneReset').onclick = () => {
+  control('Reset').onclick = () => {
     width = undefined;
     position = undefined;
     render();
@@ -172,10 +177,8 @@ export function initSceneWindow({ panel, workspace, changeReadingLayout, onGeome
 
   applyPlacement();
   const resizeObserver = new ResizeObserver(render);
-  resizeObserver.observe(workspace);
-  resizeObserver.observe(workspace.querySelector('main'));
-  resizeObserver.observe(mobileBar);
-  resizeObserver.observe(panel);
+  for (const element of [workspace, scrollArea, panel, ...resizeWith])
+    resizeObserver.observe(element);
   return {
     refresh() {
       if (panel.hidden) endDrag();

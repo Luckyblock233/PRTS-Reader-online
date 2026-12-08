@@ -3,15 +3,17 @@ import { initReaderNavigation, showView } from './application.js';
 import { initChapterCatalog } from './chapter-catalog.js';
 import { initCorpusSearch, setSearchSnapshot } from './corpus-search.js';
 import { formatExcerptMarkdown } from './excerpt-export.js';
+import { createLineNote, notesStorageKey, readLineNotes, writeLineNotes } from './line-notes.js';
 import { initOperatorLibrary } from './operator-library.js';
 import { legacyOperatorPath } from '../src/lib/routes.js';
 import { initFigureViewer } from './figure-viewer.js';
 import { initRecordReader } from './record-reader.js';
-import { initScenePreview } from './scene-preview.js';
+import { initReaderScenePreview } from './scene-preview.js';
 import { createIcon, setControlLabel } from './ui-controls.js';
 import {
   createStoryLine,
   hasStoryContent,
+  isReadingText,
   plainStoryText as plain,
   storyChoiceDestination,
   storyChoices,
@@ -68,7 +70,7 @@ async function json(url) {
 }
 function persist() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(records));
+    writeLineNotes(catalog.snapshot.id, records);
     return true;
   } catch {
     toast('浏览器存储失败，请导出笔记备份');
@@ -92,19 +94,7 @@ function saveDraft() {
   if (!dirty || !selected) return;
   let r = rec();
   if (!r) {
-    r = {
-      chapterId: current.meta.id,
-      index: selected.index,
-      sourceId: selected.sourceId,
-      pointer: selected.pointer,
-      member: current.meta.member,
-      sha256: current.meta.sha256,
-      quote: selected.text,
-      speaker: selected.speaker,
-      note: '',
-      bookmark: false,
-      updatedAt: stamp(),
-    };
+    r = createLineNote(current.meta, selected);
     records.push(r);
   }
   r.note = $('note').value;
@@ -118,11 +108,15 @@ function renderNotes() {
   $('noteCount').textContent = saved.length;
   $('exportSavedExcerpts').disabled = !saved.length;
   const list = $('noteList');
+  const focusedKey = document.activeElement?.dataset.noteKey;
+  let focusedButton;
   list.replaceChildren();
   for (const r of saved.reverse()) {
     const c = byId.get(r.chapterId);
     const b = make('button', 'noteItem');
     b.type = 'button';
+    b.dataset.noteKey = `${r.chapterId}/${r.index}`;
+    if (b.dataset.noteKey === focusedKey) focusedButton = b;
     b.append(
       createIcon(r.bookmark ? 'bookmark' : 'notebook-pen'),
       make('span', 'noteItemText', (r.note || plain(r.quote) || '已收藏段落').slice(0, 70)),
@@ -131,6 +125,7 @@ function renderNotes() {
     b.onclick = () => navigate(r.chapterId, r.index);
     list.append(b);
   }
+  focusedButton?.focus({ preventScroll: true });
 }
 function renderContent() {
   if (!current) return;
@@ -172,8 +167,7 @@ function renderContent() {
     });
     if (selected?.index === l.index) row.classList.add('selected');
     row.id = 'line-' + l.index;
-    if (l.text.trim() && ['dialogue', 'narration', 'text'].includes(l.kind))
-      row.dataset.readingIndex = l.index;
+    if (isReadingText(l)) row.dataset.readingIndex = l.index;
     row.tabIndex = 0;
     if (l.kind === 'choice') {
       for (const { label, target } of storyChoices(l)) {
@@ -541,7 +535,16 @@ $('import').onchange = async (e) => {
 window.addEventListener('beforeunload', saveDraft);
 window.addEventListener('pagehide', saveDraft);
 const openImage = initFigureViewer();
-const recordReader = initRecordReader();
+const recordReader = initRecordReader({
+  openImage,
+  getCatalog: () => catalog,
+  getNotes: () => records,
+  beforeOpen: saveDraft,
+  onNotesChanged() {
+    renderNotes();
+    if (current) renderLineSelection();
+  },
+});
 const isProse = () => $('mode').value === 'read' && !$('speaker').value && !$('find').value.trim();
 const isReading = () =>
   !loadingChapter && !recordReader.isOpen() && document.documentElement.dataset.view === 'reader';
@@ -565,7 +568,7 @@ const readingProgress = initReadingProgress({
       rememberPosition(index, anchorIndex, anchorOffset);
   },
 });
-const scenePreview = initScenePreview({
+const scenePreview = initReaderScenePreview({
   visibleIndex: readingProgress.visibleIndex,
   fullyVisibleIndex: readingProgress.fullyVisibleIndex,
   getSelection: () => ({ line: selected, fromScroll: selectedByScroll }),
@@ -775,10 +778,9 @@ async function loadReader() {
     for (const id of operator.recordChapters ?? [])
       if (byId.has(id)) recordOwners.set(id, operator);
   chapterCatalog.setData(catalog);
-  storageKey = 'terra-source-notes-' + catalog.snapshot.id;
+  storageKey = notesStorageKey(catalog.snapshot.id);
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
-    records = Array.isArray(saved) ? saved : [];
+    records = readLineNotes(catalog.snapshot.id);
   } catch {
     toast('无法读取浏览器笔记，请从导出文件恢复');
   }

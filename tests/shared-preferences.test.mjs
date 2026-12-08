@@ -82,7 +82,7 @@ for (const [name, controls] of [
 
 test('the compact reading switch keeps its label while restoring and changing state', () => {
   const controls = Object.fromEntries(
-    ['readingFont', 'lineSpacing', 'compactToggle', 'size'].map((id) => [
+    ['readingFont', 'lineSpacing', 'compactToggle', 'size', 'recordCompactToggle'].map((id) => [
       id,
       {
         textContent: '紧凑模式',
@@ -115,9 +115,12 @@ test('the compact reading switch keeps its label while restoring and changing st
     Event: class {},
   });
   const compact = controls.compactToggle;
+  const recordCompact = controls.recordCompactToggle;
   assert.equal(compact.attributes['aria-checked'], 'true');
-  compact.handlers.click();
+  assert.equal(recordCompact.attributes['aria-checked'], 'true');
+  recordCompact.handlers.click();
   assert.equal(compact.attributes['aria-checked'], 'false');
+  assert.equal(recordCompact.attributes['aria-checked'], 'false');
   assert.equal(compact.textContent, '紧凑模式');
   assert.equal(dataset.density, 'comfortable');
   assert.equal(JSON.parse(saved).font, 'sans');
@@ -127,7 +130,7 @@ test('the font-size dropdown restores and saves the selected size', () => {
   const script = readFileSync('public/preferences.js', 'utf8');
   let saved = JSON.stringify({ size: 'large' });
 
-  function loadReader() {
+  function loadReader({ record = false } = {}) {
     const dataset = {};
     const events = [];
     const handlers = {};
@@ -137,12 +140,14 @@ test('the font-size dropdown restores and saves the selected size', () => {
         handlers[type] = listener;
       },
     };
-    const controls = {
-      readingFont: { addEventListener() {} },
-      lineSpacing: { addEventListener() {} },
-      compactToggle: { addEventListener() {}, setAttribute() {} },
-      size,
-    };
+    const controls = record
+      ? { recordReadingSize: size }
+      : {
+          readingFont: { addEventListener() {} },
+          lineSpacing: { addEventListener() {} },
+          compactToggle: { addEventListener() {}, setAttribute() {} },
+          size,
+        };
     vm.runInNewContext(script, {
       document: {
         documentElement: { dataset },
@@ -200,4 +205,9 @@ test('the font-size dropdown restores and saves the selected size', () => {
   const restored = loadReader();
   assert.equal(restored.size.value, 'small');
   assert.equal(restored.dataset.textSize, 'small');
+  const record = loadReader({ record: true });
+  assert.equal(record.size.value, 'small');
+  record.select('large');
+  assert.equal(record.dataset.textSize, 'large');
+  assert.equal(JSON.parse(saved).size, 'large');
 });

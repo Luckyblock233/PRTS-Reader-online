@@ -135,6 +135,16 @@ for (const html of [pages.reader, pages.operators]) {
   assert.match(html, /<dialog\b[^>]*id="figureViewer"/);
   const recordReader = html.match(/<dialog\b[^>]*id="recordReader"[^>]*>([\s\S]*?)<\/dialog>/)?.[1];
   assert.match(recordReader ?? '', /<button\b[^>]*id="recordReaderBack"/);
+  assert.match(
+    recordReader ?? '',
+    /<button\b[^>]*id="recordSceneToggle"[^>]*aria-controls="recordScene"/,
+  );
+  for (const control of [
+    'recordSceneOpen', 'recordScenePortraitMode', 'recordScenePlacement',
+    'recordReaderFindToggle', 'recordReaderMode', 'recordReaderNotes', 'recordReadingSize',
+  ]) {
+    assert.match(recordReader ?? '', new RegExp(`id="${control}"`));
+  }
   assert.doesNotMatch(recordReader ?? '', /id="(?:catalogToggle|chapterPanel|prev|next)"/);
 }
 assert.match(pages.reader, /<\/main>\s*<div\b[^>]*id="readingProgress"/);

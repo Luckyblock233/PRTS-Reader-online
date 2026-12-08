@@ -39,8 +39,14 @@
     'DOMContentLoaded',
     () => {
       const $ = (id) => document.getElementById(id);
-      const bind = (id, event, handler) => $(id)?.addEventListener(event, handler);
-      const themeButtons = [$('themeToggle'), $('readerThemeToggle')].filter(Boolean);
+      const controls = (...ids) => ids.map($).filter(Boolean);
+      const themeButtons = controls('themeToggle', 'readerThemeToggle', 'recordThemeToggle');
+      const compactButtons = controls('compactToggle', 'recordCompactToggle');
+      const fields = {
+        font: controls('readingFont', 'recordReadingFont'),
+        spacing: controls('lineSpacing', 'recordLineSpacing'),
+        size: controls('size', 'recordReadingSize'),
+      };
       function render() {
         const light = prefs.theme === 'light';
         const themeAction = light ? '切换到夜间模式' : '切换到白天模式';
@@ -50,12 +56,12 @@
           button.setAttribute('aria-label', themeAction);
           button.title = themeAction;
         }
-        // Shared pages have theme controls; reading controls exist only on /reader/.
-        if (!$('readingFont')) return;
-        $('readingFont').value = prefs.font;
-        $('lineSpacing').value = prefs.spacing;
-        $('compactToggle').setAttribute('aria-checked', String(prefs.density === 'compact'));
-        $('size').value = prefs.size;
+        for (const [name, inputs] of Object.entries(fields)) {
+          for (const input of inputs) input.value = prefs[name];
+        }
+        for (const button of compactButtons) {
+          button.setAttribute('aria-checked', String(prefs.density === 'compact'));
+        }
       }
       function update(name, value) {
         window.dispatchEvent(new Event('reader:beforeappearance'));
@@ -74,21 +80,26 @@
           update('theme', prefs.theme === 'light' ? 'dark' : 'light'),
         );
       }
-      bind('lineSpacing', 'change', (event) => update('spacing', event.target.value));
-      bind('readingFont', 'change', (event) => update('font', event.target.value));
-      bind('compactToggle', 'click', () =>
-        update('density', prefs.density === 'compact' ? 'comfortable' : 'compact'),
-      );
-      bind('size', 'change', (event) => update('size', event.target.value));
+      for (const [name, inputs] of Object.entries(fields)) {
+        for (const input of inputs)
+          input.addEventListener('change', (event) => update(name, event.target.value));
+      }
+      for (const button of compactButtons) {
+        button.addEventListener('click', () =>
+          update('density', prefs.density === 'compact' ? 'comfortable' : 'compact'),
+        );
+      }
       // Some browsers show focus-visible on selects opened with a pointer.
-      bind('size', 'pointerdown', (event) => {
-        if (event.button === 0) event.currentTarget.dataset.pointerFocus = '';
-      });
       const clearSizePointerFocus = (event) => {
         delete event.currentTarget.dataset.pointerFocus;
       };
-      bind('size', 'keydown', clearSizePointerFocus);
-      bind('size', 'blur', clearSizePointerFocus);
+      for (const input of fields.size) {
+        input.addEventListener('pointerdown', (event) => {
+          if (event.button === 0) event.currentTarget.dataset.pointerFocus = '';
+        });
+        input.addEventListener('keydown', clearSizePointerFocus);
+        input.addEventListener('blur', clearSizePointerFocus);
+      }
       render();
     },
     { once: true },

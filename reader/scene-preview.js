@@ -8,30 +8,77 @@ import { loadStoryArtworkResolver, storyArtworkDetails } from './story-art.js';
 
 const $ = (id) => document.getElementById(id);
 
+export function initReaderScenePreview(options) {
+  const workspace = $('readerView');
+  const scrollArea = workspace.querySelector('main');
+  const mobileBar = $('mobileReaderBar');
+  const tools = $('readerTools');
+  const dock = tools.querySelector('.readerDock');
+  const locator = dock.querySelector('.readerLocator');
+  const toggle = $('storySceneToggle');
+  return initScenePreview({
+    ...options,
+    workspace,
+    scrollArea,
+    panel: $('storyScene'),
+    toggle,
+    findRow: (index) => $('line-' + index),
+    readingViewport() {
+      const { top, bottom, left, right } = scrollArea.getBoundingClientRect();
+      if (tools.hidden) return { top, bottom, left, right };
+      let edge = Math.max(top, dock.getBoundingClientRect().bottom);
+      // On narrow screens the breadcrumb extends below its zero-height dock.
+      if (tools.hasAttribute('data-chapter-scrolled')) {
+        edge = Math.max(edge, locator.getBoundingClientRect().bottom);
+      }
+      return { top: edge, bottom, left, right };
+    },
+    windowViewport({ left, top, right, bottom }) {
+      const railWidth = parseFloat(
+        getComputedStyle(workspace).getPropertyValue('--reader-rail-width'),
+      );
+      return { left: left + (railWidth || 0), top, right, bottom: bottom - mobileBar.offsetHeight };
+    },
+    resizeWith: [mobileBar],
+    beforeLayoutChange: () => window.dispatchEvent(new Event('reader:layoutchange')),
+    returnFocus: () => (toggle.getClientRects().length ? toggle : $('readerRailToggle')),
+  });
+}
+
 export function initScenePreview({
+  workspace,
+  scrollArea,
+  panel,
+  toggle,
+  findRow,
   visibleIndex,
   fullyVisibleIndex,
   getSelection,
   selectVisibleLine,
   isReading,
   openImage,
+  readingViewport = () => scrollArea.getBoundingClientRect(),
+  windowViewport,
+  resizeWith,
+  beforeLayoutChange,
+  returnFocus = () => toggle,
+  preferencePrefix = 'terra',
+  defaultEnabled = false,
+  requireArtwork = false,
 }) {
-  const storageKey = 'terra-illustrated-reading-v1';
-  const portraitModeKey = 'terra-scene-portrait-mode-v1';
-  const main = document.querySelector('#readerView main');
-  const tools = $('readerTools');
-  const dock = tools.querySelector('.readerDock');
-  const locator = dock.querySelector('.readerLocator');
-  const toggle = $('storySceneToggle');
-  const panel = $('storyScene');
-  const portraitMode = $('storyScenePortraitMode');
-  const frame = $('storySceneOpen');
-  const placeholder = $('storyScenePlaceholder');
-  const castLayer = $('storySceneCast');
+  const storageKey = `${preferencePrefix}-illustrated-reading-v1`;
+  const portraitModeKey = `${preferencePrefix}-scene-portrait-mode-v1`;
+  const control = (suffix) => $(panel.id + suffix);
+  const portraitMode = control('PortraitMode');
+  const frame = control('Open');
+  const placeholder = control('Placeholder');
+  const castLayer = control('Cast');
   const cast = initSceneCast(castLayer);
-  let enabled = false;
+  let enabled = defaultEnabled;
+  let available = !requireArtwork;
   try {
-    enabled = localStorage.getItem(storageKey) === 'on';
+    const saved = localStorage.getItem(storageKey);
+    if (saved === 'on' || saved === 'off') enabled = saved === 'on';
     setPortraitMode(localStorage.getItem(portraitModeKey) === 'half');
   } catch {
     // The reading mode can still be changed for this page.
@@ -46,17 +93,23 @@ export function initScenePreview({
   let displayedUrl;
   let revision = 0;
 
+  function changeReadingLayout(change) {
+    const scrollTop = scrollArea.scrollTop;
+    beforeLayoutChange?.();
+    change();
+    scrollArea.scrollTop = scrollTop;
+    schedule();
+  }
+
   const sceneWindow = initSceneWindow({
     panel,
-    workspace: $('readerView'),
+    workspace,
+    scrollArea,
+    windowViewport,
+    resizeWith,
+    storageKey: `${preferencePrefix}-scene-window-v1`,
     onGeometryChange: schedule,
-    changeReadingLayout(change) {
-      const scrollTop = main.scrollTop;
-      window.dispatchEvent(new Event('reader:layoutchange'));
-      change();
-      main.scrollTop = scrollTop;
-      schedule();
-    },
+    changeReadingLayout,
   });
 
   function resetImage(message) {
@@ -109,24 +162,13 @@ export function initScenePreview({
     }
   }
 
-  function readingViewport() {
-    const { top, bottom, left, right } = main.getBoundingClientRect();
-    if (tools.hidden) return { top, bottom, left, right };
-    let edge = Math.max(top, dock.getBoundingClientRect().bottom);
-    // On narrow screens the breadcrumb extends below its zero-height dock.
-    if (tools.hasAttribute('data-chapter-scrolled')) {
-      edge = Math.max(edge, locator.getBoundingClientRect().bottom);
-    }
-    return { top: edge, bottom, left, right };
-  }
-
   function viewportSelection() {
     const viewport = readingViewport();
     const floatingWindow = panel.hasAttribute('data-floating')
       ? panel.getBoundingClientRect()
       : null;
     const { line, fromScroll } = getSelection();
-    const bounds = line && $('line-' + line.index)?.getBoundingClientRect();
+    const bounds = line && findRow(line.index)?.getBoundingClientRect();
     if (bounds) {
       const inView = fromScroll
         ? readingRowFits(bounds, viewport, floatingWindow)
@@ -140,7 +182,7 @@ export function initScenePreview({
 
   function updateViewport() {
     scheduled = undefined;
-    if (!enabled || !chapter || !isReading()) return;
+    if (panel.hidden || !chapter || !isReading()) return;
     const selected = viewportSelection();
     const index = selected?.index ?? visibleIndex();
     timeline ??= buildSceneTimeline(chapter.lines);
@@ -153,12 +195,13 @@ export function initScenePreview({
   }
 
   function schedule() {
-    if (enabled && scheduled === undefined) scheduled = requestAnimationFrame(updateViewport);
+    if (!panel.hidden && scheduled === undefined) scheduled = requestAnimationFrame(updateViewport);
   }
 
   function applyMode() {
-    panel.hidden = !enabled;
-    toggle.setAttribute('aria-checked', String(enabled));
+    panel.hidden = !enabled || !available;
+    if (requireArtwork) toggle.hidden = !available;
+    toggle.setAttribute('aria-checked', String(!panel.hidden));
     sceneWindow.refresh();
     art = undefined;
     resetImage(chapter ? '当前段落暂无明确画面' : '正在载入本篇…');
@@ -167,9 +210,10 @@ export function initScenePreview({
   }
 
   function toggleMode() {
-    window.dispatchEvent(new Event('reader:layoutchange'));
-    enabled = !enabled;
-    applyMode();
+    changeReadingLayout(() => {
+      enabled = !enabled;
+      applyMode();
+    });
     try {
       localStorage.setItem(storageKey, enabled ? 'on' : 'off');
     } catch {
@@ -192,31 +236,36 @@ export function initScenePreview({
     }
   };
   toggle.onclick = toggleMode;
-  $('storySceneHide').onclick = () => {
+  control('Hide').onclick = () => {
     toggleMode();
-    (toggle.getClientRects().length ? toggle : $('readerRailToggle')).focus({
-      preventScroll: true,
-    });
+    returnFocus().focus({ preventScroll: true });
   };
   frame.onclick = () => {
     if (displayedUrl && art && chapter)
       openImage(storyArtworkDetails(art, chapter.meta, displayedUrl), frame);
   };
-  main.addEventListener('scroll', schedule, { passive: true });
+  scrollArea.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('reader:viewchange', () => {
     cast.clear();
     schedule();
   });
   for (const event of ['reader:appearance', 'reader:layoutchange'])
     window.addEventListener(event, schedule);
-  new ResizeObserver(schedule).observe(main);
+  new ResizeObserver(schedule).observe(scrollArea);
   applyMode();
 
   return {
     setChapter(next) {
       chapter = next;
       timeline = castTimeline = art = undefined;
-      if (enabled) applyMode();
+      if (requireArtwork) {
+        timeline = next ? buildSceneTimeline(next.lines) : [];
+        castTimeline = next ? buildCastTimeline(next.lines) : [];
+        available =
+          timeline.some(({ artwork }) => artwork) ||
+          castTimeline.some(({ actors }) => actors.length);
+      }
+      applyMode();
     },
     refresh: schedule,
   };
