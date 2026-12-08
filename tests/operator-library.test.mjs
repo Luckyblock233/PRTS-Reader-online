@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { operatorForSpeaker, speakerForOperator } from '../reader/operator-library.js';
-import { matchesOperatorTags } from '../reader/operator-filters.js';
+import { buildOperatorFacet, matchesOperatorTags } from '../reader/operator-filters.js';
 
 test('speaker links require a unique, exact source name or alias', () => {
   const amiya = { id: 'char_002_amiya', names: ['阿米娅', 'Amiya'] };
@@ -47,4 +47,61 @@ test('operator tags match any value in each selected facet and require every sel
   assert.equal(matchesOperatorTags(operator, tags), true);
   assert.equal(matchesOperatorTags({}, tags), false);
   assert.equal(matchesOperatorTags({}, new Map()), true);
+});
+
+test('tag intersection, union and difference match individual tags across or within facets', () => {
+  const selected = new Map([
+    ['professions', new Set(['近卫', '医疗'])],
+    ['birthplaces', new Set(['炎'])],
+  ]);
+  const all = { professions: ['近卫', '医疗'], birthplaces: ['炎'] };
+  const some = { professions: ['近卫'] };
+  const oneLocation = { birthplaces: ['炎'] };
+  assert.equal(matchesOperatorTags(all, selected, 'intersection'), true);
+  assert.equal(matchesOperatorTags(some, selected, 'intersection'), false);
+  assert.equal(matchesOperatorTags(some, selected, 'union'), true);
+  assert.equal(matchesOperatorTags({}, selected, 'union'), false);
+  assert.equal(matchesOperatorTags(some, selected, 'difference'), true);
+  assert.equal(matchesOperatorTags(all, selected, 'difference'), false);
+  const base = { facet: 'birthplaces', value: '炎' };
+  assert.equal(matchesOperatorTags(oneLocation, selected, 'difference', base), true);
+  assert.equal(matchesOperatorTags(some, selected, 'difference', base), false);
+  for (const mode of ['category', 'intersection', 'union', 'difference']) {
+    assert.equal(matchesOperatorTags({}, new Map(), mode), true);
+  }
+});
+
+test('long facet lists split into ranges and story events group by type and Beijing release year', () => {
+  const races = Array.from({ length: 25 }, (_, index) => `族群 ${index + 1}`);
+  const operators = [{ races, storyEvents: ['activity', 'main', 'undated', 'missing'] }];
+  const race = buildOperatorFacet('races', operators, []);
+  assert.deepEqual(
+    race.groups.map(({ choices }) => choices.length),
+    [12, 12, 1],
+  );
+  assert.deepEqual(
+    race.groups.flatMap(({ choices }) => choices.map(({ value }) => value)),
+    races,
+  );
+  const events = [
+    {
+      id: 'activity',
+      name: '新年活动',
+      type: 'ACTIVITY',
+      startTime: Date.parse('2020-12-31T16:00:00Z') / 1000,
+    },
+    { id: 'undated', name: '无日期活动', type: 'ACTIVITY', startTime: 0 },
+    { id: 'main', name: '主线', type: 'MAINLINE', startTime: 0 },
+    { id: 'unused', name: '无人关联', type: 'ACTIVITY', startTime: 0 },
+  ];
+  const story = buildOperatorFacet('storyEvents', operators, events);
+  assert.deepEqual(
+    story.types.map(({ id }) => id),
+    ['MAINLINE', 'ACTIVITY'],
+  );
+  assert.deepEqual(
+    story.types[1].groups.map(({ id }) => id),
+    ['2021', 'undated'],
+  );
+  assert.equal(story.choices.length, 3);
 });

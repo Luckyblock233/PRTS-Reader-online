@@ -1,7 +1,8 @@
 ---
 import OperatorCard from './OperatorCard.astro';
+import OperatorFilters from './OperatorFilters.astro';
 import SearchField from '../ui/SearchField.astro';
-import { ArrowLeft, ChevronDown, RotateCcw, X } from '@lucide/astro';
+import { ArrowLeft, ChevronRight, RotateCcw, SlidersHorizontal, X } from '@lucide/astro';
 import { sitePath } from '../../lib/routes.js';
 import '../../../reader/operator-content.css';
 
@@ -10,12 +11,6 @@ interface Props {
 }
 const { standalone = false } = Astro.props;
 const Surface = standalone ? 'main' : 'dialog';
-const facets = [
-  ['professions', '职业'],
-  ['birthplaces', '出身地'],
-  ['races', '种族'],
-  ['storyEvents', '参与剧情'],
-];
 ---
 
 <Surface
@@ -55,23 +50,27 @@ const facets = [
           placeholder="干员名称或资料 ID"
           autocomplete="off"
         />
-        <details id="operatorFilters" hidden>
-          <summary class="uiDisclosure">
-            <span>筛选干员</span>
-            <ChevronDown class="uiIcon" />
-          </summary>
-          <div class="operatorFilterOptions">
-            {facets.map(([key, label]) => (
-              <div>
-                <label for={`operatorFacet-${key}`}>{label}</label>
-                <select id={`operatorFacet-${key}`} data-operator-facet={key}>
-                  <option value="">选择</option>
-                </select>
-              </div>
-            ))}
-          </div>
-        </details>
-        <ul id="operatorFilterTags" role="list" aria-label="已选筛选标签" hidden></ul>
+        <button
+          id="operatorFiltersToggle"
+          class="uiButton"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="operatorFilters"
+          aria-expanded="false"
+          hidden
+        >
+          <SlidersHorizontal class="uiIcon" />
+          <span>筛选干员</span>
+          <ChevronRight class="uiIcon" />
+        </button>
+        <p id="operatorFilterSummary" class="hint" hidden></p>
+        <ul
+          id="operatorFilterTags"
+          class="operatorFilterTags"
+          role="list"
+          aria-label="已选筛选标签"
+          hidden
+        ></ul>
         <button id="clearOperatorFilters" class="uiButton uiButtonQuiet" type="button" hidden>
           <RotateCcw class="uiIcon" />
           <span>清空标签</span>
@@ -100,6 +99,7 @@ const facets = [
     </section>
   </div>
 </Surface>
+<OperatorFilters />
 
 <style>
   :global(html:has(#operatorDialog[open])) {
@@ -196,31 +196,18 @@ const facets = [
   #operatorDirectoryControls label {
     margin: 0 0 5px;
   }
-  #operatorFilters {
-    margin: 12px 0 0;
-    padding: 0;
-    border: 0;
-    border-block: 1px solid var(--border);
-    font-size: var(--text-sm, 0.8125rem);
-  }
-  #operatorFilters > summary {
-    padding: 10px 2px;
-    color: var(--text);
-    font-weight: 650;
-  }
-  .operatorFilterOptions {
+  #operatorFiltersToggle {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    padding-block: 2px 12px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    width: 100%;
+    min-height: 44px;
+    margin-block-start: 12px;
+    text-align: start;
   }
-  .operatorFilterOptions select {
-    min-height: 40px;
-    padding: 6px 27px 6px 8px;
-    background-position: right 7px center;
-    font-size: inherit;
+  #operatorFilterSummary {
+    margin-block: 8px 0;
   }
-  #operatorFilterTags {
+  :global(.operatorFilterTags) {
     display: flex;
     flex-wrap: wrap;
     gap: 5px;
@@ -228,10 +215,10 @@ const facets = [
     padding: 0;
     list-style: none;
   }
-  #operatorFilterTags :global(li) {
+  :global(.operatorFilterTags > li) {
     max-width: 100%;
   }
-  #operatorFilterTags :global(button) {
+  :global(.operatorFilterTags button) {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -330,7 +317,7 @@ const facets = [
     overflow: visible;
   }
   @media (max-width: 760px) {
-    #operatorFilterTags :global(button) {
+    :global(.operatorFilterTags button) {
       min-height: 44px;
     }
     .operatorDialog {

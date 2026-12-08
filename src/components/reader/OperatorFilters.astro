@@ -1,0 +1,258 @@
+---
+import { ArrowLeft, ChevronRight, RotateCcw } from '@lucide/astro';
+import SearchField from '../ui/SearchField.astro';
+import '../../styles/archive-directory.css';
+
+const facets = [
+  ['professions', '职业'],
+  ['birthplaces', '出身地'],
+  ['races', '种族'],
+  ['storyEvents', '参与剧情'],
+];
+---
+
+<dialog
+  id="operatorFilters"
+  class="archiveDrawer archiveDirectory operatorFacetDialog"
+  aria-labelledby="operatorFiltersTitle"
+  data-step="categories"
+>
+  <header class="catalogHeader">
+    <h2 id="operatorFiltersTitle">筛选干员</h2>
+    <button id="operatorFiltersClose" class="uiButton" type="button" autofocus>
+      <ArrowLeft class="uiIcon" />
+      <span>查看结果</span>
+    </button>
+  </header>
+  <section class="operatorFilterRules" aria-label="已选标签与组合方式">
+    <div class="operatorModeControls">
+      <label>
+        <span>组合方式</span>
+        <select id="operatorFilterMode" aria-describedby="operatorFilterRule">
+          <option value="category">按类别匹配</option>
+          <option value="intersection">取交</option>
+          <option value="union">取并</option>
+          <option value="difference">取差</option>
+        </select>
+      </label>
+      <label id="operatorDifferenceBaseLabel" hidden>
+        <span>差集基准</span>
+        <select id="operatorDifferenceBase"></select>
+      </label>
+    </div>
+    <div class="operatorRuleStatus">
+      <p id="operatorFilterRule">同类满足任一项，不同类别同时满足。</p>
+      <p id="operatorFilterMatchCount" role="status"></p>
+    </div>
+    <div class="operatorFilterPicked" id="operatorFilterPicked" hidden>
+      <ul id="operatorFilterSelection" class="operatorFilterTags" aria-label="已选标签"></ul>
+      <button id="operatorFilterReset" class="uiButton uiButtonQuiet" type="button">
+        <RotateCcw class="uiIcon" />
+        <span>清空标签</span>
+      </button>
+    </div>
+  </section>
+  <nav id="operatorFacetNavigation" aria-label="标签类别">
+    <h3>标签类别</h3>
+    {facets.map(([key, label]) => (
+      <button
+        type="button"
+        class="catalogGroup"
+        data-operator-facet={key}
+        aria-controls="operatorFacetStage"
+      >
+        <span class="catalogGroupLabel">
+          <strong>{label}</strong>
+          <span class="catalogGroupKind" data-facet-count></span>
+        </span>
+        <ChevronRight class="uiIcon" />
+      </button>
+    ))}
+  </nav>
+  <section id="operatorFacetStage" aria-labelledby="operatorFacetTitle">
+    <div class="catalogStageHeading">
+      <button id="operatorFacetBack" class="uiButton" type="button">
+        <ArrowLeft class="uiIcon" />
+        <span>返回类别</span>
+      </button>
+      <h3 id="operatorFacetTitle" tabindex="-1">
+        标签
+      </h3>
+      <div class="operatorFacetControls">
+        <label class="operatorFacetSearch">
+          <span class="visuallyHidden">在当前类别搜索标签</span>
+          <SearchField id="operatorFacetQuery" placeholder="搜索此类别" autocomplete="off" />
+        </label>
+        <label id="operatorFacetTypeLabel" hidden>
+          <span>剧情类型</span>
+          <select id="operatorFacetType"></select>
+        </label>
+        <label id="operatorFacetGroupLabel" hidden>
+          <span id="operatorFacetGroupName">标签范围</span>
+          <select id="operatorFacetGroup"></select>
+        </label>
+      </div>
+    </div>
+    <div id="operatorFacetScroll" tabindex="0" role="region" aria-label="可选标签">
+      <p id="operatorFacetEmpty" class="hint" role="status" hidden>
+        没有匹配的标签。
+      </p>
+      <ul id="operatorFacetValues" class="operatorFacetValues" aria-label="可选标签"></ul>
+    </div>
+  </section>
+</dialog>
+
+<style>
+  :global(html:has(#operatorFilters[open])) {
+    overflow: hidden;
+  }
+  .operatorFacetDialog {
+    --archive-entry-offset: translateX(-72px);
+    --catalog-gutter: clamp(16px, 3vw, 34px);
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(970px, calc(100% - 7vw));
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-inline-end: 1px solid var(--line-accent);
+    overflow: hidden;
+    color: var(--text);
+    background: var(--bg);
+  }
+  .operatorFacetDialog[open] {
+    display: grid;
+    grid-template-columns: minmax(200px, 29%) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  #operatorFiltersClose {
+    flex: none;
+    min-height: 44px;
+  }
+  .operatorFilterRules {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 6px 12px;
+    padding: 10px var(--catalog-gutter);
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .operatorModeControls,
+  .operatorFacetControls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px 12px;
+    width: 100%;
+  }
+  :is(.operatorModeControls, .operatorFacetControls) > label {
+    flex: 0 1 195px;
+    min-width: 0;
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+  :is(.operatorModeControls, .operatorFacetControls) select {
+    min-height: 42px;
+    margin-block-start: 4px;
+    font-size: var(--text-sm);
+  }
+  .operatorRuleStatus {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 3px 16px;
+  }
+  .operatorRuleStatus p {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+  #operatorFilterMatchCount {
+    color: var(--accent);
+  }
+  .operatorFilterPicked {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 6px 8px;
+  }
+  .operatorFilterPicked .operatorFilterTags {
+    max-height: min(15dvh, 96px);
+    margin: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  #operatorFilterReset {
+    flex: none;
+  }
+  #operatorFacetNavigation {
+    min-height: 0;
+    padding: 12px var(--catalog-gutter);
+    overflow: auto;
+    border-inline-end: 1px solid var(--border);
+  }
+  #operatorFacetNavigation h3 {
+    margin: 0 0 6px;
+    color: var(--muted);
+    font: 650 var(--text-sm) / 1.4 var(--display-font);
+  }
+  #operatorFacetStage {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+  }
+  #operatorFacetBack {
+    display: none;
+  }
+  .operatorFacetControls .operatorFacetSearch {
+    flex: 1 1 100%;
+  }
+  #operatorFacetScroll {
+    min-height: 0;
+    padding: 8px var(--catalog-gutter) max(20px, env(safe-area-inset-bottom));
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+  .operatorFacetValues {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (max-width: 760px) {
+    .operatorFacetDialog {
+      --archive-entry-offset: translateY(30px);
+      --catalog-gutter: 13px;
+      width: 100%;
+      border: 0;
+    }
+    .operatorFacetDialog[open] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .operatorFacetDialog[data-step='categories'] #operatorFacetStage,
+    .operatorFacetDialog[data-step='values'] #operatorFacetNavigation {
+      display: none;
+    }
+    #operatorFacetNavigation {
+      border: 0;
+    }
+    #operatorFacetBack {
+      display: inline-flex;
+    }
+    .operatorFacetDialog .catalogStageHeading {
+      gap: 6px;
+      padding-block: 8px;
+    }
+    :is(.operatorModeControls, .operatorFacetControls) > label {
+      flex: 1 1 46%;
+    }
+    :is(.operatorModeControls, .operatorFacetControls) select {
+      min-height: 44px;
+    }
+  }
+</style>

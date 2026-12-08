@@ -110,12 +110,14 @@ export function initOperatorLibrary(
   const speech = $('operatorSpeech');
   const sections = $('operatorSections');
   const preview = initOperatorPreview(openImage);
-  const filters = initOperatorFilters(
-    $('operatorFilters'),
-    $('operatorFilterTags'),
-    $('clearOperatorFilters'),
-    refreshDirectory,
-  );
+  const filters = initOperatorFilters({
+    panel: $('operatorFilters'),
+    toggle: $('operatorFiltersToggle'),
+    tags: $('operatorFilterTags'),
+    clear: $('clearOperatorFilters'),
+    summary: $('operatorFilterSummary'),
+    onChange: refreshDirectory,
+  });
   const names = new Map();
   const collator = new Intl.Collator('zh-CN', { numeric: true });
   let operators;
@@ -156,6 +158,7 @@ export function initOperatorLibrary(
         filters.matches(op) &&
         [op.id, ...op.names].some((name) => name.toLocaleLowerCase().includes(needle)),
     );
+    filters.setResultCount(matches.length);
     query.disabled = !operators.length;
     $('operatorCount').textContent = !operators.length
       ? '当前数据快照没有收录干员资料。'
@@ -206,6 +209,7 @@ export function initOperatorLibrary(
 
   function close(restoreFocus = true) {
     if (!dialog?.open) return;
+    filters.close(false);
     const previous = origin;
     origin = null;
     subject = null;
@@ -345,6 +349,7 @@ export function initOperatorLibrary(
     identityMeta.textContent = '';
     sectionTitle.textContent = isDirectory ? '已收录干员' : '人物资料';
     back.hidden = isDirectory || !id;
+    if (!isDirectory) filters.close(false);
     directoryControls.hidden = !isDirectory;
     directory.hidden = !isDirectory;
     detail.hidden = isDirectory;

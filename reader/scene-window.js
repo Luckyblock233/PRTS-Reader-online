@@ -12,9 +12,10 @@ const directions = {
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-export function sceneWindowWidth(available, preferred) {
-  const max = clamp(Math.floor(available), 1, 640);
-  const min = Math.min(224, max);
+export function sceneWindowWidth(available, preferred, heightLimitedWidth = Infinity) {
+  const availableWidth = clamp(Math.floor(available), 1, 640);
+  const min = Math.min(224, availableWidth);
+  const max = clamp(Math.floor(heightLimitedWidth), min, availableWidth);
   const initial = Math.min(360, Math.round(available * 0.82));
   return { min, max, width: clamp(preferred ?? initial, min, max) };
 }
@@ -39,6 +40,7 @@ export function initSceneWindow({
   onGeometryChange,
 }) {
   const control = (suffix) => $(panel.id + suffix);
+  const toolbar = panel.querySelector('.storySceneToolbar');
   const placement = control('Placement');
   const grip = control('Grip');
   const sizes = control('WindowTools');
@@ -76,12 +78,15 @@ export function initSceneWindow({
       right: rect.right - 12,
       bottom: rect.bottom - 8,
     };
-    const limits = sceneWindowWidth(bounds.right - bounds.left, width);
-    panel.style.setProperty('--scene-window-width', `${limits.width}px`);
-    panel.style.setProperty(
-      '--scene-window-max-height',
-      `${Math.max(1, bounds.bottom - bounds.top)}px`,
+    const availableHeight = Math.max(1, bounds.bottom - bounds.top);
+    const ratio = Number(panel.style.getPropertyValue('--scene-art-ratio')) || 16 / 9;
+    const stageHeight = Math.max(
+      0,
+      availableHeight - toolbar.offsetHeight - sizes.offsetHeight - 2,
     );
+    const limits = sceneWindowWidth(bounds.right - bounds.left, width, stageHeight * ratio + 2);
+    panel.style.setProperty('--scene-window-width', `${limits.width}px`);
+    panel.style.setProperty('--scene-window-max-height', `${availableHeight}px`);
     const next = sceneWindowPosition(bounds, panel.getBoundingClientRect(), position);
     panel.style.setProperty('--scene-window-x', `${next.x}px`);
     panel.style.setProperty('--scene-window-y', `${next.y}px`);

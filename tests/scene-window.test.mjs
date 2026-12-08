@@ -7,6 +7,8 @@ test('scene window width fits narrow screens and clamps saved sizes', () => {
   assert.deepEqual(sceneWindowWidth(366, 560), { min: 224, max: 366, width: 366 });
   assert.deepEqual(sceneWindowWidth(280, 140), { min: 224, max: 280, width: 224 });
   assert.deepEqual(sceneWindowWidth(170), { min: 170, max: 170, width: 170 });
+  assert.deepEqual(sceneWindowWidth(800, 550, 310.6), { min: 224, max: 310, width: 310 });
+  assert.deepEqual(sceneWindowWidth(180, 550, 100), { min: 180, max: 180, width: 180 });
 });
 
 test('dragging and restoring a scene window stay within the available reader area', () => {

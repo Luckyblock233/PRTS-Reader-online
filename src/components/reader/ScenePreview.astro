@@ -121,7 +121,10 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
 
 <style>
   .storyScene {
-    margin-top: 8px;
+    --scene-ratio: var(--scene-art-ratio, 1.7777777778);
+    --scene-dock-height: min(32dvh, 320px);
+    width: min(100%, calc(var(--scene-dock-height) * var(--scene-ratio) + 2px));
+    margin: 8px auto 0;
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: var(--corner);
@@ -149,20 +152,18 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
     box-shadow: 0 8px 26px rgb(0 0 0 / 22%);
   }
   .storySceneStage {
-    --scene-stage-height: min(32dvh, 320px);
     position: relative;
     flex: none;
+    aspect-ratio: var(--scene-ratio);
     isolation: isolate;
   }
-  .storyScene[data-floating] .storySceneStage {
-    --scene-stage-height: max(52px, calc(var(--scene-window-width, 320px) * 0.5625));
-  }
   .storySceneFrame {
-    position: relative;
+    position: absolute;
+    inset: 0;
     display: grid;
     place-items: center;
     width: 100%;
-    height: var(--scene-stage-height);
+    height: 100%;
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -212,12 +213,8 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
   }
   .storySceneCast {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    width: min(100%, calc(var(--scene-stage-height) * var(--scene-art-ratio, 16 / 9)));
-    aspect-ratio: var(--scene-art-ratio, 16 / 9);
+    inset: 0;
     overflow: hidden;
-    transform: translate(-50%, -50%);
     pointer-events: none;
   }
   .storySceneCast :global(.storySceneActor) {
@@ -286,6 +283,7 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
     display: flex;
     align-items: center;
     flex: none;
+    flex-wrap: wrap;
     gap: 6px;
     padding: 4px 7px;
   }
@@ -347,12 +345,8 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
     display: block;
   }
   @media (max-width: 850px) {
-    .storySceneStage {
-      --scene-stage-height: min(
-        27dvh,
-        calc((100vw - var(--reader-inset-start) - var(--reader-inset-end) - 2px) * 0.5625),
-        220px
-      );
+    .storyScene {
+      --scene-dock-height: min(27dvh, 220px);
     }
     .storySceneToolbar,
     .storySceneWindowTools {

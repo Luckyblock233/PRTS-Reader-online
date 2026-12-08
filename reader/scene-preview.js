@@ -112,12 +112,22 @@ export function initScenePreview({
     changeReadingLayout,
   });
 
-  function resetImage(message) {
+  function setAspectRatio(ratio) {
+    const value = ratio ? String(ratio) : '';
+    if (panel.style.getPropertyValue('--scene-art-ratio') === value) return;
+    changeReadingLayout(() => {
+      if (value) panel.style.setProperty('--scene-art-ratio', value);
+      else panel.style.removeProperty('--scene-art-ratio');
+      sceneWindow.refresh();
+    });
+  }
+
+  function resetImage(message, keepRatio = false) {
     revision++;
     displayedKey = displayedUrl = null;
     frame.disabled = true;
     frame.querySelector('img')?.remove();
-    castLayer.style.removeProperty('--scene-art-ratio');
+    if (!keepRatio) setAspectRatio();
     placeholder.textContent = message;
     placeholder.hidden = false;
   }
@@ -131,7 +141,7 @@ export function initScenePreview({
     }
     const key = `${cue.kind}/${cue.ref}`;
     if (key === displayedKey) return;
-    resetImage('正在加载画面…');
+    resetImage('正在加载画面…', true);
     displayedKey = key;
     const ticket = revision;
     try {
@@ -140,6 +150,7 @@ export function initScenePreview({
       const url = resolve(cue);
       if (!url) {
         placeholder.textContent = '固定资源版本暂无此图';
+        setAspectRatio();
         return;
       }
       const img = new Image();
@@ -148,17 +159,21 @@ export function initScenePreview({
       img.onload = () => {
         if (ticket !== revision) return;
         displayedUrl = url;
-        castLayer.style.setProperty('--scene-art-ratio', img.naturalWidth / img.naturalHeight);
+        setAspectRatio(img.naturalWidth / img.naturalHeight);
         placeholder.hidden = true;
         frame.append(img);
         frame.disabled = false;
       };
       img.onerror = () => {
-        if (ticket === revision) placeholder.textContent = '画面加载失败';
+        if (ticket !== revision) return;
+        placeholder.textContent = '画面加载失败';
+        setAspectRatio();
       };
       img.src = url;
     } catch {
-      if (ticket === revision) placeholder.textContent = '图片目录加载失败';
+      if (ticket !== revision) return;
+      placeholder.textContent = '图片目录加载失败';
+      setAspectRatio();
     }
   }
 
