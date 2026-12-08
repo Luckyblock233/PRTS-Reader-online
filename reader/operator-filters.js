@@ -3,7 +3,6 @@ import { chapterTypeLabels } from './catalog-groups.js';
 import { createIcon } from './ui-controls.js';
 
 const collator = new Intl.Collator('zh-CN', { numeric: true });
-const pageSize = 12;
 const modeLabels = {
   category: '按类别匹配',
   intersection: '取交',
@@ -85,12 +84,20 @@ export function buildOperatorFacet(facet, operators, events) {
   return { choices, types };
 }
 
-export function operatorFacetPage(choices, page) {
-  const start = (page - 1) * pageSize;
-  return {
-    choices: choices.slice(start, start + pageSize),
-    pageCount: Math.ceil(choices.length / pageSize),
-  };
+export function operatorFacetPages(rowHeights, availableHeight) {
+  const pages = [];
+  let start = 0;
+  let height = 0;
+  for (const [index, rowHeight] of rowHeights.entries()) {
+    if (index > start && height + rowHeight > availableHeight) {
+      pages.push({ start, end: index });
+      start = index;
+      height = 0;
+    }
+    height += rowHeight;
+  }
+  if (start < rowHeights.length) pages.push({ start, end: rowHeights.length });
+  return pages;
 }
 
 const choiceKey = ({ facet, value }) => `${facet}:${value}`;
@@ -108,8 +115,9 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
   const query = inside('operatorFacetQuery');
   const type = inside('operatorFacetType');
   const year = inside('operatorFacetYear');
+  const stage = inside('operatorFacetStage');
   const optionList = inside('operatorFacetValues');
-  const scroll = inside('operatorFacetScroll');
+  const tagList = inside('operatorFacetList');
   const pager = inside('operatorFacetPager');
   const pageStatus = inside('operatorFacetPage');
   const previous = inside('operatorFacetPrevious');
@@ -119,9 +127,12 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
   const narrow = matchMedia('(max-width: 760px)');
   const selected = new Map();
   const models = new Map();
-  const visibleChoices = new Map();
+  const choiceButtons = new Map();
   let facet;
-  let page = 1;
+  let rows = [];
+  let pages = [];
+  let page = 0;
+  let resizeFrame;
   let selectedByFacet = new Map();
 
   function labelOf(tag) {
@@ -167,6 +178,7 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
 
   function updateChoice(button, tag) {
     const active = selected.has(choiceKey(tag));
+    if (button.getAttribute('aria-pressed') === String(active)) return;
     button.setAttribute('aria-pressed', String(active));
     button.lastElementChild.replaceWith(createIcon(active ? 'check' : 'plus'));
   }
@@ -190,13 +202,48 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
     summary.textContent = `${modeLabels[mode.value]} · ${selected.size} 个标签`;
     renderChips(tags);
     renderChips(selectedList);
-    for (const [button, tag] of visibleChoices) updateChoice(button, tag);
+    for (const [button, tag] of choiceButtons) updateChoice(button, tag);
     updateCategoryCounts();
     onChange();
   }
 
   function yearsForType() {
     return models.get(facet).types.find(({ id }) => id === type.value)?.years ?? [];
+  }
+
+  function showPage() {
+    const { start, end } = pages[page] ?? { start: 0, end: 0 };
+    for (const [index, row] of rows.entries()) row.hidden = index < start || index >= end;
+    pager.hidden = pages.length < 2;
+    pageStatus.textContent = pages.length ? `第 ${page + 1} / ${pages.length} 页` : '';
+    previous.disabled = page === 0;
+    next.disabled = page >= pages.length - 1;
+  }
+
+  function fitPages() {
+    if (!tagList.getClientRects().length) return;
+
+    const focused = rows.findIndex((row) => row.contains(document.activeElement));
+    const anchor = focused < 0 ? (pages[page]?.start ?? 0) : focused;
+    for (const row of rows) row.hidden = false;
+    const heights = rows.map((row) => row.getBoundingClientRect().height);
+    const { paddingTop, paddingBottom } = getComputedStyle(tagList);
+    const padding = parseFloat(paddingTop) + parseFloat(paddingBottom);
+    stage.style.setProperty('--facet-list-min-height', `${Math.max(0, ...heights) + padding}px`);
+    const split = () =>
+      operatorFacetPages(heights, tagList.getBoundingClientRect().height - padding);
+
+    pager.hidden = true;
+    pages = split();
+    if (pages.length > 1) {
+      pager.hidden = false;
+      pages = split();
+    }
+    page = Math.max(
+      0,
+      pages.findIndex(({ end }) => anchor < end),
+    );
+    showPage();
   }
 
   function renderValues() {
@@ -207,63 +254,54 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
           `${tag.label} ${tag.detail ?? ''}`.toLocaleLowerCase().includes(needle),
         )
       : (yearsForType().find(({ id }) => id === year.value)?.choices ?? model.choices);
-    const { choices, pageCount } = operatorFacetPage(visible, page);
     type.disabled = year.disabled = Boolean(needle);
-    visibleChoices.clear();
-    optionList.replaceChildren(
-      ...choices.map((tag) => {
-        const row = document.createElement('li');
-        const button = document.createElement('button');
-        const label = document.createElement('span');
-        const title = document.createElement('strong');
-        button.className = 'catalogGroup';
-        button.type = 'button';
-        label.className = 'catalogGroupLabel';
-        title.textContent = tag.label;
-        label.append(title);
-        if (tag.detail) {
-          const metadata = document.createElement('span');
-          metadata.className = 'catalogGroupKind';
-          metadata.textContent = tag.detail;
-          label.append(metadata);
-        }
-        const key = choiceKey(tag);
-        const active = selected.has(key);
-        button.setAttribute('aria-pressed', String(active));
-        button.append(label, createIcon(active ? 'check' : 'plus'));
-        button.onclick = () => {
-          if (selected.has(key)) selected.delete(key);
-          else selected.set(key, tag);
-          syncSelection();
-        };
-        visibleChoices.set(button, tag);
-        row.append(button);
-        return row;
-      }),
-    );
-    inside('operatorFacetEmpty').hidden = Boolean(choices.length);
-    pager.hidden = pageCount < 2;
-    pageStatus.textContent = pageCount ? `第 ${page} / ${pageCount} 页` : '';
-    previous.disabled = page <= 1;
-    next.disabled = page >= pageCount;
-    scroll.scrollTop = 0;
-  }
-
-  function resetPage() {
-    page = 1;
-    renderValues();
+    choiceButtons.clear();
+    rows = visible.map((tag) => {
+      const row = document.createElement('li');
+      const button = document.createElement('button');
+      const label = document.createElement('span');
+      const title = document.createElement('strong');
+      button.className = 'catalogGroup';
+      button.type = 'button';
+      label.className = 'catalogGroupLabel';
+      title.textContent = tag.label;
+      label.append(title);
+      if (tag.detail) {
+        const metadata = document.createElement('span');
+        metadata.className = 'catalogGroupKind';
+        metadata.textContent = tag.detail;
+        label.append(metadata);
+      }
+      const key = choiceKey(tag);
+      const active = selected.has(key);
+      button.setAttribute('aria-pressed', String(active));
+      button.append(label, createIcon(active ? 'check' : 'plus'));
+      button.onclick = () => {
+        if (selected.has(key)) selected.delete(key);
+        else selected.set(key, tag);
+        syncSelection();
+      };
+      choiceButtons.set(button, tag);
+      row.append(button);
+      return row;
+    });
+    optionList.replaceChildren(...rows);
+    inside('operatorFacetEmpty').hidden = Boolean(rows.length);
+    pages = [];
+    page = 0;
+    fitPages();
   }
 
   function updateYears() {
     const years = yearsForType();
     year.replaceChildren(...years.map(({ id, label }) => new Option(label, id)));
     inside('operatorFacetYearLabel').hidden = !years.length;
-    resetPage();
+    renderValues();
   }
 
   function turnPage(delta, button, sibling) {
     page += delta;
-    renderValues();
+    showPage();
     if (button.disabled) sibling.focus({ preventScroll: true });
   }
 
@@ -282,6 +320,7 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
     }
     if (focus && narrow.matches) {
       panel.dataset.step = 'values';
+      fitPages();
       heading.focus({ preventScroll: true });
     }
   }
@@ -301,6 +340,7 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
   toggle.onclick = () => {
     panel.dataset.step = 'categories';
     panel.showModal();
+    fitPages();
     toggle.setAttribute('aria-expanded', 'true');
     closeButton.focus({ preventScroll: true });
   };
@@ -309,14 +349,14 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
     event.preventDefault();
     close();
   });
-  query.addEventListener('input', resetPage);
+  query.addEventListener('input', renderValues);
   query.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || event.isComposing) return;
     event.preventDefault();
     close();
   });
   type.onchange = updateYears;
-  year.onchange = resetPage;
+  year.onchange = renderValues;
   previous.onclick = () => turnPage(-1, previous, next);
   next.onclick = () => turnPage(1, next, previous);
   mode.onchange = syncSelection;
@@ -328,6 +368,19 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
       (panel.open ? mode : toggle).focus({ preventScroll: true });
     };
   }
+
+  function queuePageFit() {
+    if (resizeFrame !== undefined || !panel.open) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = undefined;
+      fitPages();
+    });
+  }
+
+  const resize = new ResizeObserver(queuePageFit);
+  resize.observe(stage);
+  resize.observe(heading.parentElement);
+  document.fonts?.addEventListener('loadingdone', queuePageFit);
 
   return {
     close,

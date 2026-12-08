@@ -4,7 +4,7 @@ import { operatorForSpeaker, speakerForOperator } from '../reader/operator-libra
 import {
   buildOperatorFacet,
   matchesOperatorTags,
-  operatorFacetPage,
+  operatorFacetPages,
 } from '../reader/operator-filters.js';
 
 test('speaker links require a unique, exact source name or alias', () => {
@@ -83,21 +83,28 @@ test('tag intersection, union and difference match individual tags across or wit
   }
 });
 
-test('facet pages cover all unique tags in catalog order', () => {
+test('facet pages group unique tags in order using their rendered heights', () => {
   const races = Array.from({ length: 25 }, (_, index) => `族群 ${25 - index}`);
   const { choices } = buildOperatorFacet('races', [{ races }, { races: [races[0]] }], []);
-  const pages = [1, 2, 3].map((page) => operatorFacetPage(choices, page));
+  const heights = choices.map((_, index) => (index % 2 ? 64 : 44));
+  const pages = operatorFacetPages(heights, 108);
+  assert.equal(pages.length, 13);
+  assert.ok(pages.every(({ start, end }) => end - start <= 2));
   assert.deepEqual(
-    pages.map(({ choices }) => choices.length),
-    [12, 12, 1],
-  );
-  assert.ok(pages.every(({ pageCount }) => pageCount === 3));
-  assert.deepEqual(
-    pages.flatMap(({ choices }) => choices.map(({ value }) => value)),
+    pages.flatMap(({ start, end }) => choices.slice(start, end).map(({ value }) => value)),
     races,
   );
-  assert.deepEqual(operatorFacetPage([], 1), { choices: [], pageCount: 0 });
-  assert.equal(operatorFacetPage(choices.slice(0, 12), 1).pageCount, 1);
+  assert.deepEqual(operatorFacetPages([44, 64, 44], 107), [
+    { start: 0, end: 1 },
+    { start: 1, end: 2 },
+    { start: 2, end: 3 },
+  ]);
+  assert.deepEqual(operatorFacetPages([80, 44, 44], 50), [
+    { start: 0, end: 1 },
+    { start: 1, end: 2 },
+    { start: 2, end: 3 },
+  ]);
+  assert.deepEqual(operatorFacetPages([], 108), []);
 });
 
 test('all release years include dated and undated events of the current story type', () => {
