@@ -7,6 +7,7 @@ import {
   selectCatalogGroup,
 } from './catalog-groups.js';
 import { indexStoryChronology, undatedStoryYear } from './chronology.js';
+import { createIcon, decorateDisclosure } from './ui-controls.js';
 
 const $ = (id) => document.getElementById(id);
 function make(tag, className, text) {
@@ -91,14 +92,16 @@ export function initChapterCatalog({
     const description = make('span', 'catalogChapterTitle', chapter.title);
     const descriptionMeta = metadata.filter(Boolean).join(' · ');
     if (descriptionMeta) description.append(make('small', 'catalogChapterMeta', descriptionMeta));
-    const marker = make('span', 'catalogChapterMarker', isCurrent ? '在读' : '↗');
+    const marker = make('span', 'catalogChapterMarker', isCurrent ? '在读' : '');
+    if (!isCurrent) marker.append(createIcon('chevron-right'));
     marker.setAttribute('aria-hidden', 'true');
     button.append(make('span', 'catalogChapterCode', code), description, marker);
     if (isCurrent) button.setAttribute('aria-current', 'true');
     button.onclick = () => choose(chapter.id, index);
     row.append(button);
     if (typeof reference?.url === 'string' && reference.url.startsWith('https://')) {
-      const link = make('a', 'chronologyReference', '年表参考');
+      const link = make('a', 'chronologyReference uiLink', '年表参考');
+      link.append(createIcon('external-link'));
       link.href = reference.url;
       link.title = reference.title;
       link.target = '_blank';
@@ -191,7 +194,7 @@ export function initChapterCatalog({
       if (section.collapsible) {
         block.className = 'catalogUndated';
         block.open = Boolean(keepUndatedOpen || section.groups.includes(target));
-        block.append(make('summary', 'catalogIndexLabel', section.label));
+        block.append(decorateDisclosure(make('summary', 'catalogIndexLabel', section.label)));
       } else if (section.label) {
         block.append(make('h4', 'catalogIndexLabel', section.label));
       }
@@ -257,17 +260,26 @@ export function initChapterCatalog({
   function openCatalog(source) {
     if (!catalog || dialog.open) return;
     opener = source;
-    setFiltersOpen(false);
-    dialog.dataset.step = 'groups';
-    dialog.showModal();
-    opener.setAttribute('aria-expanded', 'true');
     const position = getPosition();
     const chapter = chaptersById.get(position.chapterId);
     const event = eventsById.get(chapter?.eventId);
+    const readingGroupOnly = source === railGroup && Boolean(event);
+    setFiltersOpen(false);
+    dialog.dataset.scope = readingGroupOnly ? 'reading-group' : 'all';
+    dialog.dataset.step = 'groups';
+    $('chapterPanelTitle').textContent = readingGroupOnly ? '当前篇章目录' : '章节目录';
+    dialog.showModal();
+    opener.setAttribute('aria-expanded', 'true');
     readingShortcut.hidden = !event || recordIds.has(chapter.id);
     if (event) {
       $('catalogCurrentMeta').textContent = `在读 · ${event.name}`;
       $('catalogCurrentTitle').textContent = chapter.title;
+    }
+    if (readingGroupOnly) {
+      showReadingGroup();
+      // The full catalog must restore its own filters and selection on the next open.
+      renderedPosition = undefined;
+      return;
     }
     if (
       !renderedPosition ||
@@ -276,7 +288,6 @@ export function initChapterCatalog({
     ) {
       renderIndex(position);
     } else revealIn(indexScroll, selectedButton);
-    if (source === railGroup) showReadingGroup();
   }
   trigger.onclick = () => openCatalog(trigger);
   railGroup.onclick = () => openCatalog(railGroup);

@@ -8,6 +8,7 @@ import { legacyOperatorPath } from '../src/lib/routes.js';
 import { initFigureViewer } from './figure-viewer.js';
 import { initRecordReader } from './record-reader.js';
 import { initScenePreview } from './scene-preview.js';
+import { createIcon, setControlLabel } from './ui-controls.js';
 import {
   createStoryLine,
   hasStoryContent,
@@ -82,6 +83,11 @@ function rec() {
     selected && records.find((r) => r.chapterId === current.meta.id && r.index === selected.index)
   );
 }
+function syncBookmark() {
+  const saved = Boolean(rec()?.bookmark);
+  $('bookmark').setAttribute('aria-pressed', String(saved));
+  setControlLabel($('bookmark'), saved ? '已收藏' : '收藏段落');
+}
 function saveDraft() {
   if (!dirty || !selected) return;
   let r = rec();
@@ -115,10 +121,11 @@ function renderNotes() {
   list.replaceChildren();
   for (const r of saved.reverse()) {
     const c = byId.get(r.chapterId);
-    const b = make(
-      'button',
-      'noteItem',
-      (r.bookmark ? '★ ' : '') + (r.note || plain(r.quote) || '已收藏段落').slice(0, 70),
+    const b = make('button', 'noteItem');
+    b.type = 'button';
+    b.append(
+      createIcon(r.bookmark ? 'bookmark' : 'notebook-pen'),
+      make('span', 'noteItemText', (r.note || plain(r.quote) || '已收藏段落').slice(0, 70)),
     );
     b.append(make('small', '', `${c?.title || r.chapterId} · #${r.index}`));
     b.onclick = () => navigate(r.chapterId, r.index);
@@ -139,6 +146,7 @@ function renderContent() {
     mode === 'all' && '含脚本指令',
     mode === 'raw' && '源 JSON',
   ].filter(Boolean);
+  $('readerFindToggle').toggleAttribute('data-query-active', Boolean(q));
   $('readerFilterBar').hidden = !filterStatus.length;
   $('filterStatus').textContent = filterStatus.join(' · ');
   root.replaceChildren();
@@ -157,7 +165,7 @@ function renderContent() {
       continue;
     count++;
     const row = createStoryLine(l, {
-      text,
+      text: l.kind === 'choice' && mode === 'read' && !highlightQuery ? l.text || null : text,
       keyword: highlightQuery,
       openSpeaker: (label) =>
         operatorLibrary.show({ speaker: l.speaker, line: l, chapter: current }, label),
@@ -169,15 +177,22 @@ function renderContent() {
     row.tabIndex = 0;
     if (l.kind === 'choice') {
       for (const { label, target } of storyChoices(l)) {
-        const b = make('button', '', label + (target ? ` → ${target}` : ' · 无可靠跳转'));
-        b.onclick = (e) => {
-          e.stopPropagation();
+        const destination = storyChoiceDestination(current, target);
+        const detail = mode === 'all' && target ? target : destination ? '' : '仅供查看';
+        const button = make('button', 'uiButton');
+        button.type = 'button';
+        const labelText = [plain(label) || '选项', detail].filter(Boolean).join(' · ');
+        button.append(
+          make('span', '', labelText),
+          createIcon(destination ? 'arrow-right' : 'file-text'),
+        );
+        button.onclick = (event) => {
+          event.stopPropagation();
           if (current.meta.optionTrace === false) return toast('上游 OPTIONTRACE=false，仅供查看');
-          const dest = storyChoiceDestination(current, target);
-          if (!dest) return toast('上游未提供可用目标');
-          jump(dest.index);
+          if (!destination) return toast('上游未提供可用目标');
+          jump(destination.index);
         };
-        row.append(b);
+        row.append(button);
       }
     }
     row.onclick = () => selectLine(l.index);
@@ -208,7 +223,7 @@ function renderLineSelection() {
   $('exportExcerpt').disabled = !selected;
   $('lineRaw').textContent = selected ? JSON.stringify(selected.raw, null, 2) : '';
   $('note').value = rec()?.note || '';
-  $('bookmark').textContent = rec()?.bookmark ? '★ 已收藏' : '☆ 收藏段落';
+  syncBookmark();
 }
 function selectLine(index, { preserveLocation = false, fromScroll = false } = {}) {
   const line = index === null ? null : current.lines[index];
@@ -264,9 +279,11 @@ function renderChapterContext(meta) {
     .filter((chapter) => chapter.id !== meta.id)
     .map((chapter) => {
       const row = make('li');
-      const entry = make('button', 'railChapter', chapter.title);
+      const entry = make('button', 'railChapter');
+      entry.append(make('span', '', chapter.title));
       const label = [chapter.code, chapter.tag].filter(Boolean).join(' · ');
       if (label) entry.append(make('small', '', label));
+      entry.append(createIcon('chevron-right'));
       entry.type = 'button';
       entry.onclick = () => navigate(chapter.id);
       row.append(entry);
@@ -409,7 +426,7 @@ $('bookmark').onclick = () => {
   r.updatedAt = stamp();
   persist();
   renderNotes();
-  $('bookmark').textContent = r.bookmark ? '★ 已收藏' : '☆ 收藏段落';
+  syncBookmark();
 };
 function downloadFile(content, filename, type) {
   const url = URL.createObjectURL(new Blob([content], { type }));

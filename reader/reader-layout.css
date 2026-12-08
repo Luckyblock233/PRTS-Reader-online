@@ -161,7 +161,7 @@
 }
 @media (width > 850px) {
   #readerView[data-rail='collapsed'] {
-    --reader-rail-width: 52px;
+    --reader-rail-width: 64px;
     /* Mirror the space taken up by the rail so the reading column uses the window center. */
     --reader-inset-end: calc(var(--reader-inset-start) + var(--reader-rail-width));
   }
@@ -281,6 +281,20 @@
   gap: 8px;
   flex-wrap: wrap;
   margin-top: 12px;
+}
+#readerView .noteItem {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 6px 10px;
+  align-items: start;
+  padding: 12px;
+}
+#readerView .noteItem small {
+  grid-column: 2;
+}
+#readerView .noteItem > .uiIcon {
+  margin-top: 2px;
+  color: var(--accent);
 }
 #readerView .noteTransfer > * {
   margin: 0;

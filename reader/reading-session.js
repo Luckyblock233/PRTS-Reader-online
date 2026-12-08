@@ -369,6 +369,7 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify 
     railToggle.setAttribute('aria-label', label);
     railToggle.setAttribute('aria-expanded', String(!collapsed));
     railToggle.title = label;
+    railToggle.querySelector('.railToggleLabel').textContent = narrow.matches ? '工具' : label;
     if (restoreFocus) railToggle.focus({ preventScroll: true });
   }
   function syncToolLocations() {

@@ -3,7 +3,7 @@
   gap: 6px;
   min-width: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -33,19 +33,21 @@
 .operatorPreviewPortrait button:enabled:hover {
   background: color-mix(in srgb, var(--active) 75%, transparent);
 }
-.operatorPreviewPortrait button::after {
+.operatorPreviewZoom {
   position: absolute;
   inset: auto 4px 4px auto;
   display: grid;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   place-items: center;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--control-radius);
   background: var(--panel);
-  content: '⤢';
-  font-size: 17px;
-  line-height: 1;
+  pointer-events: none;
+}
+.operatorPreviewPortrait button:is(:hover, :focus-visible) .operatorPreviewZoom {
+  border-color: var(--line-accent);
+  background: var(--hover);
 }
 .operatorPreviewPortrait img {
   display: block;
@@ -56,7 +58,7 @@
 }
 .operatorPreviewPortrait figcaption {
   color: var(--muted);
-  font: 10px / 1.4 var(--mono-font);
+  font: var(--text-sm) / 1.4 var(--mono-font);
 }
 @media (max-width: 760px) {
   .operatorPreview:not([hidden]) {

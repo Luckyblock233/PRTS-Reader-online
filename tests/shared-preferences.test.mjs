@@ -26,7 +26,12 @@ for (const [name, controls] of [
               ? id === 'readerThemeToggle'
               : showText && name === 'data-theme-text';
           },
-          textContent: id === 'readerThemeToggle' ? '切换主题' : '',
+          textContent: id === 'readerThemeToggle' ? '切换主题' : 'SVG icon',
+          label: showText && id !== 'readerThemeToggle' ? { textContent: '' } : null,
+          querySelector(selector) {
+            assert.equal(selector, '[data-theme-label]');
+            return this.label;
+          },
           setAttribute(name, value) {
             attributes[id] = { [name]: value };
           },
@@ -57,15 +62,15 @@ for (const [name, controls] of [
     vm.runInNewContext(readFileSync('public/preferences.js', 'utf8'), context);
     assert.equal(dataset.focus, undefined);
     for (const [id, showText] of controls) {
-      const themeText = id === 'readerThemeToggle' ? '切换主题' : showText ? '切换到夜间模式' : '☾';
-      assert.equal(buttons[id].textContent, themeText);
+      assert.equal(buttons[id].textContent, id === 'readerThemeToggle' ? '切换主题' : 'SVG icon');
+      if (buttons[id].label) assert.equal(buttons[id].label.textContent, '切换到夜间模式');
+      assert.equal(attributes[id]['aria-label'], '切换到夜间模式');
     }
     handlers[controls.at(-1)[0]]();
     assert.equal(dataset.theme, 'dark');
     for (const [id, showText] of controls) {
-      const themeText =
-        id === 'readerThemeToggle' ? '切换主题' : showText ? '切换到白天模式' : '☀';
-      assert.equal(buttons[id].textContent, themeText);
+      assert.equal(buttons[id].textContent, id === 'readerThemeToggle' ? '切换主题' : 'SVG icon');
+      if (buttons[id].label) assert.equal(buttons[id].label.textContent, '切换到白天模式');
       assert.equal(attributes[id]['aria-label'], '切换到白天模式');
     }
     assert.equal(JSON.parse(saved).font, 'wenkai');
@@ -74,6 +79,49 @@ for (const [name, controls] of [
     assert.equal(JSON.parse(saved).notes, undefined);
   });
 }
+
+test('the compact reading switch keeps its label while restoring and changing state', () => {
+  const controls = Object.fromEntries(
+    ['readingFont', 'lineSpacing', 'compactToggle', 'size'].map((id) => [
+      id,
+      {
+        textContent: '紧凑模式',
+        attributes: {},
+        handlers: {},
+        setAttribute(name, value) {
+          this.attributes[name] = value;
+        },
+        addEventListener(event, handler) {
+          this.handlers[event] = handler;
+        },
+      },
+    ]),
+  );
+  const dataset = {};
+  let saved = JSON.stringify({ density: 'compact', font: 'sans' });
+  vm.runInNewContext(readFileSync('public/preferences.js', 'utf8'), {
+    document: {
+      documentElement: { dataset },
+      getElementById: (id) => controls[id] ?? null,
+      addEventListener: (_, ready) => ready(),
+    },
+    localStorage: {
+      getItem: () => saved,
+      setItem: (_, value) => {
+        saved = value;
+      },
+    },
+    window: { dispatchEvent() {} },
+    Event: class {},
+  });
+  const compact = controls.compactToggle;
+  assert.equal(compact.attributes['aria-checked'], 'true');
+  compact.handlers.click();
+  assert.equal(compact.attributes['aria-checked'], 'false');
+  assert.equal(compact.textContent, '紧凑模式');
+  assert.equal(dataset.density, 'comfortable');
+  assert.equal(JSON.parse(saved).font, 'sans');
+});
 
 test('the font-size dropdown restores and saves the selected size', () => {
   const script = readFileSync('public/preferences.js', 'utf8');

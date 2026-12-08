@@ -1,5 +1,7 @@
 ---
 import OperatorCard from './OperatorCard.astro';
+import SearchField from '../ui/SearchField.astro';
+import { ArrowLeft, ChevronDown, RotateCcw, X } from '@lucide/astro';
 import { sitePath } from '../../lib/routes.js';
 import '../../../reader/operator-content.css';
 
@@ -22,12 +24,14 @@ const facets = [
   aria-labelledby="operatorTitle"
 >
   <header class="operatorDialogHead">
-    <a id="backToOperatorList" href={sitePath('operators/')} hidden>
-      ← 干员资料目录
+    <a id="backToOperatorList" class="uiLink" href={sitePath('operators/')} hidden>
+      <ArrowLeft class="uiIcon" />
+      <span>干员资料目录</span>
     </a>
     {!standalone && (
-      <button id="operatorClose" type="button">
-        关闭
+      <button id="operatorClose" class="uiButton" type="button">
+        <X class="uiIcon" />
+        <span>关闭</span>
       </button>
     )}
   </header>
@@ -35,24 +39,27 @@ const facets = [
     <aside class="operatorSidebar" aria-label="身份与栏目">
       <div class="operatorHero">
         <div class="operatorHeading">
-          <p id="operatorIdentityKind" hidden></p>
           <h1 id="operatorTitle" tabindex="-1">
             干员资料
           </h1>
+          <p id="operatorIdentityKind" hidden></p>
           <p id="operatorIdentityMeta" hidden></p>
         </div>
         <OperatorCard />
       </div>
       <div id="operatorDirectoryControls">
         <label for="operatorQuery">查找干员</label>
-        <input
+        <SearchField
           id="operatorQuery"
           type="search"
           placeholder="干员名称或资料 ID"
           autocomplete="off"
         />
         <details id="operatorFilters" hidden>
-          <summary>筛选干员</summary>
+          <summary class="uiDisclosure">
+            <span>筛选干员</span>
+            <ChevronDown class="uiIcon" />
+          </summary>
           <div class="operatorFilterOptions">
             {facets.map(([key, label]) => (
               <div>
@@ -65,8 +72,9 @@ const facets = [
           </div>
         </details>
         <ul id="operatorFilterTags" role="list" aria-label="已选筛选标签" hidden></ul>
-        <button id="clearOperatorFilters" type="button" hidden>
-          清空标签
+        <button id="clearOperatorFilters" class="uiButton uiButtonQuiet" type="button" hidden>
+          <RotateCcw class="uiIcon" />
+          <span>清空标签</span>
         </button>
         <p id="operatorCount" class="hint" role="status"></p>
       </div>
@@ -133,7 +141,7 @@ const facets = [
     display: inline-flex;
     align-items: center;
     min-height: 34px;
-    font-size: 13px;
+    font-size: var(--text-sm);
     text-underline-offset: 4px;
   }
   #operatorClose {
@@ -155,13 +163,7 @@ const facets = [
     overscroll-behavior: contain;
     padding: 22px clamp(14px, 2.6vw, 26px) 26px;
     border-inline-end: 1px solid var(--border);
-    background:
-      repeating-linear-gradient(
-        90deg,
-        transparent 0 calc(25% - 1px),
-        var(--grid-ink) calc(25% - 1px) 25%
-      ),
-      linear-gradient(148deg, var(--active), var(--panel) 66%);
+    background: var(--panel);
   }
   .operatorHero {
     display: grid;
@@ -179,7 +181,7 @@ const facets = [
   #operatorIdentityMeta {
     margin: 0;
     color: var(--muted);
-    font: 12px / 1.4 var(--mono-font);
+    font: var(--text-sm) / 1.4 var(--mono-font);
   }
   #operatorIdentityKind {
     color: var(--accent);
@@ -233,7 +235,7 @@ const facets = [
     display: flex;
     align-items: center;
     gap: 6px;
-    min-height: 34px;
+    min-height: 40px;
     max-width: 100%;
     padding: 4px 8px;
     background: var(--active);
@@ -250,8 +252,7 @@ const facets = [
     background: transparent;
     color: var(--muted);
     font-size: var(--text-sm, 0.8125rem);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    text-decoration: none;
   }
   #clearOperatorFilters:hover {
     color: var(--accent);
@@ -273,7 +274,7 @@ const facets = [
     padding: 22px var(--operator-gutter) 14px;
     border-bottom: 1px solid var(--border);
     background: linear-gradient(110deg, var(--bg) 60%, var(--grid-ink));
-    font: 730 clamp(21px, 3vw, 27px) / 1.25 var(--display-font);
+    font: 700 var(--text-heading) / 1.4 var(--display-font);
   }
   #operatorScroll {
     min-width: 0;
@@ -329,6 +330,9 @@ const facets = [
     overflow: visible;
   }
   @media (max-width: 760px) {
+    #operatorFilterTags :global(button) {
+      min-height: 44px;
+    }
     .operatorDialog {
       --archive-entry-offset: translateY(30px);
       width: 100%;
@@ -368,7 +372,7 @@ const facets = [
       padding-top: 4px;
     }
     #operatorQuery {
-      font-size: 16px;
+      font-size: var(--text-body);
     }
     .operatorLinks {
       margin-block-start: 6px;

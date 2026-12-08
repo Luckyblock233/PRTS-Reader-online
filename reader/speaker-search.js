@@ -1,4 +1,5 @@
 import { readData } from './static-data.js';
+import { createIcon, decorateControl, decorateDisclosure } from './ui-controls.js';
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -26,14 +27,14 @@ export function renderSpeakerResults(results, catalog, speaker, navigate) {
     const chapters = groups.get(event.id);
     if (!chapters) continue;
     const group = element('details', undefined, 'speakerGroup');
-    group.append(element('summary', `${event.name} · ${chapters.length} 篇`));
+    group.append(decorateDisclosure(element('summary', `${event.name} · ${chapters.length} 篇`)));
     for (const chapter of chapters) {
       const details = element('details', undefined, 'speakerChapter');
       const title = [chapter.code, chapter.title, chapter.tag].filter(Boolean).join(' · ');
       const status = element('p', '', 'speakerStatus');
       status.setAttribute('role', 'status');
       const body = element('div', undefined, 'speakerChapterLines');
-      details.append(element('summary', title), status, body);
+      details.append(decorateDisclosure(element('summary', title)), status, body);
       group.append(details);
 
       let loading = false;
@@ -51,14 +52,13 @@ export function renderSpeakerResults(results, catalog, speaker, navigate) {
           for (const line of lines) {
             const button = element('button', undefined, 'speakerLine');
             button.type = 'button';
-            button.append(
-              element('span', line.text.replace(/<[^>]*>/g, ''), 'speakerQuote'),
-              element(
-                'span',
-                `#${line.index} · 源行 ${line.sourceId ?? '—'} · 回到原文 →`,
-                'speakerLineMeta',
-              ),
+            const meta = element(
+              'span',
+              `#${line.index} · 源行 ${line.sourceId ?? '—'} · 回到原文`,
+              'speakerLineMeta uiLink',
             );
+            meta.append(createIcon('arrow-up-right'));
+            button.append(element('span', line.text.replace(/<[^>]*>/g, ''), 'speakerQuote'), meta);
             button.onclick = () => navigate(chapter.id, line.index, speaker, button);
             body.append(button);
           }
@@ -67,6 +67,7 @@ export function renderSpeakerResults(results, catalog, speaker, navigate) {
           if (!results.contains(details)) return;
           status.textContent = `读取失败：${error.message}`;
           const retry = element('button', '重试读取台词');
+          decorateControl(retry, 'refresh-cw');
           retry.type = 'button';
           retry.onclick = load;
           body.append(retry);

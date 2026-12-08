@@ -1,4 +1,5 @@
 import { search, context } from './static-search.js';
+import { createIcon, decorateControl, decorateDisclosure, setControlLabel } from './ui-controls.js';
 const $ = (id) => document.getElementById(id);
 let corpusSnapshot = '';
 export function setSearchSnapshot(snapshot) {
@@ -32,10 +33,12 @@ export function initCorpusSearch(navigate) {
     pages = 1;
   function contextPanel(record, query, snapshot) {
     const details = node('details', undefined, 'searchContext');
-    details.append(node('summary', '展开命中行前后文'));
+    details.append(decorateDisclosure(node('summary', '展开命中行前后文')));
     const status = node('p', '展开后读取前后各 3 条可读记录；保留分支标记。', 'hint');
     const body = node('div', undefined, 'contextBody');
     const more = node('button', '更多上下文（前后各 8 条）', 'contextMore');
+    more.type = 'button';
+    decorateControl(more, 'list-plus');
     more.hidden = true;
     details.append(status, body, more);
     let loaded = false,
@@ -88,11 +91,11 @@ export function initCorpusSearch(navigate) {
         status.textContent = `前 ${data.beforeCount} 条 / 后 ${data.afterCount} 条 · 按源文件顺序展示，分支不代表全部实际发生。点击任一行回到正文。`;
         nextRadius = radius < 8 ? 8 : 20;
         more.hidden = radius >= 20 || (!data.hasEarlier && !data.hasLater);
-        more.textContent = `更多上下文（前后各 ${nextRadius} 条）`;
+        setControlLabel(more, `更多上下文（前后各 ${nextRadius} 条）`);
       } catch (error) {
         status.textContent = '上下文读取失败：' + error.message;
         more.hidden = false;
-        more.textContent = '重试读取上下文';
+        setControlLabel(more, '重试读取上下文');
         nextRadius = radius;
       } finally {
         busy = false;
@@ -168,9 +171,13 @@ export function initCorpusSearch(navigate) {
           previousChapter = record.chapter;
         }
         const button = node('button', undefined, 'result');
-        button.append(
+        button.type = 'button';
+        const resultHead = node('span', undefined, 'resultHead');
+        resultHead.append(
           node('small', `段落 #${record.index} · 源行 ${record.sourceId ?? '—'} · ${record.kind}`),
+          createIcon('arrow-up-right'),
         );
+        button.append(resultHead);
         const speaker = node('strong');
         highlighted(speaker, record.speaker || '无发言标签', active.q);
         button.append(speaker);

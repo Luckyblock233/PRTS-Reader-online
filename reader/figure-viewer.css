@@ -66,12 +66,14 @@ dialog.figureViewer {
   background: transparent;
 }
 .figureViewer :is(button, summary, a) {
-  display: inline-grid;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: 44px;
-  place-items: center;
   padding: 4px 10px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--control-radius);
   color: var(--viewer-ink);
   background: transparent;
   text-decoration: none;
@@ -100,8 +102,7 @@ dialog.figureViewer {
 }
 #figureViewerClose {
   min-width: 44px;
-  font-size: 25px;
-  line-height: 1;
+  padding: 0;
 }
 #figureViewerSource {
   position: absolute;
@@ -189,9 +190,6 @@ dialog.figureViewer {
   min-height: 44px;
   border-radius: 0;
 }
-.figureViewerZoom :is(#figureZoomOut, #figureZoomIn) {
-  font-size: 20px;
-}
 #figureZoomLabel {
   display: grid;
   min-width: 54px;
@@ -210,6 +208,10 @@ dialog.figureViewer {
   }
   .figureViewerActions :is(button, summary, a) {
     padding-inline: 7px;
+  }
+  .figureViewerZoom > button {
+    gap: 4px;
+    padding-inline: 6px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

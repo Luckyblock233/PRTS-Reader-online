@@ -1,5 +1,7 @@
 ---
 import SiteLayout from './SiteLayout.astro';
+import { ArrowUp, ArrowLeft, ChevronRight } from '@lucide/astro';
+import { sitePath } from '../lib/routes.js';
 interface Props {
   page: 'acknowledgements';
   title: string;
@@ -11,12 +13,15 @@ const { page, title, description, eyebrow, headings } = Astro.props;
 ---
 
 <SiteLayout page={page} title={title} description={description}>
-  <main class="documentPage pageShell">
+  <main id="documentTop" class="documentPage pageShell">
     <aside class="documentContents" aria-label="本页目录">
       <p class="contentsLabel">本页目录</p>
       <nav aria-label="致谢章节">
         {headings.map(({ slug, text }) => (
-          <a href={`#${slug}`}>{text}</a>
+          <a class="documentSectionLink" href={`#${slug}`}>
+            <span>{text}</span>
+            <ChevronRight class="uiIcon" />
+          </a>
         ))}
       </nav>
     </aside>
@@ -25,10 +30,50 @@ const { page, title, description, eyebrow, headings } = Astro.props;
       <div class="prose">
         <slot />
       </div>
+      <footer class="documentActions">
+        <a class="button" href={sitePath()}>
+          <ArrowLeft class="uiIcon" />
+          <span>返回首页</span>
+        </a>
+        <a class="uiLink" href="#documentTop">
+          <ArrowUp class="uiIcon" />
+          <span>回到顶部</span>
+        </a>
+      </footer>
     </article>
   </main>
 </SiteLayout>
 <style>
+  .documentContents .documentSectionLink {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    border-radius: var(--control-radius);
+  }
+  .documentSectionLink :global(.uiIcon) {
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+  }
+  #documentTop {
+    scroll-margin-top: var(--app-header-height);
+  }
+  .documentActions :is(.button, .uiLink) {
+    min-height: 44px;
+  }
+  .documentActions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
   .documentPage {
     display: grid;
     grid-template-columns: 190px minmax(0, 1fr);

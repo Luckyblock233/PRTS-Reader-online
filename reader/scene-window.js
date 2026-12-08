@@ -1,3 +1,5 @@
+import { setControlLabel } from './ui-controls.js';
+
 const $ = (id) => document.getElementById(id);
 const storageKey = 'terra-scene-window-v1';
 const widthStep = 56;
@@ -87,8 +89,9 @@ export function initSceneWindow({ panel, workspace, changeReadingLayout, onGeome
   function applyPlacement() {
     panel.toggleAttribute('data-floating', floating);
     sizes.hidden = grip.hidden = !floating;
-    placement.textContent = floating ? '置顶' : '浮窗';
+    setControlLabel(placement, floating ? '置顶' : '浮窗');
     placement.title = floating ? '固定到正文上方' : '以浮窗显示场景';
+    placement.setAttribute('aria-label', placement.title);
     render();
   }
 

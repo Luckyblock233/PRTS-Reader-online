@@ -1,55 +1,80 @@
 ---
 import { sitePath } from '../lib/routes.js';
+import { Search, Sun, Moon, House, BookOpen, Users, Heart, ArrowRight } from '@lucide/astro';
+import SearchField from './ui/SearchField.astro';
+import BrandMark from './ui/BrandMark.astro';
 interface Props {
-  currentPage: 'reader' | 'operators' | 'acknowledgements';
+  currentPage: 'home' | 'reader' | 'operators' | 'acknowledgements';
 }
 const { currentPage } = Astro.props;
 const links = [
-  { page: 'home', id: 'homeNav', label: '首页', path: '' },
-  { page: 'reader', id: 'readerNav', label: '阅读', path: 'reader/' },
-  { page: 'operators', id: 'operatorNav', label: '干员资料', path: 'operators/' },
-  { page: 'acknowledgements', id: 'thanksNav', label: '致谢', path: 'acknowledgements/' },
+  { page: 'home', id: 'homeNav', label: '首页', path: '', icon: House },
+  { page: 'reader', id: 'readerNav', label: '阅读', path: 'reader/', icon: BookOpen },
+  { page: 'operators', id: 'operatorNav', label: '干员资料', path: 'operators/', icon: Users },
+  {
+    page: 'acknowledgements',
+    id: 'thanksNav',
+    label: '致谢',
+    path: 'acknowledgements/',
+    icon: Heart,
+  },
 ];
 ---
 
 <header class="appHeader">
   <a class="brand" href={sitePath()} aria-label="泰拉纪事首页">
-    <span class="brandMark" aria-hidden="true"></span>
-    <span>
-      泰拉纪事<small lang="en">TERRA RECORDS</small>
-    </span>
+    <BrandMark class="brandMark" />
+    <span>泰拉纪事</span>
   </a>
   <nav class="appNav" aria-label="应用导航">
-    {links.map(({ page, id, label, path }) => (
+    {links.map(({ page, id, label, path, icon: Icon }) => (
       <a id={id} href={sitePath(path)} aria-current={currentPage === page ? 'page' : undefined}>
-        {label}
+        <Icon class="uiIcon navIcon" />
+        <span>{label}</span>
       </a>
     ))}
   </nav>
-  <form
-    id="topSearchForm"
-    class="topSearch"
-    role="search"
-    action={sitePath('reader/')}
-    method="get"
+  {currentPage !== 'home' && (
+    <form
+      id="topSearchForm"
+      class="topSearch"
+      role="search"
+      action={sitePath('reader/')}
+      method="get"
+    >
+      <SearchField
+        id="topSearchQuery"
+        name="q"
+        type="search"
+        aria-label="全文检索关键词"
+        placeholder="检索剧情或发言"
+        maxlength="80"
+      />
+      <button id="openGlobalSearch" class="uiButton" type="submit">
+        <span>全文检索</span>
+        <ArrowRight class="uiIcon" />
+      </button>
+    </form>
+  )}
+  {currentPage !== 'home' && (
+    <a
+      class="mobileSearch iconButton"
+      href={`${sitePath('reader/')}#search`}
+      aria-label="全文检索"
+      title="全文检索"
+    >
+      <Search class="uiIcon" />
+    </a>
+  )}
+  <button
+    id="themeToggle"
+    class="iconButton"
+    type="button"
+    aria-label="切换到白天模式"
+    title="切换到白天模式"
   >
-    <input
-      id="topSearchQuery"
-      name="q"
-      type="search"
-      aria-label="全文检索关键词"
-      placeholder="检索剧情或发言"
-      maxlength="80"
-    />
-    <button id="openGlobalSearch" type="submit">
-      全文检索
-    </button>
-  </form>
-  <a class="mobileSearch" href={`${sitePath('reader/')}#search`}>
-    检索
-  </a>
-  <button id="themeToggle" type="button" aria-label="切换到夜间模式">
-    ☾
+    <Sun class="uiIcon themeSun" />
+    <Moon class="uiIcon themeMoon" />
   </button>
 </header>
 <script>
@@ -65,8 +90,8 @@ const links = [
     height: var(--app-header-size);
     display: flex;
     align-items: center;
-    gap: clamp(14px, 3vw, 44px);
-    padding: 0 clamp(14px, 4vw, 58px);
+    gap: 24px;
+    padding: 0 max(24px, calc((100vw - 1160px) / 2));
     border-bottom: 1px solid var(--border);
     background: var(--header);
     font-family: var(--ui-font);
@@ -90,48 +115,31 @@ const links = [
     color: var(--text);
     text-decoration: none;
     white-space: nowrap;
-    font: 750 18px / 1.15 var(--display-font);
-    letter-spacing: 0.08em;
+    font: 750 24px / 1.15 var(--display-font);
+    letter-spacing: -0.035em;
   }
-  .brandMark {
-    flex: 0 0 22px;
+  :global(.brandMark) {
+    width: 22px;
     height: 22px;
-    background: currentColor;
     color: var(--accent);
-    clip-path: polygon(
-      0 45%,
-      45% 0,
-      70% 0,
-      0 70%,
-      0 45%,
-      53% 100%,
-      30% 100%,
-      100% 30%,
-      100% 55%,
-      53% 100%
-    );
-  }
-  .brand small {
-    display: block;
-    margin-top: 4px;
-    font-size: 9px;
-    font-family: var(--mono-font);
-    letter-spacing: 0.15em;
-    color: var(--muted);
   }
   .appNav {
     display: flex;
     align-items: center;
     height: 100%;
     gap: 2px;
+    margin-inline-end: auto;
   }
   .appNav a {
     position: relative;
     display: flex;
     align-items: center;
+    gap: 7px;
     color: var(--muted);
     text-decoration: none;
     padding-inline: 13px;
+    height: 100%;
+    font-size: var(--text-sm);
     white-space: nowrap;
   }
   .appNav a:hover,
@@ -154,10 +162,10 @@ const links = [
     flex: 1;
     margin-left: auto;
   }
-  .topSearch input {
+  .topSearch :global(input) {
     border-radius: var(--corner) 0 0 var(--corner);
     min-width: 0;
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
   .topSearch button {
     border-radius: 0 var(--corner) var(--corner) 0;
@@ -170,82 +178,88 @@ const links = [
   }
   #themeToggle {
     flex-shrink: 0;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     padding: 0;
   }
   @media (max-width: 1150px) {
-    .brand small {
-      display: none;
-    }
     .appHeader {
-      gap: 10px;
+      gap: 16px;
       padding-inline: 18px;
     }
   }
   @media (max-width: 850px) {
+    .appNav :global(.navIcon) {
+      display: none;
+    }
     .appHeader {
       flex-wrap: nowrap;
-      gap: 5px;
-      padding-inline: 10px;
-      overflow-x: auto;
-      scrollbar-width: none;
+      gap: 8px;
+      padding-inline: 16px;
     }
     .brand {
       flex: 1 0 auto;
       gap: 5px;
-      font-size: 14px;
+      font-size: 20px;
       letter-spacing: 0;
     }
-    .brandMark {
-      flex-basis: 13px;
-      height: 13px;
+    .brand :global(.brandMark) {
+      display: none;
     }
     .appNav {
       flex-shrink: 0;
     }
     .appNav a {
-      font-size: 12px;
-      padding-inline: 7px;
+      font-size: var(--text-sm);
+      padding-inline: 8px;
     }
     .appNav a[aria-current]::after {
       inset-inline: 7px;
     }
     #themeToggle {
-      width: 29px;
-      height: 29px;
+      width: 44px;
+      height: 44px;
     }
     .topSearch {
       display: none;
     }
     .mobileSearch {
-      display: block;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
-      padding: 6px;
+      width: 44px;
+      min-height: 44px;
       color: var(--text);
-      font-size: 12px;
+      font-size: var(--text-sm);
       text-decoration: none;
     }
   }
   @media (max-width: 500px) {
-    .brand {
-      font-size: 13px;
-      letter-spacing: 0;
+    #homeNav {
+      display: none;
+    }
+    .appHeader {
+      gap: 4px;
+      padding-inline: 8px;
     }
     .appNav {
       gap: 0;
     }
     .appNav a {
-      font-size: 11px;
+      font-size: var(--text-sm);
     }
   }
   @media (max-width: 380px) {
+    #thanksNav {
+      display: none;
+    }
     .appHeader {
       gap: 4px;
       padding-inline: 8px;
     }
     .brand {
-      font-size: 12px;
+      font-size: 18px;
     }
     .appNav a {
       padding-inline: 5px;

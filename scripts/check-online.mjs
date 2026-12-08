@@ -17,6 +17,15 @@ for (const [name, html] of Object.entries(pages)) {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, `${name}: duplicate component IDs`);
   assert.ok(ids.includes('themeToggle'), `${name}: missing theme control`);
+  for (const [, attributes, content] of html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
+    const label = attributes.match(/\bid="([^"]+)"/)?.[1] ?? content.replace(/<[^>]*>/g, '').trim();
+    assert.match(attributes, /\btype="(?:button|submit|reset)"/, `${name}: missing type on ${label}`);
+    assert.match(content, /<svg\b[^>]*\baria-hidden="true"/, `${name}: missing SVG on ${label}`);
+    assert.ok(
+      /\baria-(?:label|labelledby)="[^"]+"/.test(attributes) || content.replace(/<[^>]*>/g, '').trim(),
+      `${name}: missing accessible label on ${label}`,
+    );
+  }
   for (const id of ['homeNav', 'readerNav', 'operatorNav', 'thanksNav', 'topSearchForm']) {
     assert.equal(ids.includes(id), name !== 'home', `${name}: unexpected #${id} presence`);
   }
@@ -155,6 +164,7 @@ for (const file of [
   'reader/operator-library.js',
   'reader/operator-card.js',
   'reader/record-reader.js',
+  'reader/operator-filters.js',
   'reader/speaker-search.js',
   'reader/features.js',
   'reader/figure-viewer.js',

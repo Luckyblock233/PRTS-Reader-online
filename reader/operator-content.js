@@ -1,3 +1,5 @@
+import { createIcon } from './ui-controls.js';
+
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -16,7 +18,9 @@ function appendEntry(section, entry, forms) {
   body.append(element('p', 'operatorNarrative', entry.text));
   if (entry.pointer) {
     const source = element('details', 'operatorSource');
-    source.append(element('summary', '', '源记录位置'), element('code', '', entry.pointer));
+    const summary = element('summary', 'uiDisclosure');
+    summary.append(element('span', '', '源记录位置'), createIcon('chevron-down'));
+    source.append(summary, element('code', '', entry.pointer));
     body.append(source);
   }
   section.append(body);
@@ -27,8 +31,8 @@ function appendRecord(fragment, label, forms) {
   record.open = !fragment.hasChildNodes();
   const heading = element('span', 'operatorRecordHeading', label);
   if (forms.length) heading.append(element('small', 'operatorRecordMeta', forms.join('、')));
-  const summary = element('summary', 'operatorRecordTitle');
-  summary.append(heading);
+  const summary = element('summary', 'operatorRecordTitle uiDisclosure');
+  summary.append(heading, createIcon('chevron-down'));
   const entries = element('div', 'operatorRecordBody');
   record.append(summary, entries);
   fragment.append(record);

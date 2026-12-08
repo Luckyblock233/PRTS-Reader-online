@@ -35,6 +35,7 @@ export function initOperatorPreview(openImage) {
   const preview = document.getElementById('operatorPreview');
   const portrait = document.getElementById('operatorPreviewPortrait');
   const thumbnail = document.getElementById('operatorPreviewOpen');
+  const imageSlot = document.getElementById('operatorPreviewImage');
   const caption = document.getElementById('operatorPreviewCaption');
   const variants = document.getElementById('operatorPreviewForms');
   let imageDetails;
@@ -44,7 +45,7 @@ export function initOperatorPreview(openImage) {
   function clear() {
     revision++;
     preview.hidden = portrait.hidden = variants.hidden = true;
-    thumbnail.replaceChildren();
+    imageSlot.replaceChildren();
     imageDetails = undefined;
     variants.textContent = '';
   }
@@ -76,7 +77,7 @@ export function initOperatorPreview(openImage) {
           sourceId: sourceLine?.sourceId,
         };
         thumbnail.setAttribute('aria-label', `放大查看${name}`);
-        thumbnail.replaceChildren(image);
+        imageSlot.replaceChildren(image);
         caption.textContent = sourceLine && sourceLine === line ? '本句立绘' : '剧情立绘';
         preview.hidden = portrait.hidden = false;
       },

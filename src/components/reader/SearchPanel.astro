@@ -1,3 +1,8 @@
+---
+import SearchField from '../ui/SearchField.astro';
+import { Search, ChevronLeft, ChevronRight } from '@lucide/astro';
+---
+
 <section id="searchView" class="appPage" hidden aria-labelledby="searchTitle">
   <div class="searchPageHead">
     <h1 id="searchTitle" tabindex="-1">
@@ -8,7 +13,7 @@
     <div class="corpusForm">
       <label>
         全库关键词
-        <input id="globalQuery" placeholder="输入关键词…" maxlength="100" />
+        <SearchField id="globalQuery" placeholder="输入关键词…" maxlength="100" />
       </label>
       <label>
         检索字段
@@ -18,8 +23,9 @@
           <option value="speaker">仅发言标签</option>
         </select>
       </label>
-      <button id="searchGo" class="primary">
-        查询全库
+      <button id="searchGo" class="primary uiButton" type="button">
+        <Search class="uiIcon" />
+        <span>查询全库</span>
       </button>
       <span id="searchStatus" class="hint" role="status">
         输入关键词可查找对白、发言标签和剧情选项。
@@ -34,12 +40,14 @@
         </select>
       </label>
       <div class="searchPager">
-        <button id="searchPrev" disabled>
-          ← 上一页
+        <button id="searchPrev" class="uiButton" type="button" disabled>
+          <ChevronLeft class="uiIcon" />
+          <span>上一页</span>
         </button>
         <span id="searchPage">—</span>
-        <button id="searchNext" disabled>
-          下一页 →
+        <button id="searchNext" class="uiButton" type="button" disabled>
+          <span>下一页</span>
+          <ChevronRight class="uiIcon" />
         </button>
       </div>
     </div>

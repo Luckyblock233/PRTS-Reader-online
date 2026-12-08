@@ -1,0 +1,16 @@
+---
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<svg
+  class:list={['uiIcon', className]}
+  viewBox="0 0 20 20"
+  fill="currentColor"
+  aria-hidden="true"
+  focusable="false"
+>
+  <path d="M0 9 9 0h5L0 14Zm10.6 11H6L20 6v5Z"></path>
+</svg>

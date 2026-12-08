@@ -1,4 +1,5 @@
 ---
+import { ChevronDown, ExternalLink, Minus, Plus, Scan, Focus, X } from '@lucide/astro';
 import '../../../reader/figure-viewer.css';
 ---
 
@@ -7,20 +8,25 @@ import '../../../reader/figure-viewer.css';
     <h2 id="figureViewerTitle">图片查看器</h2>
     <div class="figureViewerActions">
       <details id="figureViewerTrace" hidden>
-        <summary>出处</summary>
+        <summary class="uiDisclosure">
+          <span>出处</span>
+          <ChevronDown class="uiIcon" />
+        </summary>
         <p id="figureViewerSource"></p>
       </details>
-      <a id="figureViewerOriginal" target="_blank" rel="noopener noreferrer">
-        原图 <span aria-hidden="true">↗</span>
+      <a id="figureViewerOriginal" class="uiLink" target="_blank" rel="noopener noreferrer">
+        <span>原图</span>
+        <ExternalLink class="uiIcon" />
       </a>
       <button
         id="figureViewerClose"
+        class="iconButton"
         type="button"
         aria-label="关闭图片查看器"
         title="关闭（Esc）"
         autofocus
       >
-        <span aria-hidden="true">×</span>
+        <X class="uiIcon" />
       </button>
     </div>
   </header>
@@ -37,20 +43,43 @@ import '../../../reader/figure-viewer.css';
   </div>
   <footer class="figureViewerDock">
     <div class="figureViewerZoom" role="group" aria-label="图片缩放">
-      <button id="figureZoomOut" type="button" aria-label="缩小图片" title="缩小（−）" disabled>
-        −
+      <button
+        id="figureZoomOut"
+        class="iconButton"
+        type="button"
+        aria-label="缩小图片"
+        title="缩小（−）"
+        disabled
+      >
+        <Minus class="uiIcon" />
       </button>
       <output id="figureZoomLabel" aria-live="polite">
         —
       </output>
-      <button id="figureZoomIn" type="button" aria-label="放大图片" title="放大（＋）" disabled>
-        ＋
+      <button
+        id="figureZoomIn"
+        class="iconButton"
+        type="button"
+        aria-label="放大图片"
+        title="放大（＋）"
+        disabled
+      >
+        <Plus class="uiIcon" />
       </button>
-      <button id="figureZoomFit" type="button" disabled>
-        适应窗口
+      <button id="figureZoomFit" class="uiButton" type="button" disabled>
+        <Scan class="uiIcon" />
+        <span>适应窗口</span>
       </button>
-      <button id="figureZoomOriginal" type="button" aria-label="原始尺寸" title="原始尺寸" disabled>
-        1:1
+      <button
+        id="figureZoomOriginal"
+        class="uiButton"
+        type="button"
+        aria-label="原始尺寸 1 比 1"
+        title="原始尺寸"
+        disabled
+      >
+        <Focus class="uiIcon" />
+        <span>1:1</span>
       </button>
     </div>
   </footer>

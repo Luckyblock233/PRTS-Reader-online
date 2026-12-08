@@ -2,12 +2,21 @@
 import ScenePreview from './ScenePreview.astro';
 import { sitePath } from '../../lib/routes.js';
 const coverArt = sitePath('visuals/archive-frontier.jpg');
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  X,
+  RotateCcw,
+} from '@lucide/astro';
 ---
 
 <div class="readerHeader">
   <div class="readerHeaderBody">
     <button id="backToSearch" type="button" class="returnToResults" hidden>
-      <span aria-hidden="true">←</span> 返回搜索结果
+      <ArrowLeft class="uiIcon" /> 返回搜索结果
     </button>
     <div id="readerTools">
       <div class="readerDock">
@@ -20,9 +29,7 @@ const coverArt = sitePath('visuals/archive-frontier.jpg');
         <div id="readerPagingHome">
           <div class="readerPaging" id="readerPaging" role="group" aria-label="同组切换">
             <button id="prev" type="button" aria-label="上一篇" disabled>
-              <span class="readerDirection" aria-hidden="true">
-                ‹
-              </span>
+              <ChevronLeft class="uiIcon" />
               <span class="readerPagingLabel" aria-hidden="true">
                 上篇
               </span>
@@ -31,9 +38,7 @@ const coverArt = sitePath('visuals/archive-frontier.jpg');
               <span class="readerPagingLabel" aria-hidden="true">
                 下篇
               </span>
-              <span class="readerDirection" aria-hidden="true">
-                ›
-              </span>
+              <ChevronRight class="uiIcon" />
             </button>
           </div>
         </div>
@@ -45,7 +50,7 @@ const coverArt = sitePath('visuals/archive-frontier.jpg');
             aria-controls="readerFindPanel"
             aria-expanded="false"
           >
-            <span class="readerSearchIcon" aria-hidden="true"></span>
+            <Search class="uiIcon" />
             <span aria-hidden="true">查找</span>
           </button>
         </div>
@@ -54,14 +59,15 @@ const coverArt = sitePath('visuals/archive-frontier.jpg');
     <div id="readerFindPanel" class="readerFindPanel" role="search" aria-label="篇内查找" hidden>
       <label for="find">篇内查找</label>
       <input id="find" type="search" autocomplete="off" />
-      <button id="readerFindClose" type="button" aria-label="关闭篇内查找">
-        收起
+      <button id="readerFindClose" class="iconButton" type="button" aria-label="关闭篇内查找">
+        <X class="uiIcon" />
       </button>
     </div>
     <div id="readerFilterBar" class="readerFilterBar" hidden>
       <p id="filterStatus" class="hint" role="status"></p>
-      <button id="readerResetView" type="button">
-        恢复正文
+      <button id="readerResetView" class="uiButton" type="button">
+        <RotateCcw class="uiIcon" />
+        <span>恢复正文</span>
       </button>
     </div>
     <ScenePreview />
@@ -75,11 +81,17 @@ const coverArt = sitePath('visuals/archive-frontier.jpg');
     </div>
   </header>
   <details id="notice" class="notice" hidden>
-    <summary id="noticeTitle"></summary>
+    <summary class="uiDisclosure">
+      <span id="noticeTitle"></span>
+      <ChevronDown class="uiIcon" />
+    </summary>
     <p id="noticeDetail"></p>
   </details>
   <details id="brief">
-    <summary>简介与 LLM 生成摘要（可能剧透）</summary>
+    <summary class="uiDisclosure">
+      <span>简介与 LLM 生成摘要（可能剧透）</span>
+      <ChevronDown class="uiIcon" />
+    </summary>
     <h4>游戏简介 · storyInfo</h4>
     <p id="briefText"></p>
     <h4>数据来源上游 LLM 生成摘要 · 不作为原文事实</h4>
@@ -87,8 +99,9 @@ const coverArt = sitePath('visuals/archive-frontier.jpg');
   </details>
   <div id="searchHighlightBar" class="searchHighlightBar" hidden>
     <span id="searchHighlightLabel"></span>
-    <button id="clearSearchHighlight" type="button">
-      清除关键词高亮
+    <button id="clearSearchHighlight" class="uiButton" type="button">
+      <X class="uiIcon" />
+      <span>清除关键词高亮</span>
     </button>
   </div>
   <section id="content" aria-live="polite">

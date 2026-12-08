@@ -23,6 +23,7 @@
     "prettier-plugin-astro": "1.1.2"
   },
   "dependencies": {
+    "@lucide/astro": "1.87.0",
     "astro": "7.4.4"
   }
 }

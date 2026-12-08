@@ -4,6 +4,7 @@ import { initOperatorFilters } from './operator-filters.js';
 import { renderSpeakerResults } from './speaker-search.js';
 import { readData } from './static-data.js';
 import { operatorPagePath, operatorPageRoute, sitePath } from '../src/lib/routes.js';
+import { createIcon, decorateControl } from './ui-controls.js';
 
 const $ = (id) => document.getElementById(id);
 const profiles = new Map();
@@ -60,6 +61,16 @@ function operatorLinks(operator, hasSpeechLink, open) {
     const link = document.createElement('a');
     link.href = operatorPagePath(operator.id, kind);
     link.textContent = sectionNames[kind];
+    decorateControl(
+      link,
+      {
+        archive: 'file-text',
+        modules: 'layers',
+        records: 'notebook-pen',
+        speech: 'message-square',
+      }[kind],
+    );
+    link.append(createIcon('chevron-right'));
     link.dataset.section = kind;
     bindOperatorLink(link, () => open(kind));
     links.push(link);
@@ -164,7 +175,7 @@ export function initOperatorLibrary(
         names.get(operator.name) > 1 && operator.id,
       ];
       available.textContent = sources.filter(Boolean).join(' · ');
-      link.append(name, available);
+      link.append(name, available, createIcon('chevron-right'));
       bindOperatorLink(link, () => openRecord(operator.id, link));
       row.append(link);
       return row;
@@ -237,6 +248,7 @@ export function initOperatorLibrary(
       const retry = document.createElement('button');
       retry.type = 'button';
       retry.textContent = '重试读取资料';
+      decorateControl(retry, 'refresh-cw');
       retry.onclick = () => {
         body.replaceChildren();
         renderDetail(operator, kind, ticket);
@@ -262,10 +274,12 @@ export function initOperatorLibrary(
       const link = document.createElement('a');
       const parts = records.filter((record) => record.title === chapter.title);
       link.href = sitePath(`reader/#${chapter.id}`);
-      link.textContent =
+      const title = document.createElement('span');
+      title.textContent =
         parts.length > 1
           ? `${chapter.title}（第 ${parts.indexOf(chapter) + 1} 篇）`
           : chapter.title;
+      link.append(title, createIcon('chevron-right'));
       if (readRecord) {
         link.setAttribute('aria-haspopup', 'dialog');
         link.setAttribute('aria-controls', 'recordReader');
@@ -387,6 +401,8 @@ export function initOperatorLibrary(
       const history = document.createElement('button');
       history.type = 'button';
       history.textContent = sectionNames.speech;
+      decorateControl(history, 'message-square');
+      history.append(createIcon('chevron-right'));
       history.setAttribute('aria-controls', 'operatorSpeech');
       history.onclick = () => showSection('speech');
       links.push(history);

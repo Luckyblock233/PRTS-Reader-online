@@ -44,19 +44,17 @@
       function render() {
         const light = prefs.theme === 'light';
         const themeAction = light ? '切换到夜间模式' : '切换到白天模式';
-        const themeIcon = light ? '☾' : '☀';
         for (const button of themeButtons) {
-          if (button.hasAttribute('data-theme-static')) button.title = themeAction;
-          else
-            button.textContent = button.hasAttribute('data-theme-text') ? themeAction : themeIcon;
+          const label = button.querySelector('[data-theme-label]');
+          if (label && !button.hasAttribute('data-theme-static')) label.textContent = themeAction;
           button.setAttribute('aria-label', themeAction);
+          button.title = themeAction;
         }
         // Shared pages have theme controls; reading controls exist only on /reader/.
         if (!$('readingFont')) return;
         $('readingFont').value = prefs.font;
         $('lineSpacing').value = prefs.spacing;
-        $('compactToggle').setAttribute('aria-pressed', String(prefs.density === 'compact'));
-        $('compactToggle').textContent = prefs.density === 'compact' ? '✓ 紧凑模式' : '紧凑模式';
+        $('compactToggle').setAttribute('aria-checked', String(prefs.density === 'compact'));
         $('size').value = prefs.size;
       }
       function update(name, value) {

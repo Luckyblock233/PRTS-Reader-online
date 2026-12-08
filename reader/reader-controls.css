@@ -94,7 +94,7 @@
   min-width: 0;
   margin: 0;
   color: var(--text);
-  font: 680 15px / 1.5 var(--display-font);
+  font: 680 var(--text-body) / 1.5 var(--display-font);
   white-space: nowrap;
 }
 
@@ -112,7 +112,8 @@
 .readerPaging {
   display: flex;
   align-items: stretch;
-  border-block: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
   background: var(--field);
 }
 
@@ -127,49 +128,28 @@
   padding: 3px 10px;
   border: 0;
   background: transparent;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .readerPaging > #prev {
   border-inline-end: 1px solid var(--border);
 }
 
-.readerPaging > #next:enabled {
-  color: var(--accent);
-  background: linear-gradient(115deg, transparent, var(--active));
+.readerPaging > #prev {
+  border-radius: var(--control-radius) 0 0 var(--control-radius);
+}
+.readerPaging > #next {
+  border-radius: 0 var(--control-radius) var(--control-radius) 0;
 }
 
 .readerPaging > button:enabled:hover,
 #readerFindToggle:hover,
 #readerFindToggle[aria-expanded='true'],
-#readerView:has(#find:not(:placeholder-shown)) #readerFindToggle,
+#readerFindToggle[data-query-active],
 #mobileReaderBar > button:hover,
 #mobileReaderBar > button[aria-expanded='true'] {
   color: var(--accent);
   background: var(--active);
-}
-
-.readerDirection {
-  display: block;
-  font: 21px / 1 var(--mono-font);
-}
-
-.readerSearchIcon {
-  position: relative;
-  width: 10px;
-  height: 10px;
-  margin-inline-end: 3px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-}
-
-.readerSearchIcon::after {
-  position: absolute;
-  inset: auto -3px -2px auto;
-  width: 5px;
-  border-bottom: 1px solid currentColor;
-  transform: rotate(45deg);
-  content: '';
 }
 
 #readerView #catalogToggle {
@@ -178,45 +158,40 @@
   justify-content: center;
   gap: 8px;
   width: 100%;
-  min-height: 46px;
+  min-height: 44px;
   padding: 6px 9px;
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--bg);
-  font: 750 14px / 1.25 var(--display-font);
+  border: 1px solid transparent;
+  background: var(--active);
+  color: var(--accent);
+  font: 650 var(--text-sm) / 1.5 var(--display-font);
 }
 
 #readerView #catalogToggle:enabled:hover {
-  background: color-mix(in srgb, var(--accent) 86%, var(--text));
+  border-color: var(--line-accent);
+  background: color-mix(in srgb, var(--active) 90%, var(--accent));
 }
 
 #readerView:not([data-rail='collapsed']) #readerCatalogHome #catalogToggle {
   justify-content: flex-start;
-  min-height: 51px;
-  padding-inline: 11px;
-  font-size: 16px;
+  gap: 10px;
+  padding-inline: 10px;
 }
 
-#readerView:not([data-rail='collapsed']) #readerCatalogHome #catalogToggle::after {
-  width: 7px;
-  height: 7px;
+#readerCatalogHome .catalogChevron {
+  width: 16px;
+  height: 16px;
   margin-inline-start: auto;
-  margin-inline-end: 3px;
-  border-block-start: 1px solid currentColor;
-  border-inline-end: 1px solid currentColor;
-  transform: rotate(45deg);
-  content: '';
 }
 
 .catalogCompactLabel,
 #readerView[data-rail='collapsed'] #readerCatalogHome .catalogLabel,
-:root[data-focus='on'] #readerCatalogHome .catalogLabel,
+#readerView[data-rail='collapsed'] #readerCatalogHome .catalogChevron,
+#mobileReaderBar .catalogChevron,
 #mobileReaderBar .catalogLabel {
   display: none;
 }
 
 #readerView[data-rail='collapsed'] #readerCatalogHome .catalogCompactLabel,
-:root[data-focus='on'] #readerCatalogHome .catalogCompactLabel,
 #mobileReaderBar .catalogCompactLabel {
   display: inline;
 }
@@ -226,40 +201,23 @@
   gap: 4px;
   min-height: 50px;
   padding-inline: 2px;
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 
-:root[data-focus='on'] #readerView:not([data-rail='collapsed']) #readerCatalogHome #catalogToggle {
-  gap: 5px;
-  padding-inline: 6px;
-  font-size: 12px;
+#readerRailToggle .railExpandIcon,
+#readerRailToggle .railMobileToggleIcon,
+#readerRailToggle[aria-expanded='false'] .railCollapseIcon {
+  display: none;
 }
-
-.catalogIcon {
-  flex: none;
-  width: 15px;
-  height: 10px;
-  border-block: 1px solid currentColor;
-}
-
-.catalogIcon::after {
+#readerRailToggle[aria-expanded='false'] .railExpandIcon {
   display: block;
-  width: 10px;
-  margin-top: 3px;
-  border-top: 1px solid currentColor;
-  content: '';
 }
 
-.railChevron {
-  width: 7px;
-  height: 7px;
-  border-inline-start: 1px solid currentColor;
-  border-block-end: 1px solid currentColor;
-  transform: rotate(45deg);
-}
-
-#readerRailToggle[aria-expanded='false'] .railChevron {
-  transform: rotate(225deg);
+#readerView .choice > .uiButton {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: start;
 }
 
 #readerView .returnToResults {
@@ -271,7 +229,7 @@
   border: 0;
   color: var(--accent);
   background: transparent;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .readerFindPanel {
@@ -281,7 +239,8 @@
   gap: 8px 12px;
   margin-block: 2px 7px;
   padding: 8px 10px;
-  border-inline-start: 2px solid var(--accent);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
   background: var(--panel);
   animation: archive-pane-in var(--archive-slide-time) var(--archive-ease) both;
 }
@@ -295,13 +254,13 @@
   min-width: 0;
   min-height: 36px;
   padding: 5px 8px;
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 
 .readerFindPanel button {
   min-height: 36px;
   padding: 4px 9px;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .readerFilterBar {
@@ -325,7 +284,7 @@
   border: 0;
   background: transparent;
   color: var(--accent);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 #mobileReaderBar {
@@ -362,14 +321,14 @@
     pointer-events: none;
   }
   #readerView #breadcrumb {
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
   .readerFindPanel {
     gap: 7px;
     padding-inline: 7px;
   }
   .readerFindPanel input {
-    font-size: 16px;
+    font-size: var(--text-body);
   }
   .readerFindPanel input,
   .readerFindPanel button,
@@ -396,17 +355,16 @@
   #mobileReaderBar #catalogToggle {
     gap: 6px;
     min-height: 44px;
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
   #mobileReaderBar #readerRailToggle {
     border-inline-start: 1px solid var(--border);
   }
-  #mobileReaderBar .railChevron {
-    order: 1;
-    transform: rotate(135deg);
+  #mobileReaderBar #readerRailToggle :is(.railCollapseIcon, .railExpandIcon) {
+    display: none;
   }
-  #mobileReaderBar #readerRailToggle[aria-expanded='false'] .railChevron {
-    transform: rotate(-45deg);
+  #mobileReaderBar #readerRailToggle .railMobileToggleIcon {
+    display: block;
   }
   #mobileReaderBar #readerFindToggle {
     padding-inline: 8px;
@@ -426,7 +384,10 @@
     min-width: 44px;
     padding-inline: 6px;
   }
-  #mobileReaderBar #prev .readerPagingLabel {
+}
+
+@media (max-width: 375px) {
+  #mobileReaderBar .readerPagingLabel {
     display: none;
   }
 }

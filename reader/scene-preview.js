@@ -1,6 +1,7 @@
 import { readingRowFits } from './reading-session.js';
 import { initSceneCast } from './scene-cast.js';
 import { initSceneWindow } from './scene-window.js';
+import { setControlLabel } from './ui-controls.js';
 import { buildCastTimeline, speakingSlot, storyCastAt } from './story-cast.js';
 import { buildSceneTimeline, sceneArtworkAt } from './story-scene.js';
 import { loadStoryArtworkResolver, storyArtworkDetails } from './story-art.js';
@@ -157,7 +158,7 @@ export function initScenePreview({
 
   function applyMode() {
     panel.hidden = !enabled;
-    toggle.setAttribute('aria-pressed', String(enabled));
+    toggle.setAttribute('aria-checked', String(enabled));
     sceneWindow.refresh();
     art = undefined;
     resetImage(chapter ? '当前段落暂无明确画面' : '正在载入本篇…');
@@ -178,7 +179,8 @@ export function initScenePreview({
   function setPortraitMode(half) {
     cast.setHalfFraming(half);
     portraitMode.setAttribute('aria-pressed', String(half));
-    portraitMode.textContent = half ? '半身' : '全身';
+    setControlLabel(portraitMode, half ? '半身' : '全身');
+    portraitMode.setAttribute('aria-label', half ? '半身立绘，切换到全身' : '全身立绘，切换到半身');
   }
   portraitMode.onclick = () => {
     const half = portraitMode.getAttribute('aria-pressed') !== 'true';

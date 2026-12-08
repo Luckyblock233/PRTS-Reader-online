@@ -149,13 +149,22 @@ article.line:hover {
   font-size: 12px;
 }
 .fileLabel {
+  position: relative;
   cursor: pointer;
-  border: 1px dashed var(--border);
-  padding: 6px 10px;
-  display: inline-block;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--text);
+  padding: 8px 13px;
 }
-.fileLabel input {
-  display: none;
+.fileLabel:hover {
+  background: var(--hover);
+  border-color: var(--line-accent);
+  color: var(--accent);
+}
+.fileLabel:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 .noteItem,
 .result {

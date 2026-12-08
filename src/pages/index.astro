@@ -1,6 +1,17 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import SourceDialog from '../components/SourceDialog.astro';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowRight,
+  BookOpen,
+  Heart,
+  Info,
+  Sun,
+  Moon,
+  Users,
+} from '@lucide/astro';
 import { readFile } from 'node:fs/promises';
 import { sitePath } from '../lib/routes.js';
 import { formatPublishedAt } from '../lib/date.js';
@@ -35,24 +46,26 @@ const operatorStats = [
         </blockquote>
         <div class="homeActions">
           <a id="homeRead" class="button primary homePrimaryLink" href={sitePath('reader/')}>
+            <BookOpen class="uiIcon" />
             <span id="homeReadLabel">开始阅读</span>
-            <span aria-hidden="true">↗</span>
           </a>
-          <button id="themeToggle" class="homeThemeToggle" type="button" data-theme-text>
-            切换到白天模式
+          <button id="themeToggle" class="homeThemeToggle uiButton" type="button" data-theme-text>
+            <Sun class="uiIcon themeSun" />
+            <Moon class="uiIcon themeMoon" />
+            <span data-theme-label>切换到白天模式</span>
           </button>
         </div>
         <p id="homeResumeLabel">按章节或泰拉纪年选篇，阅读位置自动保存。</p>
       </div>
       <nav class="sceneFoot homeSequence" aria-label="浏览首页功能">
         <a class="sceneNext" href="#home-explore">
-          <span aria-hidden="true">↓</span> 全文检索
+          <ArrowDown class="uiIcon" /> 全文检索
         </a>
         <a class="sceneNext" href="#home-operators">
-          <span aria-hidden="true">↓</span> 干员资料
+          <ArrowDown class="uiIcon" /> 干员资料
         </a>
         <a class="sceneNext" href="#home-versions">
-          <span aria-hidden="true">↓</span> 数据与致谢
+          <ArrowDown class="uiIcon" /> 数据与致谢
         </a>
       </nav>
     </section>
@@ -85,15 +98,16 @@ const operatorStats = [
               placeholder="输入关键词…"
               maxlength="100"
             />
-            <button id="homeSearch" class="primary" type="submit">
-              检索 <span aria-hidden="true">↗</span>
+            <button id="homeSearch" class="primary uiButton" type="submit">
+              <span>检索</span>
+              <ArrowRight class="uiIcon" />
             </button>
           </div>
         </form>
       </div>
       <div class="sceneFoot">
         <a class="sceneNext" href="#home-operators">
-          <span aria-hidden="true">↓</span> 浏览干员资料
+          <ArrowDown class="uiIcon" /> 浏览干员资料
         </a>
       </div>
     </section>
@@ -113,7 +127,8 @@ const operatorStats = [
             class="button primary homePrimaryLink"
             href={sitePath('operators/')}
           >
-            打开干员资料 <span aria-hidden="true">↗</span>
+            <Users class="uiIcon" />
+            <span>打开干员资料</span>
           </a>
         </div>
         <dl class="operatorLedger" data-home-reveal="rise">
@@ -127,7 +142,7 @@ const operatorStats = [
       </div>
       <div class="sceneFoot">
         <a class="sceneNext" href="#home-versions">
-          <span aria-hidden="true">↓</span> 数据版本与致谢
+          <ArrowDown class="uiIcon" /> 数据版本与致谢
         </a>
       </div>
     </section>
@@ -174,14 +189,17 @@ const operatorStats = [
             <div class="versionLinks">
               <button
                 id="sources"
+                class="uiButton"
                 type="button"
                 aria-haspopup="dialog"
                 aria-controls="sourceDialog"
               >
-                来源与版本 <span aria-hidden="true">↗</span>
+                <Info class="uiIcon" />
+                <span>来源与版本</span>
               </button>
               <a id="homeThanks" class="button" href={sitePath('acknowledgements/')}>
-                致谢 <span aria-hidden="true">↗</span>
+                <Heart class="uiIcon" />
+                <span>致谢</span>
               </a>
             </div>
             <p>笔记和阅读位置仅保存在当前浏览器，安全起见，请定期导出备份。</p>
@@ -190,7 +208,7 @@ const operatorStats = [
       </div>
       <div class="sceneFoot">
         <a id="homeBackToIntro" class="sceneNext" href="#home-intro">
-          <span aria-hidden="true">↑</span> 返回开篇
+          <ArrowUp class="uiIcon" /> 返回开篇
         </a>
       </div>
     </section>
@@ -252,9 +270,8 @@ const operatorStats = [
     text-decoration: none;
     font-size: 13px;
   }
-  .sceneNext span {
+  .sceneNext :global(.uiIcon) {
     color: var(--accent);
-    font: 21px / 1 var(--mono-font);
   }
   .sceneNext:is(:hover, :focus-visible) {
     color: var(--accent);
@@ -583,13 +600,13 @@ const operatorStats = [
     .homeHero::before {
       transition: opacity 240ms ease;
     }
-    .sceneNext span {
+    .sceneNext :global(.uiIcon) {
       transition: translate 190ms var(--archive-ease);
     }
-    .sceneNext:is(:hover, :focus-visible) span {
+    .sceneNext:is(:hover, :focus-visible) :global(.uiIcon) {
       translate: 0 3px;
     }
-    #homeBackToIntro:is(:hover, :focus-visible) span {
+    #homeBackToIntro:is(:hover, :focus-visible) :global(.uiIcon) {
       translate: 0 -3px;
     }
     :global(:root:not([data-startup='loading'])) .heroTerrain {

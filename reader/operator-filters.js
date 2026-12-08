@@ -1,3 +1,5 @@
+import { createIcon } from './ui-controls.js';
+
 export function matchesOperatorTags(operator, selected) {
   for (const [facet, values] of selected) {
     if (values.size && !operator[facet]?.some((value) => values.has(value))) return false;
@@ -28,12 +30,12 @@ export function initOperatorFilters(panel, tags, clear, onChange) {
       const item = document.createElement('li');
       const button = document.createElement('button');
       const label = `${field.labels[0].textContent.trim()} · ${option.label}`;
-      const remove = document.createElement('span');
-      remove.textContent = '×';
-      remove.setAttribute('aria-hidden', 'true');
       button.type = 'button';
+      button.className = 'uiButton';
       button.setAttribute('aria-label', `移除筛选 ${label}`);
-      button.append(label, remove);
+      const text = document.createElement('span');
+      text.textContent = label;
+      button.append(text, createIcon('x'));
       button.onclick = () => {
         const neighbor = item.nextElementSibling ?? item.previousElementSibling;
         const focus = neighbor?.firstElementChild ?? (panel.open ? field : summary);

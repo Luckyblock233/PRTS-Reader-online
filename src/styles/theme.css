@@ -9,7 +9,11 @@
   --gold: #e2c789;
   --line-accent: #858f60;
   --grid-ink: #d1d9ad0d;
-  --corner: 2px;
+  --corner: 6px;
+  --control-radius: 7px;
+  --popover-radius: 12px;
+  --popover-shadow: 0 12px 36px #00000024, 0 2px 8px #00000012;
+  --switch-off: #65705c;
 }
 @font-face {
   font-family: 'Reader WenKai';
@@ -22,6 +26,9 @@
   --ui-font: 'Source Han Sans SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
   --display-font: 'Bahnschrift', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
   --mono-font: 'Cascadia Mono', Consolas, monospace;
+  --text-sm: 0.875rem;
+  --text-body: 1rem;
+  --text-heading: 1.5rem;
   --book-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
   --reading-font: 'Reader WenKai', 'LXGW WenKai Lite', KaiTi, var(--book-serif);
   --reading-size: 18px;

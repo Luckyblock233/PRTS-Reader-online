@@ -1,22 +1,33 @@
 ---
 import { sitePath } from '../../lib/routes.js';
+import { Compass, Search, Users, House, Heart } from '@lucide/astro';
 
 const links = [
-  { id: 'readerSiteSearch', label: '全文检索', href: sitePath('reader/#search') },
-  { id: 'readerSiteOperators', label: '干员资料', href: sitePath('operators/') },
-  { id: 'readerSiteHomeLink', label: '首页', href: sitePath() },
-  { id: 'readerSiteThanks', label: '致谢', href: sitePath('acknowledgements/') },
+  { id: 'readerSiteSearch', label: '全文检索', href: sitePath('reader/#search'), icon: Search },
+  { id: 'readerSiteOperators', label: '干员资料', href: sitePath('operators/'), icon: Users },
+  { id: 'readerSiteHomeLink', label: '首页', href: sitePath(), icon: House },
+  { id: 'readerSiteThanks', label: '致谢', href: sitePath('acknowledgements/'), icon: Heart },
 ];
 ---
 
 <div id="readerSiteHome" class="readerSiteHome">
-  <button id="readerSiteToggle" type="button" aria-expanded="false" aria-controls="readerSiteNav">
-    站点
+  <button
+    id="readerSiteToggle"
+    class="uiButton uiButtonQuiet"
+    type="button"
+    aria-expanded="false"
+    aria-controls="readerSiteNav"
+    aria-label="站点导航"
+    title="站点导航"
+  >
+    <Compass class="uiIcon" />
+    <span>站点</span>
   </button>
   <nav id="readerSiteNav" class="readerSiteNav" aria-label="站点导航" hidden>
-    {links.map(({ id, label, href }) => (
+    {links.map(({ id, label, href, icon: Icon }) => (
       <a id={id} href={href}>
-        {label}
+        <Icon class="uiIcon" />
+        <span>{label}</span>
       </a>
     ))}
   </nav>
@@ -25,24 +36,25 @@ const links = [
 <style>
   .readerSiteHome {
     position: relative;
-    justify-self: start;
+    justify-self: stretch;
     min-width: 0;
   }
-  :global(#readerView[data-rail='collapsed']) .readerSiteHome {
-    justify-self: stretch;
-  }
   #readerSiteToggle {
+    gap: 6px;
     width: 100%;
-    min-height: 34px;
-    padding: 4px 7px;
-    color: var(--text);
-    background: var(--surface);
-    font-size: 12px;
+    min-height: 44px;
+    padding: 6px 8px;
+    color: var(--muted);
+  }
+  :global(#readerView[data-rail='collapsed']) #readerSiteToggle {
+    flex-direction: column;
+    gap: 4px;
+    min-height: 50px;
+    padding-inline: 2px;
   }
   #readerSiteToggle:is(:hover, [aria-expanded='true']) {
-    border-color: var(--line-accent);
-    background: var(--active);
-    color: var(--accent);
+    background: var(--hover);
+    color: var(--text);
   }
   .readerSiteNav {
     display: grid;
@@ -51,46 +63,37 @@ const links = [
   .readerSiteNav a {
     display: flex;
     align-items: center;
+    gap: 10px;
     min-height: 40px;
     padding: 6px 10px;
+    border-radius: var(--control-radius);
     color: var(--text);
     text-decoration: none;
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
-  .readerSiteNav :is(#readerSiteSearch, a:hover, a:focus-visible) {
+  .readerSiteNav :is(a:hover, a:focus-visible) {
     background: var(--active);
     color: var(--accent);
   }
   .readerSiteNav a:focus-visible {
     outline-offset: -2px;
   }
-  #readerSiteSearch {
-    border-inline-start: 2px solid var(--line-accent);
-    font-weight: 700;
-  }
-  #readerSiteSearch::after {
-    width: 6px;
-    height: 6px;
-    margin-inline-start: auto;
-    border-block-start: 1px solid currentColor;
-    border-inline-end: 1px solid currentColor;
-    transform: rotate(45deg);
-    content: '';
-  }
   @media (width > 850px) {
+    .readerSiteNav :is(a:hover, a:focus-visible) {
+      background: var(--hover);
+      color: var(--text);
+    }
     .readerSiteNav {
       position: absolute;
-      inset-block-start: calc(100% + 7px);
-      inset-inline-start: 0;
+      inset-block-start: 0;
+      inset-inline-start: calc(100% + var(--rail-gutter) + 8px);
       z-index: 2;
-      width: 196px;
-      padding: 5px;
-      border: 1px solid var(--line-accent);
-      background: var(--panel);
-      box-shadow: 0 8px 26px #0005;
-    }
-    .readerSiteNav a + a {
-      border-block-start: 1px solid var(--border);
+      width: 220px;
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: var(--popover-radius);
+      background: var(--surface);
+      box-shadow: var(--popover-shadow);
     }
   }
   @media (width > 850px) and (prefers-reduced-motion: no-preference) {
@@ -100,22 +103,15 @@ const links = [
   }
   @media (max-width: 850px) {
     .readerSiteNav {
-      grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
-      margin-block-end: 10px;
-      border: 1px solid var(--border);
-      background: var(--panel);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      margin-block-end: 4px;
+      padding-block-end: 12px;
+      border-block-end: 1px solid var(--border);
     }
     .readerSiteNav a {
-      justify-content: center;
+      justify-content: flex-start;
       min-height: 44px;
-      padding-inline: 5px;
-    }
-    .readerSiteNav a + a {
-      border-block-start: 1px solid var(--border);
-    }
-    #readerSiteSearch {
-      grid-column: 1 / -1;
-      justify-content: space-between;
       padding-inline: 10px;
     }
   }

@@ -1,5 +1,6 @@
 import { operatorPagePath } from '../src/lib/routes.js';
 import { readData } from './static-data.js';
+import { createIcon, decorateControl } from './ui-controls.js';
 import {
   createStoryLine,
   hasStoryContent,
@@ -59,7 +60,11 @@ export function initRecordReader() {
             button.type = 'button';
             button.textContent = label;
             button.disabled = !destination;
-            if (destination) button.onclick = () => locate(destination.index, true);
+            if (destination) {
+              button.classList.add('uiButton');
+              button.append(createIcon('arrow-right'));
+              button.onclick = () => locate(destination.index, true);
+            }
             choices.append(button);
           }
           row.append(choices);
@@ -76,6 +81,7 @@ export function initRecordReader() {
       const retry = document.createElement('button');
       retry.type = 'button';
       retry.textContent = '重试';
+      decorateControl(retry, 'refresh-cw');
       retry.onclick = () => load(entry);
       status.replaceChildren('暂时无法读取秘录。 ', retry);
     }

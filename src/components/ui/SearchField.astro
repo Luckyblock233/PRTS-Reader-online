@@ -1,0 +1,12 @@
+---
+import { Search } from '@lucide/astro';
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = HTMLAttributes<'input'>;
+const { class: className, ...attributes } = Astro.props;
+---
+
+<span class:list={['uiSearchField', className]}>
+  <Search class="uiIcon uiSearchFieldIcon" />
+  <input type="search" {...attributes} />
+</span>

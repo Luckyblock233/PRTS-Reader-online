@@ -1,13 +1,14 @@
 ---
+import { ArrowLeft } from '@lucide/astro';
 import '../../../reader/story-prose.css';
 ---
 
 <dialog id="recordReader" class="recordReader" aria-labelledby="recordReaderTitle">
   <header class="recordReaderBar">
     <div class="recordReaderInner">
-      <button id="recordReaderBack" type="button" autofocus>
-        <span aria-hidden="true">←</span>
-        返回
+      <button id="recordReaderBack" class="uiButton uiButtonQuiet" type="button" autofocus>
+        <ArrowLeft class="uiIcon" />
+        <span>返回</span>
       </button>
     </div>
   </header>
@@ -67,7 +68,7 @@ import '../../../reader/story-prose.css';
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 42px;
+    min-height: 44px;
     padding-inline: 12px;
     border-color: transparent;
     background: transparent;

@@ -1,0 +1,39 @@
+---
+import {
+  ArrowUpRight,
+  ArrowRight,
+  ChevronRight,
+  ChevronDown,
+  Bookmark,
+  NotebookPen,
+  RefreshCw,
+  Layers,
+  MessageSquare,
+  ListPlus,
+  ExternalLink,
+  FileText,
+  X,
+} from '@lucide/astro';
+
+const icons = {
+  'arrow-up-right': ArrowUpRight,
+  'arrow-right': ArrowRight,
+  'chevron-right': ChevronRight,
+  'chevron-down': ChevronDown,
+  bookmark: Bookmark,
+  'notebook-pen': NotebookPen,
+  'refresh-cw': RefreshCw,
+  layers: Layers,
+  'message-square': MessageSquare,
+  'list-plus': ListPlus,
+  'external-link': ExternalLink,
+  'file-text': FileText,
+  x: X,
+};
+---
+
+{Object.entries(icons).map(([name, Icon]) => (
+  <template id={`ui-icon-${name}`}>
+    <Icon class="uiIcon" />
+  </template>
+))}
