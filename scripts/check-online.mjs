@@ -119,6 +119,8 @@ for (const [button, target] of [
   );
 assert.doesNotMatch(pages.reader, /id="(?:figureToggle|figureCard|focusFigureSlot)"/);
 assert.doesNotMatch(pages.reader, /id="(?:focusToggle|exitFocus)"/);
+assert.doesNotMatch(pages.reader, /<input\b(?=[^>]*\bid="find")(?=[^>]*\bplaceholder=)[^>]*>/);
+assert.doesNotMatch(app, /['"]lineNo['"]/);
 for (const html of [pages.reader, pages.operators]) {
   assert.match(html, /<button\b[^>]*id="operatorPreviewOpen"[^>]*aria-controls="figureViewer"/);
   assert.match(html, /<dialog\b[^>]*id="figureViewer"/);
@@ -194,6 +196,7 @@ const built = await read('dist/index.html');
 assert.match(built, /\/PRTS-Reader-online\/_astro\//);
 const catalog = JSON.parse(await read('dist/data/catalog.json'));
 const chaptersById = new Map(catalog.chapters.map((chapter) => [chapter.id, chapter]));
+const eventIds = new Set(catalog.events.map((event) => event.id));
 for (const mark of catalog.chronology ?? []) {
   const chapter = chaptersById.get(mark.chapterId);
   assert.ok(chapter, `Chronology anchor references an unknown chapter: ${mark.chapterId}`);
@@ -224,6 +227,10 @@ for (const operator of catalog.operators ?? []) {
   assert.equal(detail.name, operator.name);
   assert.equal(detail.archive.length > 0, operator.hasArchive);
   assert.equal(detail.modules.length > 0, operator.hasModules);
+  for (const id of operator.recordChapters ?? [])
+    assert.ok(chaptersById.has(id), `Unknown operator record chapter: ${id}`);
+  for (const id of operator.storyEvents ?? [])
+    assert.ok(eventIds.has(id), `Unknown operator story group: ${id}`);
 }
 const manifest = JSON.parse(await read('dist/data/search-manifest.json'));
 assert.equal(manifest.snapshot, catalog.snapshot.id);

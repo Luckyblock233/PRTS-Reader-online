@@ -3,6 +3,7 @@ import {
   catalogEventGroup,
   chapterTypeLabels,
   groupCatalogChapters,
+  operatorRecordIds,
   selectCatalogGroup,
 } from './catalog-groups.js';
 import { indexStoryChronology, undatedStoryYear } from './chronology.js';
@@ -55,6 +56,7 @@ export function initChapterCatalog({
   const count = $('catalogGroupCount');
   const narrow = matchMedia('(max-width: 760px)');
   let catalog;
+  let recordIds;
   let activityYears;
   let storyChronology;
   let renderedPosition;
@@ -234,17 +236,19 @@ export function initChapterCatalog({
 
   function setData(data) {
     catalog = data;
+    recordIds = operatorRecordIds(catalog);
+    const chapters = catalog.chapters.filter((chapter) => !recordIds.has(chapter.id));
     if (catalog.storylines?.length) {
       $('storylineOption').hidden = false;
       $('storylineOption').disabled = false;
       for (const storyline of catalog.storylines)
         addOption('storylineSelect', storyline.id, storyline.name);
     }
-    for (const type of [...new Set(catalog.chapters.map((chapter) => chapter.type))].sort())
+    for (const type of [...new Set(chapters.map((chapter) => chapter.type))].sort())
       addOption('type', type, chapterTypeLabels[type] ?? type);
     activityYears = groupActivityReleases(catalog.events);
     for (const { year } of activityYears) addOption('activityYear', year, `${year} 年`);
-    storyChronology = indexStoryChronology(catalog.chapters, catalog.chronology);
+    storyChronology = indexStoryChronology(chapters, catalog.chronology);
     for (const year of storyChronology.years) addOption('chronologyYear', year, `${year} 年`);
     addOption('chronologyYear', undatedStoryYear, '时间待考');
     trigger.disabled = false;
@@ -260,7 +264,7 @@ export function initChapterCatalog({
     const position = getPosition();
     const chapter = chaptersById.get(position.chapterId);
     const event = eventsById.get(chapter?.eventId);
-    readingShortcut.hidden = !event;
+    readingShortcut.hidden = !event || recordIds.has(chapter.id);
     if (event) {
       $('catalogCurrentMeta').textContent = `在读 · ${event.name}`;
       $('catalogCurrentTitle').textContent = chapter.title;

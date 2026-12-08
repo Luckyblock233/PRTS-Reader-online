@@ -278,6 +278,7 @@ def build(*, raw=RAW, out=OUT, release_path=None, reports=ROOT / "data/reports")
             load(HANDBOOK_TABLE, {}) or {},
             load(EQUIPMENT_TABLE, {}) or {},
             load(FAVOR_TABLE, {}) or {},
+            chapters=chapters,
         )
         for profile in profiles:
             dump(out / "operators" / (profile["id"] + ".json"), profile)

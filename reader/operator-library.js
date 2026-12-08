@@ -1,12 +1,18 @@
 import { renderOperatorContent } from './operator-content.js';
 import { initOperatorPreview } from './operator-card.js';
+import { initOperatorFilters } from './operator-filters.js';
 import { renderSpeakerResults } from './speaker-search.js';
 import { readData } from './static-data.js';
-import { operatorPagePath, operatorPageRoute } from '../src/lib/routes.js';
+import { operatorPagePath, operatorPageRoute, sitePath } from '../src/lib/routes.js';
 
 const $ = (id) => document.getElementById(id);
 const profiles = new Map();
-const sectionNames = { archive: '干员档案', modules: '干员模组', speech: '历史台词' };
+const sectionNames = {
+  archive: '干员档案',
+  modules: '干员模组',
+  records: '干员秘录',
+  speech: '历史台词',
+};
 
 export function loadOperatorProfile(id) {
   if (!profiles.has(id)) {
@@ -47,6 +53,7 @@ function operatorLinks(operator, hasSpeechLink, open) {
   for (const [kind, available] of [
     ['archive', operator.hasArchive],
     ['modules', operator.hasModules],
+    ['records', operator.recordChapters?.length],
     ['speech', hasSpeechLink],
   ]) {
     if (!available) continue;
@@ -87,10 +94,17 @@ export function initOperatorLibrary(loadCatalog, openLine, { standalone = false,
   const speech = $('operatorSpeech');
   const sections = $('operatorSections');
   const preview = initOperatorPreview(openImage);
+  const filters = initOperatorFilters(
+    $('operatorFilters'),
+    $('operatorFilterTags'),
+    $('clearOperatorFilters'),
+    refreshDirectory,
+  );
   const names = new Map();
   const collator = new Intl.Collator('zh-CN', { numeric: true });
   let operators;
   let catalog;
+  let chaptersById;
   let loadingCatalog;
   let directoryRendered = false;
   let origin;
@@ -103,11 +117,13 @@ export function initOperatorLibrary(loadCatalog, openLine, { standalone = false,
       .then(loadCatalog)
       .then((source) => {
         catalog = source;
+        chaptersById = new Map(catalog.chapters.map((chapter) => [chapter.id, chapter]));
         operators = (catalog.operators ?? [])
           .slice()
           .sort((a, b) => collator.compare(a.name, b.name));
         for (const operator of operators)
           names.set(operator.name, (names.get(operator.name) ?? 0) + 1);
+        filters.setData(operators, catalog.events);
       })
       .catch((error) => {
         loadingCatalog = null;
@@ -119,8 +135,10 @@ export function initOperatorLibrary(loadCatalog, openLine, { standalone = false,
   function renderList() {
     if (!operators) return;
     const needle = query.value.trim().toLocaleLowerCase();
-    const matches = operators.filter((op) =>
-      [op.id, ...op.names].some((name) => name.toLocaleLowerCase().includes(needle)),
+    const matches = operators.filter(
+      (op) =>
+        filters.matches(op) &&
+        [op.id, ...op.names].some((name) => name.toLocaleLowerCase().includes(needle)),
     );
     query.disabled = !operators.length;
     $('operatorCount').textContent = !operators.length
@@ -138,6 +156,7 @@ export function initOperatorLibrary(loadCatalog, openLine, { standalone = false,
       const sources = [
         operator.hasArchive && '档案',
         operator.hasModules && '模组',
+        operator.recordChapters?.length && '秘录',
         names.get(operator.name) > 1 && operator.id,
       ];
       available.textContent = sources.filter(Boolean).join(' · ');
@@ -162,10 +181,11 @@ export function initOperatorLibrary(loadCatalog, openLine, { standalone = false,
     show({ id }, trigger);
   }
 
-  query.addEventListener('input', () => {
+  function refreshDirectory() {
     renderList();
     scroll.scrollTop = 0;
-  });
+  }
+  query.addEventListener('input', refreshDirectory);
   bindOperatorLink(back, () => openRecord(null));
 
   function close(restoreFocus = true) {
@@ -221,6 +241,39 @@ export function initOperatorLibrary(loadCatalog, openLine, { standalone = false,
     }
   }
 
+  function renderRecords(operator) {
+    const records = (operator?.recordChapters ?? [])
+      .map((id) => chaptersById.get(id))
+      .filter(Boolean);
+    if (!records.length) {
+      const empty = document.createElement('p');
+      empty.className = 'hint';
+      empty.textContent = '当前快照暂无干员秘录。';
+      return empty;
+    }
+    const list = document.createElement('ol');
+    list.className = 'operatorRoster operatorRecordList';
+    for (const chapter of records) {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      const parts = records.filter((record) => record.title === chapter.title);
+      link.href = sitePath(`reader/#${chapter.id}`);
+      link.textContent =
+        parts.length > 1
+          ? `${chapter.title}（第 ${parts.indexOf(chapter) + 1} 篇）`
+          : chapter.title;
+      if (!standalone) {
+        bindOperatorLink(link, () => {
+          close(false);
+          openLine(chapter.id);
+        });
+      }
+      item.append(link);
+      list.append(item);
+    }
+    return list;
+  }
+
   function showSection(kind) {
     if (!subject || subject.kind === kind) return;
     if (subject.kind === 'speech') subject.speechScroll = scroll.scrollTop;
@@ -238,6 +291,8 @@ export function initOperatorLibrary(loadCatalog, openLine, { standalone = false,
     speech.hidden = !showSpeech;
     if (showSpeech) {
       if (!speech.hasChildNodes()) renderSpeakerResults(speech, catalog, subject.speaker, openLine);
+    } else if (kind === 'records') {
+      body.replaceChildren(renderRecords(subject.operator));
     } else {
       body.replaceChildren();
       renderDetail(subject.operator, kind, ticket);
@@ -336,16 +391,7 @@ export function initOperatorLibrary(loadCatalog, openLine, { standalone = false,
     sections.replaceChildren(...links);
     sections.hidden = !links.length;
     const requestedKind = kind === 'speech' && !label ? null : kind;
-    showSection(
-      requestedKind ??
-        (entry?.hasArchive
-          ? 'archive'
-          : entry?.hasModules
-            ? 'modules'
-            : label
-              ? 'speech'
-              : 'archive'),
-    );
+    showSection(requestedKind ?? links[0]?.dataset.section ?? (label ? 'speech' : 'archive'));
     if (entry) {
       const opening = subject;
       loadOperatorProfile(entry.id)

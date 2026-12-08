@@ -138,7 +138,6 @@ function highlight(parent, text, q) {
 }
 const kindName = {
   dialogue: '对白',
-  narration: '无发言标签文本',
   text: '文本指令',
   choice: '选项',
   branch: '分支标记',
@@ -177,10 +176,7 @@ function renderContent() {
       continue;
     count++;
     const row = make('article', `line ${l.kind}`);
-    if (selected?.index === l.index) {
-      row.classList.add('selected');
-      row.classList.toggle('scrollSelected', selectedByScroll);
-    }
+    if (selected?.index === l.index) row.classList.add('selected');
     row.id = 'line-' + l.index;
     if (l.text.trim() && ['dialogue', 'narration', 'text'].includes(l.kind))
       row.dataset.readingIndex = l.index;
@@ -199,9 +195,8 @@ function renderContent() {
         operatorLibrary.show({ speaker: l.speaker, line: l, chapter: current }, label);
       };
       head.append(label);
-    } else head.append(make('span', '', kindName[l.kind]));
-    head.append(make('span', 'lineNo', `#${l.index} · 源 ${l.sourceId ?? '—'}`));
-    row.append(head);
+    } else if (l.kind !== 'narration') head.append(make('span', '', kindName[l.kind]));
+    if (head.hasChildNodes()) row.append(head);
     const p = make('p');
     highlight(p, text, highlightQuery);
     row.append(p);
@@ -257,23 +252,13 @@ function selectLine(index, { preserveLocation = false, fromScroll = false } = {}
   if (!line && !(fromScroll && index === null)) return null;
   const previousRow = selected && $('line-' + selected.index);
   const row = line && $('line-' + index);
-  const anchorTop =
-    fromScroll && previousRow && !selectedByScroll ? row?.getBoundingClientRect().top : undefined;
   saveDraft();
-  previousRow?.classList.remove('selected', 'scrollSelected');
+  previousRow?.classList.remove('selected');
   selected = line;
   selectedByScroll = Boolean(line && fromScroll);
   row?.classList.add('selected');
-  row?.classList.toggle('scrollSelected', fromScroll);
   renderLineSelection();
-  if (fromScroll) {
-    // Removing an explicitly selected row's source label can change the layout above the viewport.
-    if (anchorTop !== undefined) {
-      const offset = row.getBoundingClientRect().top - anchorTop;
-      if (offset) readingMain.scrollTop += offset;
-    }
-    return selected;
-  }
+  if (fromScroll) return selected;
   if (!preserveLocation)
     history.replaceState(history.state, '', `${location.pathname}#${current.meta.id}/${index}`);
   scenePreview.refresh();
@@ -707,7 +692,7 @@ const operatorLibrary = initOperatorLibrary(
   () => catalog,
   (id, index) => {
     readingProgress.flush();
-    pushReaderLocation(`#${id}/${index}`);
+    pushReaderLocation(index === undefined ? `#${id}` : `#${id}/${index}`);
     navigate(id, index);
   },
   { openImage },

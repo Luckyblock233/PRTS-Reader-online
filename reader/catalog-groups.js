@@ -6,8 +6,12 @@ export const chapterTypeLabels = {
   MINI_ACTIVITY: '小型活动',
   ROGUELIKE: '集成战略',
   EXTRA: '补充',
-  NONE: '其他 / 密录',
+  NONE: '其他',
 };
+
+export function operatorRecordIds(catalog) {
+  return new Set((catalog.operators ?? []).flatMap((operator) => operator.recordChapters ?? []));
+}
 
 export function catalogEventGroup(
   event,
@@ -36,9 +40,11 @@ export function groupCatalogChapters({
   storylineId,
 }) {
   const sections = [];
+  const records = operatorRecordIds(catalog);
   const needle = query.trim().toLocaleLowerCase();
   function matches(chapter, label) {
     return (
+      !records.has(chapter.id) &&
       (!type || chapter.type === type) &&
       (!needle ||
         [label, chapter.title, chapter.code, chapter.key, chapter.tag]

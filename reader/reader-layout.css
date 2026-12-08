@@ -192,23 +192,6 @@
 #readerView .line button.speakerName:focus-visible {
   text-decoration-color: currentColor;
 }
-#readerView .line .lineNo {
-  display: none;
-  font-size: 10px;
-  line-height: 1.5;
-  margin: 4px 0 0;
-  font-family: var(--mono-font);
-}
-#readerView .line.selected:not(.scrollSelected) .lineNo {
-  display: block;
-}
-#readerView .line.narration .lineHead > span:first-child {
-  display: none;
-}
-#readerView .line.narration:not(.selected) .lineHead,
-#readerView .line.narration.scrollSelected .lineHead {
-  display: none;
-}
 #readerView .line.narration {
   padding-block: 12px;
 }

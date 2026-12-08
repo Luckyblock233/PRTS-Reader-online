@@ -82,6 +82,34 @@ test('the reading shortcut retains the complete event in chapter order', () => {
   assert.deepEqual(readingGroup.entries, [{ chapter }, { chapter: laterChapter }]);
 });
 
+test('linked operator records are left out of the chapter index and its searches', () => {
+  const event = { id: 'record1', name: '回忆', type: 'NONE' };
+  const chapter = { id: 'memory', eventId: event.id, type: 'NONE', title: '故乡', lineCount: 20 };
+  const library = {
+    catalog: { events: [...events, event], operators: [{ recordChapters: [chapter.id] }] },
+    eventsById: new Map([...events, event].map((entry) => [entry.id, entry])),
+    chaptersByEvent: new Map(
+      [...events, event].map(({ id }) => [
+        id,
+        [...chapters, chapter].filter(({ eventId }) => eventId === id),
+      ]),
+    ),
+    storyChronology: indexStoryChronology(
+      [...chapters, chapter],
+      [{ chapterId: chapter.id, index: 0, year: 1090, endYear: 1090 }],
+    ),
+  };
+  for (const sort of ['source', 'release', 'chronology']) {
+    assert.deepEqual(group({ ...library, sort, query: '故乡' }), []);
+    const groups = group({ ...library, sort }).flatMap(({ groups }) => groups);
+    assert.ok(groups.length);
+    assert.ok(
+      groups.every(({ entries }) => entries.every(({ chapter }) => chapter.id !== 'memory')),
+    );
+  }
+  assert.deepEqual(catalogEventGroup(event, [chapter]).entries, [{ chapter }]);
+});
+
 test('the chronology stage retains the exact paragraph anchors and the pending-date groups', () => {
   const [section] = group({ sort: 'chronology', year: '1097' });
   assert.equal(section.groups[0].entries[0].index, 5);

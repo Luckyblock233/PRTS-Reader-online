@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { operatorForSpeaker, speakerForOperator } from '../reader/operator-library.js';
+import { matchesOperatorTags } from '../reader/operator-filters.js';
 
 test('speaker links require a unique, exact source name or alias', () => {
   const amiya = { id: 'char_002_amiya', names: ['阿米娅', 'Amiya'] };
@@ -24,4 +25,26 @@ test('opening a profile from the directory uses an indexed name with unique owne
   assert.equal(speakerForOperator(catalog, other), '');
   catalog.chapters.push({ speakers: ['干员'] });
   assert.equal(speakerForOperator(catalog, operator), '干员');
+});
+
+test('operator tags match any value in each selected facet and require every selected facet', () => {
+  const operator = {
+    professions: ['术师', '医疗'],
+    birthplaces: ['雷姆必拓'],
+    races: ['卡特斯', '奇美拉'],
+    storyEvents: ['event1', 'event2'],
+  };
+  const tags = new Map([
+    ['professions', new Set(['狙击', '医疗'])],
+    ['birthplaces', new Set(['雷姆必拓'])],
+    ['races', new Set(['卡特斯'])],
+    ['storyEvents', new Set(['event2'])],
+  ]);
+  assert.equal(matchesOperatorTags(operator, tags), true);
+  tags.set('storyEvents', new Set(['event3']));
+  assert.equal(matchesOperatorTags(operator, tags), false);
+  tags.get('storyEvents').clear();
+  assert.equal(matchesOperatorTags(operator, tags), true);
+  assert.equal(matchesOperatorTags({}, tags), false);
+  assert.equal(matchesOperatorTags({}, new Map()), true);
 });

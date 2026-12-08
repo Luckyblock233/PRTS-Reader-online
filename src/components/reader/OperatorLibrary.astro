@@ -8,6 +8,12 @@ interface Props {
 }
 const { standalone = false } = Astro.props;
 const Surface = standalone ? 'main' : 'dialog';
+const facets = [
+  ['professions', '职业'],
+  ['birthplaces', '出身地'],
+  ['races', '种族'],
+  ['storyEvents', '参与剧情'],
+];
 ---
 
 <Surface
@@ -45,6 +51,23 @@ const Surface = standalone ? 'main' : 'dialog';
           placeholder="干员名称或资料 ID"
           autocomplete="off"
         />
+        <details id="operatorFilters" hidden>
+          <summary>筛选干员</summary>
+          <div class="operatorFilterOptions">
+            {facets.map(([key, label]) => (
+              <div>
+                <label for={`operatorFacet-${key}`}>{label}</label>
+                <select id={`operatorFacet-${key}`} data-operator-facet={key}>
+                  <option value="">选择</option>
+                </select>
+              </div>
+            ))}
+          </div>
+        </details>
+        <ul id="operatorFilterTags" role="list" aria-label="已选筛选标签" hidden></ul>
+        <button id="clearOperatorFilters" type="button" hidden>
+          清空标签
+        </button>
         <p id="operatorCount" class="hint" role="status"></p>
       </div>
       <nav id="operatorSections" class="operatorLinks" aria-label="资料栏目" hidden></nav>
@@ -170,6 +193,68 @@ const Surface = standalone ? 'main' : 'dialog';
   }
   #operatorDirectoryControls label {
     margin: 0 0 5px;
+  }
+  #operatorFilters {
+    margin: 12px 0 0;
+    padding: 0;
+    border: 0;
+    border-block: 1px solid var(--border);
+    font-size: var(--text-sm, 0.8125rem);
+  }
+  #operatorFilters > summary {
+    padding: 10px 2px;
+    color: var(--text);
+    font-weight: 650;
+  }
+  .operatorFilterOptions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding-block: 2px 12px;
+  }
+  .operatorFilterOptions select {
+    min-height: 40px;
+    padding: 6px 27px 6px 8px;
+    background-position: right 7px center;
+    font-size: inherit;
+  }
+  #operatorFilterTags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  #operatorFilterTags :global(li) {
+    max-width: 100%;
+  }
+  #operatorFilterTags :global(button) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    max-width: 100%;
+    padding: 4px 8px;
+    background: var(--active);
+    border-color: var(--line-accent);
+    color: var(--text);
+    font-size: var(--text-sm, 0.8125rem);
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+  #clearOperatorFilters {
+    margin-block-start: 5px;
+    padding-inline: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: var(--text-sm, 0.8125rem);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  #clearOperatorFilters:hover {
+    color: var(--accent);
   }
   #operatorCount {
     margin: 8px 0 0;

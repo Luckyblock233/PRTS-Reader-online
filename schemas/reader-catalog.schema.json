@@ -52,7 +52,16 @@
             "items": { "type": "string", "minLength": 1 }
           },
           "hasArchive": { "type": "boolean" },
-          "hasModules": { "type": "boolean" }
+          "hasModules": { "type": "boolean" },
+          "recordChapters": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[0-9a-f]{24}$" }
+          },
+          "professions": { "$ref": "#/$defs/tagValues" },
+          "birthplaces": { "$ref": "#/$defs/tagValues" },
+          "races": { "$ref": "#/$defs/tagValues" },
+          "storyEvents": { "$ref": "#/$defs/tagValues" }
         }
       }
     },
@@ -82,5 +91,12 @@
       }
     },
     "inventory": { "type": "object" }
+  },
+  "$defs": {
+    "tagValues": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    }
   }
 }

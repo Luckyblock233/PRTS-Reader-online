@@ -94,3 +94,60 @@ class OperatorProfilesTests(TestCase):
 
     def test_old_packs_without_profile_tables_have_an_empty_projection(self):
         self.assertEqual(project_operators({}, {}, {}, {}), ([], []))
+
+    def test_projects_book_links_and_filter_tags_from_source_identity(self):
+        base, form, other = "char_001_test", "char_1001_test", "char_002_test"
+        characters = {
+            base: {"name": "澄", "appellation": "Shared", "profession": "CASTER"},
+            other: {"name": "平", "appellation": "Shared", "profession": "TANK"},
+        }
+        patches = {
+            "infos": {base: {"tmplIds": [base, form]}},
+            "patchChars": {form: {"name": "澄", "profession": "WARRIOR"}},
+        }
+        handbook = {
+            "handbookDict": {
+                base: {
+                    "storyTextAudio": [
+                        {
+                            "storyTitle": "基础档案",
+                            "stories": [
+                                {"storyText": "【出身地】雷姆必拓\n【种族】卡特斯／奇美拉"}
+                            ],
+                        }
+                    ],
+                    "handbookAvgList": [
+                        {"avgList": [{"storyTxt": "OBT/Memory/First"}, {"storyTxt": "absent"}]}
+                    ],
+                },
+                form: {
+                    "handbookAvgList": [
+                        {
+                            "avgList": [
+                                {"storyTxt": "obt/memory/first"},
+                                {"storyTxt": "obt/memory/second"},
+                            ]
+                        }
+                    ]
+                },
+                other: {"handbookAvgList": [{"avgList": [{"storyTxt": "obt/memory/third"}]}]},
+            }
+        }
+        chapters = [
+            {"id": "one", "key": "obt/memory/first", "eventId": "own-record", "speakers": ["澄"]},
+            {"id": "two", "key": "obt/memory/second", "eventId": "own-record", "speakers": ["澄"]},
+            {"id": "three", "key": "obt/memory/third", "eventId": "record", "speakers": ["平"]},
+            {"id": "four", "key": "act/one", "eventId": "activity", "speakers": ["Shared", "澄"]},
+            {"id": "five", "key": "act/two", "eventId": "ambiguous", "speakers": ["Shared"]},
+        ]
+
+        summaries, _ = project_operators(characters, patches, handbook, {}, chapters=chapters)
+        primary, records_only = summaries
+        self.assertEqual(primary["recordChapters"], ["one", "two"])
+        self.assertEqual(primary["professions"], ["术师", "近卫"])
+        self.assertEqual(primary["birthplaces"], ["雷姆必拓"])
+        self.assertEqual(primary["races"], ["卡特斯", "奇美拉"])
+        self.assertEqual(primary["storyEvents"], ["activity"])
+        self.assertEqual(records_only["recordChapters"], ["three"])
+        self.assertEqual(records_only["storyEvents"], [])
+        self.assertFalse(records_only["hasArchive"])

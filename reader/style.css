@@ -88,11 +88,6 @@ article.line:hover {
   font-weight: 600;
   color: var(--accent);
 }
-.line .lineNo {
-  margin-left: auto;
-  color: #63767f;
-  font: 10px Consolas;
-}
 .line p {
   margin: 0;
   white-space: pre-wrap;

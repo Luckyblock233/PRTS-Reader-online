@@ -13,10 +13,6 @@ article.line:hover {
 .line.narration p {
   color: var(--narration);
 }
-.line .lineNo {
-  color: var(--muted);
-  font-size: 10px;
-}
 .line.command,
 .line.branch {
   background: var(--command);

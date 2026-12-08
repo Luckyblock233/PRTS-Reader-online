@@ -9,6 +9,18 @@ HANDBOOK_TABLE = "gamedata/excel/handbook_info_table.json"
 EQUIPMENT_TABLE = "gamedata/excel/uniequip_table.json"
 FAVOR_TABLE = "gamedata/excel/favor_table.json"
 
+PROFESSIONS = {
+    "PIONEER": "先锋",
+    "WARRIOR": "近卫",
+    "TANK": "重装",
+    "SNIPER": "狙击",
+    "CASTER": "术师",
+    "MEDIC": "医疗",
+    "SUPPORT": "辅助",
+    "SPECIAL": "特种",
+}
+ARCHIVE_FIELD = re.compile(r"^[ \t]*【(出身地|种族)】[ \t]*([^\r\n]+)", re.MULTILINE)
+
 
 def source_pointer(table, *segments):
     pointer = "/".join(str(segment).replace("~", "~0").replace("/", "~1") for segment in segments)
@@ -111,7 +123,54 @@ def project_modules(equipment, favor):
     return by_form
 
 
-def project_operators(characters, patches, handbook, equipment, favor=None):
+def project_record_chapters(books, form_ids, chapters_by_key):
+    chapter_ids = {}
+    for form_id in form_ids:
+        for record in books.get(form_id, {}).get("handbookAvgList") or []:
+            for episode in record.get("avgList") or []:
+                key = (episode.get("storyTxt") or "").casefold()
+                if chapter_id := chapters_by_key.get(key):
+                    chapter_ids[chapter_id] = None
+    return list(chapter_ids)
+
+
+def archive_tags(archive):
+    birthplaces, races = [], []
+    for section in archive:
+        if section["title"] != "基础档案":
+            continue
+        for entry in section["entries"]:
+            for field, value in ARCHIVE_FIELD.findall(entry["text"]):
+                if field == "种族":
+                    races.extend(part.strip() for part in re.split(r"[/／]", value))
+                else:
+                    birthplaces.append(value.strip())
+    return {
+        "birthplaces": list(dict.fromkeys(filter(None, birthplaces))),
+        "races": list(dict.fromkeys(filter(None, races))),
+    }
+
+
+def add_story_events(operators, chapters):
+    names = defaultdict(set)
+    records = set()
+    for operator in operators:
+        records.update(operator["recordChapters"])
+        for name in operator["names"]:
+            names[name].add(operator["id"])
+    events_by_operator = defaultdict(set)
+    for chapter in chapters:
+        if chapter["id"] in records:
+            continue
+        for name in chapter["speakers"]:
+            owners = names.get(name)
+            if owners and len(owners) == 1:
+                events_by_operator[next(iter(owners))].add(chapter["eventId"])
+    for operator in operators:
+        operator["storyEvents"] = sorted(events_by_operator[operator["id"]])
+
+
+def project_operators(characters, patches, handbook, equipment, favor=None, *, chapters=()):
     books = handbook.get("handbookDict") or {}
     forms = characters | (patches.get("patchChars") or {})
     patch_info = patches.get("infos") or {}
@@ -127,6 +186,7 @@ def project_operators(characters, patches, handbook, equipment, favor=None):
     }
     linked_forms = {form_id for templates in known_templates.values() for form_id in templates}
     modules_by_form = project_modules(equipment, favor or {})
+    chapters_by_key = {chapter["key"].casefold(): chapter["id"] for chapter in chapters}
     summaries, profiles = [], []
     for operator_id, character in characters.items():
         name = character.get("name")
@@ -140,12 +200,16 @@ def project_operators(characters, patches, handbook, equipment, favor=None):
         form_ids = list(dict.fromkeys([operator_id, *known_templates.get(operator_id, [])]))
         archive = project_archive(books, form_ids)
         modules = [module for form_id in form_ids for module in modules_by_form.get(form_id, [])]
-        if not archive and not modules:
+        record_chapters = project_record_chapters(books, form_ids, chapters_by_key)
+        if not archive and not modules and not record_chapters:
             continue
         source_names = [name]
         labeled_forms = []
+        professions = {}
         for form_id in form_ids:
             form_name = forms[form_id].get("name")
+            if profession := PROFESSIONS.get(forms[form_id].get("profession")):
+                professions[profession] = None
             for source_name in [form_name, forms[form_id].get("appellation")]:
                 if isinstance(source_name, str) and source_name.strip():
                     source_names.append(source_name)
@@ -162,6 +226,9 @@ def project_operators(characters, patches, handbook, equipment, favor=None):
                 "names": list(dict.fromkeys(source_names)),
                 "hasArchive": bool(archive),
                 "hasModules": bool(modules),
+                "recordChapters": record_chapters,
+                "professions": list(professions),
+                **archive_tags(archive),
             }
         )
         profiles.append(
@@ -173,4 +240,5 @@ def project_operators(characters, patches, handbook, equipment, favor=None):
                 "modules": modules,
             }
         )
+    add_story_events(summaries, chapters)
     return summaries, profiles
