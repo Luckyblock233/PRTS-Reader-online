@@ -1,0 +1,114 @@
+---
+import '../../../reader/story-prose.css';
+---
+
+<dialog id="recordReader" class="recordReader" aria-labelledby="recordReaderTitle">
+  <header class="recordReaderBar">
+    <div class="recordReaderInner">
+      <button id="recordReaderBack" type="button" autofocus>
+        <span aria-hidden="true">←</span>
+        返回
+      </button>
+    </div>
+  </header>
+  <section
+    id="recordReaderScroll"
+    class="recordReaderScroll"
+    aria-labelledby="recordReaderTitle"
+    tabindex="0"
+  >
+    <div class="recordReaderInner">
+      <header class="recordReaderCover">
+        <h1 id="recordReaderTitle">干员秘录</h1>
+        <p id="recordReaderOwner"></p>
+      </header>
+      <p id="recordReaderStatus" class="hint" role="status" hidden></p>
+      <div id="recordReaderContent"></div>
+    </div>
+  </section>
+</dialog>
+
+<style>
+  :global(html:has(#recordReader[open])) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  .recordReader {
+    --record-width: 820px;
+    --record-inset: clamp(14px, 4vw, 42px);
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .recordReader[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .recordReaderBar {
+    padding: 8px var(--record-inset);
+    padding-block-start: max(8px, env(safe-area-inset-top));
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .recordReaderInner {
+    width: min(100%, var(--record-width));
+    margin-inline: auto;
+  }
+  #recordReaderBack {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding-inline: 12px;
+    border-color: transparent;
+    background: transparent;
+    font-weight: 650;
+  }
+  #recordReaderBack:hover {
+    border-color: var(--border);
+    background: var(--hover);
+  }
+  .recordReaderScroll {
+    min-height: 0;
+    padding: 0 var(--record-inset) max(42px, env(safe-area-inset-bottom));
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .recordReaderScroll:focus-visible {
+    outline-offset: -3px;
+  }
+  .recordReaderCover {
+    padding-block: clamp(28px, 5vh, 56px) 22px;
+    border-bottom: 1px solid var(--line-accent);
+  }
+  #recordReaderTitle {
+    margin: 0 0 6px;
+    font: 750 clamp(26px, 5vw, 42px) / 1.25 var(--display-font);
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+  #recordReaderOwner {
+    margin: 0;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  #recordReaderContent {
+    padding-block-start: 18px;
+  }
+  #recordReaderContent :global(.recordChoice) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-block-start: 6px;
+  }
+</style>

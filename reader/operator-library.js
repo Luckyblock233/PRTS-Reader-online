@@ -76,7 +76,11 @@ function bindOperatorLink(link, open) {
   };
 }
 
-export function initOperatorLibrary(loadCatalog, openLine, { standalone = false, openImage } = {}) {
+export function initOperatorLibrary(
+  loadCatalog,
+  openLine,
+  { standalone = false, openImage, readRecord } = {},
+) {
   const dialog = standalone ? null : $('operatorDialog');
   const scroll = standalone ? document.scrollingElement : $('operatorScroll');
   const title = $('operatorTitle');
@@ -262,11 +266,10 @@ export function initOperatorLibrary(loadCatalog, openLine, { standalone = false,
         parts.length > 1
           ? `${chapter.title}（第 ${parts.indexOf(chapter) + 1} 篇）`
           : chapter.title;
-      if (!standalone) {
-        bindOperatorLink(link, () => {
-          close(false);
-          openLine(chapter.id);
-        });
+      if (readRecord) {
+        link.setAttribute('aria-haspopup', 'dialog');
+        link.setAttribute('aria-controls', 'recordReader');
+        bindOperatorLink(link, () => readRecord(chapter, operator, { trigger: link }));
       }
       item.append(link);
       list.append(item);

@@ -1,0 +1,97 @@
+:is(#readerView, .recordReader) article.line {
+  padding: 8px 10px;
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--grid-ink);
+}
+:is(#readerView, .recordReader) .line.dialogue {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  column-gap: 14px;
+}
+:is(#readerView, .recordReader) .line .lineHead {
+  display: block;
+  margin: 0;
+  line-height: 1.9;
+  color: var(--muted);
+}
+:is(#readerView, .recordReader) .line.dialogue .lineHead {
+  padding-inline-end: 8px;
+  border-inline-end: 1px solid var(--grid-ink);
+}
+:is(#readerView, .recordReader) .line .speakerName {
+  color: var(--speaker-color, var(--accent));
+  font-size: var(--text-sm, 13px);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#readerView .line button.speakerName {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 0.2em;
+}
+#readerView .line button.speakerName:hover,
+#readerView .line button.speakerName:focus-visible {
+  text-decoration-color: currentColor;
+}
+:is(#readerView, .recordReader) .line.narration {
+  padding-block: 12px;
+}
+:is(#readerView, .recordReader) .line p {
+  margin: 0;
+  font-family: var(--reading-font);
+  font-size: var(--reading-size);
+  line-height: var(--reader-leading, 1.9);
+  letter-spacing: 0.015em;
+  font-kerning: normal;
+  line-break: strict;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:is(#readerView, .recordReader) .line.narration p {
+  color: var(--narration);
+}
+:root[data-spacing='close'] {
+  --reader-leading: 1.65;
+}
+:root[data-spacing='loose'] {
+  --reader-leading: 2.2;
+}
+#readerView article.line:hover {
+  border-left-color: var(--border);
+}
+:is(#readerView, .recordReader) article.line.selected {
+  background: var(--selected);
+  border-left-color: var(--accent);
+}
+:is(#readerView, .recordReader) .line.choice,
+:is(#readerView, .recordReader) .line.branch,
+#readerView .line.command {
+  border-block: 1px solid var(--border);
+}
+:is(#readerView, .recordReader) .line.command p,
+:is(#readerView, .recordReader) .line.branch p {
+  font:
+    var(--text-sm, 12px) / 1.7 Consolas,
+    monospace;
+}
+:root[data-density='compact'] :is(#readerView, .recordReader) article.line {
+  padding-block: 3px;
+}
+@media (max-width: 650px) {
+  :is(#readerView, .recordReader) .line.dialogue {
+    grid-template-columns: 4.5em minmax(0, 1fr);
+    gap: 9px;
+  }
+}

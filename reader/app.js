@@ -5,9 +5,17 @@ import { initCorpusSearch, setSearchSnapshot } from './corpus-search.js';
 import { formatExcerptMarkdown } from './excerpt-export.js';
 import { initOperatorLibrary } from './operator-library.js';
 import { legacyOperatorPath } from '../src/lib/routes.js';
-import { speakerColor } from './features.js';
 import { initFigureViewer } from './figure-viewer.js';
+import { initRecordReader } from './record-reader.js';
 import { initScenePreview } from './scene-preview.js';
+import {
+  createStoryLine,
+  hasStoryContent,
+  plainStoryText as plain,
+  storyChoiceDestination,
+  storyChoices,
+  storyLineText,
+} from './story-prose.js';
 import {
   initReadingProgress,
   initReadingSession,
@@ -22,7 +30,6 @@ const make = (tag, cls, text) => {
   if (text !== undefined) e.textContent = text;
   return e;
 };
-const plain = (text) => String(text ?? '').replace(/<[^>]*>/g, '');
 let catalog,
   current,
   selected,
@@ -34,6 +41,7 @@ let catalog,
 const byId = new Map();
 const eventsById = new Map();
 const chaptersByEvent = new Map();
+const recordOwners = new Map();
 let loadingChapter = false;
 let searchHighlight = '';
 let searchReturn;
@@ -117,32 +125,6 @@ function renderNotes() {
     list.append(b);
   }
 }
-function highlight(parent, text, q) {
-  text = plain(text);
-  if (!q) {
-    parent.textContent = text;
-    return;
-  }
-  const low = text.toLocaleLowerCase(),
-    needle = q.toLocaleLowerCase();
-  let pos = 0,
-    i;
-  while ((i = low.indexOf(needle, pos)) !== -1) {
-    parent.append(
-      document.createTextNode(text.slice(pos, i)),
-      make('mark', '', text.slice(i, i + q.length)),
-    );
-    pos = i + q.length;
-  }
-  parent.append(document.createTextNode(text.slice(pos)));
-}
-const kindName = {
-  dialogue: '对白',
-  text: '文本指令',
-  choice: '选项',
-  branch: '分支标记',
-  command: '脚本指令',
-};
 function renderContent() {
   if (!current) return;
   updateSearchHighlight();
@@ -168,54 +150,35 @@ function renderContent() {
   }
   let count = 0;
   for (const l of current.lines) {
-    if (mode === 'read' && !l.text && !['choice', 'branch'].includes(l.kind)) continue;
+    if (mode === 'read' && !hasStoryContent(l)) continue;
     if (speaker && l.speaker !== speaker) continue;
-    const attrs = l.raw.attributes || {};
-    const text = l.text || (l.kind === 'choice' ? attrs.options : JSON.stringify(attrs));
+    const text = storyLineText(l);
     if (q && !(l.speaker + ' ' + text).toLocaleLowerCase().includes(q.toLocaleLowerCase()))
       continue;
     count++;
-    const row = make('article', `line ${l.kind}`);
+    const row = createStoryLine(l, {
+      text,
+      keyword: highlightQuery,
+      openSpeaker: (label) =>
+        operatorLibrary.show({ speaker: l.speaker, line: l, chapter: current }, label),
+    });
     if (selected?.index === l.index) row.classList.add('selected');
     row.id = 'line-' + l.index;
     if (l.text.trim() && ['dialogue', 'narration', 'text'].includes(l.kind))
       row.dataset.readingIndex = l.index;
-    if (l.speaker) row.style.setProperty('--speaker-color', speakerColor(l.speaker));
     row.tabIndex = 0;
-    const head = make('div', 'lineHead');
-    if (l.speaker) {
-      const label = make('button', 'speakerName');
-      label.type = 'button';
-      label.setAttribute('aria-label', `查看「${l.speaker}」的角色资料`);
-      label.setAttribute('aria-haspopup', 'dialog');
-      label.setAttribute('aria-controls', 'operatorDialog');
-      highlight(label, l.speaker, highlightQuery);
-      label.onclick = (event) => {
-        event.stopPropagation();
-        operatorLibrary.show({ speaker: l.speaker, line: l, chapter: current }, label);
-      };
-      head.append(label);
-    } else if (l.kind !== 'narration') head.append(make('span', '', kindName[l.kind]));
-    if (head.hasChildNodes()) row.append(head);
-    const p = make('p');
-    highlight(p, text, highlightQuery);
-    row.append(p);
     if (l.kind === 'choice') {
-      const opts = String(attrs.options || '').split(';'),
-        values = String(attrs.values || '').split(';');
-      opts.forEach((opt, i) => {
-        const target = l.raw.targetLine?.['option' + values[i]];
-        const b = make('button', '', opt + (target ? ` → ${target}` : ' · 无可靠跳转'));
+      for (const { label, target } of storyChoices(l)) {
+        const b = make('button', '', label + (target ? ` → ${target}` : ' · 无可靠跳转'));
         b.onclick = (e) => {
           e.stopPropagation();
           if (current.meta.optionTrace === false) return toast('上游 OPTIONTRACE=false，仅供查看');
-          const rawId = Number(String(target).replace(/^line/, ''));
-          const dest = current.lines.find((x) => x.sourceId === rawId);
-          if (!target || !dest) return toast('上游未提供可用目标');
+          const dest = storyChoiceDestination(current, target);
+          if (!dest) return toast('上游未提供可用目标');
           jump(dest.index);
         };
         row.append(b);
-      });
+      }
     }
     row.onclick = () => selectLine(l.index);
     row.onkeydown = (e) => {
@@ -353,6 +316,7 @@ async function navigate(
   } = {},
 ) {
   if (!byId.has(id)) return;
+  if (openRecordChapter(id, index, { keyword })) return;
   readingProgress.flush();
   saveDraft();
   showView('reader');
@@ -560,8 +524,10 @@ $('import').onchange = async (e) => {
 window.addEventListener('beforeunload', saveDraft);
 window.addEventListener('pagehide', saveDraft);
 const openImage = initFigureViewer();
+const recordReader = initRecordReader();
 const isProse = () => $('mode').value === 'read' && !$('speaker').value && !$('find').value.trim();
-const isReading = () => !loadingChapter && document.documentElement.dataset.view === 'reader';
+const isReading = () =>
+  !loadingChapter && !recordReader.isOpen() && document.documentElement.dataset.view === 'reader';
 const chapterCatalog = initChapterCatalog({
   getPosition: () => ({ chapterId: current?.meta.id, index: selected?.index }),
   onSelect: navigate,
@@ -669,6 +635,7 @@ function rememberSearchResults(button) {
   searchReturn = { url: location.href, scrollTop: $('searchView').scrollTop, button };
 }
 function openSearchResult(id, index, query, button = document.activeElement) {
+  if (openRecordChapter(id, index, { keyword: query, trigger: button })) return;
   rememberSearchResults(button);
   history.pushState(
     { searchResult: searchReturn.url, searchKeyword: query },
@@ -688,14 +655,21 @@ function openSearchFromUrl() {
   const params = new URLSearchParams(location.search);
   openSearch(params.get('q') || '', params.get('field') === 'text' ? 'text' : 'all', false);
 }
+function openRecordChapter(id, index, options = {}) {
+  const owner = recordOwners.get(id);
+  if (!owner) return false;
+  recordReader.open(byId.get(id), owner, { ...options, index });
+  return true;
+}
 const operatorLibrary = initOperatorLibrary(
   () => catalog,
-  (id, index) => {
+  (id, index, _speaker, trigger) => {
+    if (openRecordChapter(id, index, { trigger })) return;
     readingProgress.flush();
-    pushReaderLocation(index === undefined ? `#${id}` : `#${id}/${index}`);
+    pushReaderLocation(`#${id}/${index}`);
     navigate(id, index);
   },
-  { openImage },
+  { openImage, readRecord: recordReader.open },
 );
 function redirectOperatorBookmark() {
   const path = legacyOperatorPath(location.hash);
@@ -733,7 +707,7 @@ function resolveReaderLocation(hash, saved, legacyId) {
   });
 }
 function restoreHistory() {
-  if (redirectOperatorBookmark() || !catalog) return;
+  if (recordReader.restoreHistory() || redirectOperatorBookmark() || !catalog) return;
   const hash = location.hash;
   const route = speakerRouteFromUrl();
   if (route) return openSpeakerFromUrl(route);
@@ -749,6 +723,7 @@ function restoreHistory() {
   )
     return showCurrentReader();
   const target = resolveReaderLocation(hash);
+  if (openRecordChapter(target.chapterId, target.index, { direct: true })) return;
   const fromSearch = !!searchReturn && history.state?.searchResult === searchReturn.url;
   navigate(target.chapterId, target.index, {
     ...target,
@@ -779,6 +754,9 @@ async function loadReader() {
     if (!chaptersByEvent.has(chapter.eventId)) chaptersByEvent.set(chapter.eventId, []);
     chaptersByEvent.get(chapter.eventId).push(chapter);
   }
+  for (const operator of catalog.operators ?? [])
+    for (const id of operator.recordChapters ?? [])
+      if (byId.has(id)) recordOwners.set(id, operator);
   chapterCatalog.setData(catalog);
   storageKey = 'terra-source-notes-' + catalog.snapshot.id;
   try {
@@ -795,7 +773,8 @@ async function loadReader() {
       localStorage.getItem('terra-reading-position-' + catalog.snapshot.id) || 'null',
     );
   } catch {}
-  resumePosition = resolveReadingPosition(catalog.chapters, '', previous, last);
+  const readerChapters = catalog.chapters.filter((chapter) => !recordOwners.has(chapter.id));
+  resumePosition = resolveReadingPosition(readerChapters, '', previous, last);
   if (speakerRouteFromUrl()) {
     await navigate(resumePosition.chapterId, resumePosition.index, {
       ...resumePosition,
@@ -806,7 +785,8 @@ async function loadReader() {
     if (route) openSpeakerFromUrl(route);
   } else if (byId.has(location.hash.slice(1).split('/')[0])) {
     const initial = resolveReaderLocation(location.hash, previous, last);
-    await navigate(initial.chapterId, initial.index, initial);
+    if (!openRecordChapter(initial.chapterId, initial.index, { direct: true }))
+      await navigate(initial.chapterId, initial.index, initial);
   } else if (location.hash === '#search' || new URLSearchParams(location.search).has('q')) {
     window.dispatchEvent(new Event('archive:ready'));
     openSearchFromUrl();

@@ -124,6 +124,9 @@ assert.doesNotMatch(app, /['"]lineNo['"]/);
 for (const html of [pages.reader, pages.operators]) {
   assert.match(html, /<button\b[^>]*id="operatorPreviewOpen"[^>]*aria-controls="figureViewer"/);
   assert.match(html, /<dialog\b[^>]*id="figureViewer"/);
+  const recordReader = html.match(/<dialog\b[^>]*id="recordReader"[^>]*>([\s\S]*?)<\/dialog>/)?.[1];
+  assert.match(recordReader ?? '', /<button\b[^>]*id="recordReaderBack"/);
+  assert.doesNotMatch(recordReader ?? '', /id="(?:catalogToggle|chapterPanel|prev|next)"/);
 }
 assert.match(pages.reader, /<\/main>\s*<div\b[^>]*id="readingProgress"/);
 assert.match(
@@ -151,6 +154,7 @@ for (const file of [
   'reader/excerpt-export.js',
   'reader/operator-library.js',
   'reader/operator-card.js',
+  'reader/record-reader.js',
   'reader/speaker-search.js',
   'reader/features.js',
   'reader/figure-viewer.js',
@@ -167,9 +171,12 @@ for (const file of [
   for (const id of ids) {
     assert.ok(pages.reader.includes(`id="${id}"`), `${file}: missing #${id} in reader page`);
     if (
-      ['reader/operator-library.js', 'reader/operator-card.js', 'reader/figure-viewer.js'].includes(
-        file,
-      ) &&
+      [
+        'reader/operator-library.js',
+        'reader/operator-card.js',
+        'reader/record-reader.js',
+        'reader/figure-viewer.js',
+      ].includes(file) &&
       !['operatorDialog', 'operatorClose'].includes(id)
     )
       assert.ok(pages.operators.includes(`id="${id}"`), `${file}: missing #${id} in operator page`);

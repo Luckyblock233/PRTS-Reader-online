@@ -2,6 +2,7 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 import OperatorLibrary from '../components/reader/OperatorLibrary.astro';
 import FigureViewer from '../components/reader/FigureViewer.astro';
+import RecordReader from '../components/reader/RecordReader.astro';
 ---
 
 <SiteLayout
@@ -10,6 +11,7 @@ import FigureViewer from '../components/reader/FigureViewer.astro';
   description="按名称或干员 ID 查找干员，查看档案、模组和剧情台词。"
 >
   <OperatorLibrary standalone />
+  <RecordReader />
   <FigureViewer />
   <script>
     import '../scripts/operators.js';
