@@ -1,5 +1,5 @@
 ---
-import { ArrowLeft, ChevronRight, RotateCcw } from '@lucide/astro';
+import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw } from '@lucide/astro';
 import SearchField from '../ui/SearchField.astro';
 import '../../styles/archive-directory.css';
 
@@ -87,9 +87,9 @@ const facets = [
           <span>剧情类型</span>
           <select id="operatorFacetType"></select>
         </label>
-        <label id="operatorFacetGroupLabel" hidden>
-          <span id="operatorFacetGroupName">标签范围</span>
-          <select id="operatorFacetGroup"></select>
+        <label id="operatorFacetYearLabel" hidden>
+          <span>国服开放年份</span>
+          <select id="operatorFacetYear"></select>
         </label>
       </div>
     </div>
@@ -99,6 +99,29 @@ const facets = [
       </p>
       <ul id="operatorFacetValues" class="operatorFacetValues" aria-label="可选标签"></ul>
     </div>
+    <nav id="operatorFacetPager" aria-label="标签分页" hidden>
+      <button
+        id="operatorFacetPrevious"
+        class="uiButton"
+        type="button"
+        aria-controls="operatorFacetValues"
+        disabled
+      >
+        <ChevronLeft class="uiIcon" />
+        <span>上一页</span>
+      </button>
+      <span id="operatorFacetPage" role="status"></span>
+      <button
+        id="operatorFacetNext"
+        class="uiButton"
+        type="button"
+        aria-controls="operatorFacetValues"
+        disabled
+      >
+        <span>下一页</span>
+        <ChevronRight class="uiIcon" />
+      </button>
+    </nav>
   </section>
 </dialog>
 
@@ -202,7 +225,7 @@ const facets = [
   }
   #operatorFacetStage {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
     min-width: 0;
     min-height: 0;
   }
@@ -223,6 +246,22 @@ const facets = [
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  #operatorFacetPager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px var(--catalog-gutter) max(7px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+  }
+  #operatorFacetPager button {
+    min-height: 44px;
+  }
+  #operatorFacetPage {
+    color: var(--muted);
+    font: var(--text-sm) / 1.4 var(--mono-font);
   }
   @media (max-width: 760px) {
     .operatorFacetDialog {

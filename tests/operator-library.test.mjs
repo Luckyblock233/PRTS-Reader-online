@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { operatorForSpeaker, speakerForOperator } from '../reader/operator-library.js';
-import { buildOperatorFacet, matchesOperatorTags } from '../reader/operator-filters.js';
+import {
+  buildOperatorFacet,
+  matchesOperatorTags,
+  operatorFacetPage,
+} from '../reader/operator-filters.js';
 
 test('speaker links require a unique, exact source name or alias', () => {
   const amiya = { id: 'char_002_amiya', names: ['阿米娅', 'Amiya'] };
@@ -63,6 +67,14 @@ test('tag intersection, union and difference match individual tags across or wit
   assert.equal(matchesOperatorTags({}, selected, 'union'), false);
   assert.equal(matchesOperatorTags(some, selected, 'difference'), true);
   assert.equal(matchesOperatorTags(all, selected, 'difference'), false);
+  assert.equal(
+    matchesOperatorTags({ professions: ['近卫'], birthplaces: ['炎'] }, selected, 'difference'),
+    false,
+  );
+  assert.equal(
+    matchesOperatorTags({ professions: ['近卫', '医疗'] }, selected, 'difference'),
+    false,
+  );
   const base = { facet: 'birthplaces', value: '炎' };
   assert.equal(matchesOperatorTags(oneLocation, selected, 'difference', base), true);
   assert.equal(matchesOperatorTags(some, selected, 'difference', base), false);
@@ -71,24 +83,37 @@ test('tag intersection, union and difference match individual tags across or wit
   }
 });
 
-test('long facet lists split into ranges and story events group by type and Beijing release year', () => {
-  const races = Array.from({ length: 25 }, (_, index) => `族群 ${index + 1}`);
-  const operators = [{ races, storyEvents: ['activity', 'main', 'undated', 'missing'] }];
-  const race = buildOperatorFacet('races', operators, []);
+test('facet pages cover all unique tags in catalog order', () => {
+  const races = Array.from({ length: 25 }, (_, index) => `族群 ${25 - index}`);
+  const { choices } = buildOperatorFacet('races', [{ races }, { races: [races[0]] }], []);
+  const pages = [1, 2, 3].map((page) => operatorFacetPage(choices, page));
   assert.deepEqual(
-    race.groups.map(({ choices }) => choices.length),
+    pages.map(({ choices }) => choices.length),
     [12, 12, 1],
   );
+  assert.ok(pages.every(({ pageCount }) => pageCount === 3));
   assert.deepEqual(
-    race.groups.flatMap(({ choices }) => choices.map(({ value }) => value)),
+    pages.flatMap(({ choices }) => choices.map(({ value }) => value)),
     races,
   );
+  assert.deepEqual(operatorFacetPage([], 1), { choices: [], pageCount: 0 });
+  assert.equal(operatorFacetPage(choices.slice(0, 12), 1).pageCount, 1);
+});
+
+test('all release years include dated and undated events of the current story type', () => {
+  const operators = [{ storyEvents: ['activity', 'earlier', 'main', 'undated', 'missing'] }];
   const events = [
     {
       id: 'activity',
       name: '新年活动',
       type: 'ACTIVITY',
       startTime: Date.parse('2020-12-31T16:00:00Z') / 1000,
+    },
+    {
+      id: 'earlier',
+      name: '旧活动',
+      type: 'ACTIVITY',
+      startTime: Date.parse('2020-12-31T15:59:59Z') / 1000,
     },
     { id: 'undated', name: '无日期活动', type: 'ACTIVITY', startTime: 0 },
     { id: 'main', name: '主线', type: 'MAINLINE', startTime: 0 },
@@ -99,9 +124,18 @@ test('long facet lists split into ranges and story events group by type and Beij
     story.types.map(({ id }) => id),
     ['MAINLINE', 'ACTIVITY'],
   );
+  const years = story.types[1].years;
   assert.deepEqual(
-    story.types[1].groups.map(({ id }) => id),
-    ['2021', 'undated'],
+    years.map(({ id }) => id),
+    ['all', '2021', '2020', 'undated'],
   );
-  assert.equal(story.choices.length, 3);
+  assert.deepEqual(
+    new Set(years[0].choices.map(({ value }) => value)),
+    new Set(['activity', 'earlier', 'undated']),
+  );
+  assert.deepEqual(
+    years.slice(1).map(({ choices }) => choices.map(({ value }) => value)),
+    [['activity'], ['earlier'], ['undated']],
+  );
+  assert.equal(story.choices.length, 4);
 });

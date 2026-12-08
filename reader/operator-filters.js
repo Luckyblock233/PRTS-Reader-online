@@ -3,7 +3,7 @@ import { chapterTypeLabels } from './catalog-groups.js';
 import { createIcon } from './ui-controls.js';
 
 const collator = new Intl.Collator('zh-CN', { numeric: true });
-const groupSize = 12;
+const pageSize = 12;
 const modeLabels = {
   category: '按类别匹配',
   intersection: '取交',
@@ -40,24 +40,7 @@ export function matchesOperatorTags(operator, selected, mode = 'category', base)
 export function buildOperatorFacet(facet, operators, events) {
   const values = new Set(operators.flatMap((operator) => operator[facet] ?? []));
   if (facet !== 'storyEvents') {
-    const choices = [...values]
-      .sort(collator.compare)
-      .map((value) => ({ facet, value, label: value }));
-    const groups = [];
-    if (choices.length > groupSize) {
-      for (let offset = 0; offset < choices.length; offset += groupSize) {
-        const members = choices.slice(offset, offset + groupSize);
-        groups.push({
-          id: String(offset),
-          label:
-            members.length === 1
-              ? members[0].label
-              : `${members[0].label} 至 ${members.at(-1).label}`,
-          choices: members,
-        });
-      }
-    }
-    return { choices, groups, types: [] };
+    return { choices: [...values].map((value) => ({ facet, value, label: value })), types: [] };
   }
 
   const byType = new Map();
@@ -83,19 +66,31 @@ export function buildOperatorFacet(facet, operators, events) {
   const byLabel = (a, b) =>
     collator.compare(a.label, b.label) || collator.compare(a.value, b.value);
   choices.sort(byLabel);
-  const types = [...byType].map(([id, years]) => ({
-    id,
-    label: chapterTypeLabels[id] ?? '其他',
-    groups: [...years.entries()]
+  const types = [...byType].map(([id, byYear]) => {
+    const years = [...byYear]
       .sort(([a], [b]) => collator.compare(b, a))
-      .map(([, group]) => ({ ...group, choices: group.choices.sort(byLabel) })),
-  }));
+      .map(([, year]) => ({ ...year, choices: year.choices.sort(byLabel) }));
+    const all = years.flatMap(({ choices }) => choices).sort(byLabel);
+    return {
+      id,
+      label: chapterTypeLabels[id] ?? '其他',
+      years: [{ id: 'all', label: '所有年份', choices: all }, ...years],
+    };
+  });
   const typeOrder = Object.keys(chapterTypeLabels);
   types.sort((a, b) => {
     const order = (id) => (typeOrder.includes(id) ? typeOrder.indexOf(id) : typeOrder.length);
     return order(a.id) - order(b.id) || collator.compare(a.label, b.label);
   });
-  return { choices, groups: [], types };
+  return { choices, types };
+}
+
+export function operatorFacetPage(choices, page) {
+  const start = (page - 1) * pageSize;
+  return {
+    choices: choices.slice(start, start + pageSize),
+    pageCount: Math.ceil(choices.length / pageSize),
+  };
 }
 
 const choiceKey = ({ facet, value }) => `${facet}:${value}`;
@@ -112,9 +107,13 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
   const selectedList = inside('operatorFilterSelection');
   const query = inside('operatorFacetQuery');
   const type = inside('operatorFacetType');
-  const group = inside('operatorFacetGroup');
+  const year = inside('operatorFacetYear');
   const optionList = inside('operatorFacetValues');
   const scroll = inside('operatorFacetScroll');
+  const pager = inside('operatorFacetPager');
+  const pageStatus = inside('operatorFacetPage');
+  const previous = inside('operatorFacetPrevious');
+  const next = inside('operatorFacetNext');
   const back = inside('operatorFacetBack');
   const closeButton = inside('operatorFiltersClose');
   const narrow = matchMedia('(max-width: 760px)');
@@ -122,6 +121,7 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
   const models = new Map();
   const visibleChoices = new Map();
   let facet;
+  let page = 1;
   let selectedByFacet = new Map();
 
   function labelOf(tag) {
@@ -195,21 +195,20 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
     onChange();
   }
 
-  function groupsForType() {
-    const model = models.get(facet);
-    return model.types.find(({ id }) => id === type.value)?.groups ?? model.groups;
+  function yearsForType() {
+    return models.get(facet).types.find(({ id }) => id === type.value)?.years ?? [];
   }
 
   function renderValues() {
     const needle = query.value.trim().toLocaleLowerCase();
     const model = models.get(facet);
-    const groups = groupsForType();
-    const choices = needle
+    const visible = needle
       ? model.choices.filter((tag) =>
           `${tag.label} ${tag.detail ?? ''}`.toLocaleLowerCase().includes(needle),
         )
-      : (groups.find(({ id }) => id === group.value)?.choices ?? model.choices);
-    type.disabled = group.disabled = Boolean(needle);
+      : (yearsForType().find(({ id }) => id === year.value)?.choices ?? model.choices);
+    const { choices, pageCount } = operatorFacetPage(visible, page);
+    type.disabled = year.disabled = Boolean(needle);
     visibleChoices.clear();
     optionList.replaceChildren(
       ...choices.map((tag) => {
@@ -243,16 +242,29 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
       }),
     );
     inside('operatorFacetEmpty').hidden = Boolean(choices.length);
+    pager.hidden = pageCount < 2;
+    pageStatus.textContent = pageCount ? `第 ${page} / ${pageCount} 页` : '';
+    previous.disabled = page <= 1;
+    next.disabled = page >= pageCount;
     scroll.scrollTop = 0;
   }
 
-  function updateGroups() {
-    const groups = groupsForType();
-    group.replaceChildren(...groups.map(({ id, label }) => new Option(label, id)));
-    inside('operatorFacetGroupLabel').hidden = groups.length < 2;
-    inside('operatorFacetGroupName').textContent =
-      facet === 'storyEvents' ? '国服开放年份' : '标签范围';
+  function resetPage() {
+    page = 1;
     renderValues();
+  }
+
+  function updateYears() {
+    const years = yearsForType();
+    year.replaceChildren(...years.map(({ id, label }) => new Option(label, id)));
+    inside('operatorFacetYearLabel').hidden = !years.length;
+    resetPage();
+  }
+
+  function turnPage(delta, button, sibling) {
+    page += delta;
+    renderValues();
+    if (button.disabled) sibling.focus({ preventScroll: true });
   }
 
   function chooseFacet(button, focus = false) {
@@ -266,7 +278,7 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
       const { types } = models.get(facet);
       type.replaceChildren(...types.map(({ id, label }) => new Option(label, id)));
       inside('operatorFacetTypeLabel').hidden = types.length < 2;
-      updateGroups();
+      updateYears();
     }
     if (focus && narrow.matches) {
       panel.dataset.step = 'values';
@@ -297,14 +309,16 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
     event.preventDefault();
     close();
   });
-  query.addEventListener('input', renderValues);
+  query.addEventListener('input', resetPage);
   query.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || event.isComposing) return;
     event.preventDefault();
     close();
   });
-  type.onchange = updateGroups;
-  group.onchange = renderValues;
+  type.onchange = updateYears;
+  year.onchange = resetPage;
+  previous.onclick = () => turnPage(-1, previous, next);
+  next.onclick = () => turnPage(1, next, previous);
   mode.onchange = syncSelection;
   base.onchange = onChange;
   for (const button of [clear, inside('operatorFilterReset')]) {
