@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { dockedReadingRowCrop } from '../reader/reading-session.js';
 import { buildSceneTimeline, sceneArtworkAt } from '../reader/story-scene.js';
 
 function line(index, prop, attributes = {}) {
@@ -56,4 +57,38 @@ test('a confirmed continuation keeps the scene while ambiguous branches reset it
   assert.equal(sceneArtworkAt(scenes, 31).ref, 'aftermath');
   assert.equal(sceneArtworkAt(scenes, 36), null);
   assert.equal(sceneArtworkAt(scenes, 41).ref, 'later');
+});
+
+const readingRow = (top, bottom) => ({
+  matches: (selector) => selector === '.line',
+  getBoundingClientRect: () => ({ top, bottom }),
+});
+
+test('the docked scene hides only the row crossing the top of its reading viewport', () => {
+  const edge = { top: 100, bottom: 350 };
+  const covered = readingRow(80, 149);
+  const complete = readingRow(149, 208);
+  const rows = [readingRow(5, 71), covered, complete, readingRow(335, 400)];
+  assert.deepEqual(dockedReadingRowCrop(rows, edge), {
+    row: covered,
+    inset: '100%',
+    covered: true,
+  });
+  assert.equal(dockedReadingRowCrop(rows, { ...edge, top: 149 }), null);
+  assert.equal(dockedReadingRowCrop(rows, { ...edge, top: 401 }), null);
+});
+
+test('a paragraph taller than the docked viewport keeps its complete text lines readable', () => {
+  const long = readingRow(40, 420);
+  const textLines = () => [
+    { top: 116, bottom: 133 },
+    { top: 82, bottom: 104 },
+    { top: 101, bottom: 110 },
+  ];
+  assert.deepEqual(dockedReadingRowCrop([long], { top: 100, bottom: 350 }, textLines), {
+    row: long,
+    inset: '70px',
+    covered: false,
+  });
+  assert.equal(dockedReadingRowCrop([long], { top: 114, bottom: 350 }, textLines), null);
 });

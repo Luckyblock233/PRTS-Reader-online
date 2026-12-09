@@ -6,6 +6,9 @@
   border: 0;
   border-left: 1px solid var(--grid-ink);
 }
+#readerView:has(#storyScene:not([hidden], [data-floating])) #content > .line {
+  clip-path: var(--scene-row-clip, none);
+}
 #readerView .line.dialogue {
   display: grid;
   grid-template-columns: 6em minmax(0, 1fr);

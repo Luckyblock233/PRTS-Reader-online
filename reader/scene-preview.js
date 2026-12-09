@@ -1,4 +1,4 @@
-import { readingRowFits } from './reading-session.js';
+import { dockedReadingRowCrop, readingRowFits } from './reading-session.js';
 import { initSceneCast } from './scene-cast.js';
 import { initSceneWindow } from './scene-window.js';
 import { setControlLabel } from './ui-controls.js';
@@ -73,6 +73,7 @@ export function initScenePreview({
   const frame = control('Open');
   const placeholder = control('Placeholder');
   const castLayer = control('Cast');
+  const readingRows = scrollArea.querySelector('#content').children;
   const cast = initSceneCast(castLayer);
   let enabled = defaultEnabled;
   let available = !requireArtwork;
@@ -91,6 +92,7 @@ export function initScenePreview({
   let art;
   let displayedKey;
   let displayedUrl;
+  let croppedRow;
   let revision = 0;
 
   function changeReadingLayout(change) {
@@ -177,28 +179,41 @@ export function initScenePreview({
     }
   }
 
-  function viewportSelection() {
-    const viewport = readingViewport();
-    const floatingWindow = panel.hasAttribute('data-floating')
-      ? panel.getBoundingClientRect()
-      : null;
+  function paintReadingCrop(crop) {
+    if (croppedRow && croppedRow !== crop?.row) croppedRow.style.removeProperty('--scene-row-clip');
+    croppedRow = crop?.row;
+    if (crop) croppedRow.style.setProperty('--scene-row-clip', `inset(${crop.inset} 0 0)`);
+  }
+
+  function viewportSelection(viewport, floatingWindow, coveredRow) {
     const { line, fromScroll } = getSelection();
-    const bounds = line && findRow(line.index)?.getBoundingClientRect();
-    if (bounds) {
+    const row = line && findRow(line.index);
+    const bounds = row?.getBoundingClientRect();
+    const covered = Boolean(row && row === coveredRow);
+    if (bounds && !covered) {
       const inView = fromScroll
         ? readingRowFits(bounds, viewport, floatingWindow)
         : bounds.bottom > viewport.top && bounds.top < viewport.bottom;
       if (inView) return line;
     }
     const index = fullyVisibleIndex(viewport, floatingWindow);
-    if (index !== null || (line && fromScroll)) return selectVisibleLine(index);
+    if (index !== null || (line && (fromScroll || covered))) return selectVisibleLine(index);
     return null;
   }
 
   function updateViewport() {
     scheduled = undefined;
-    if (panel.hidden || !chapter || !isReading()) return;
-    const selected = viewportSelection();
+    if (panel.hidden || !chapter || !isReading()) {
+      paintReadingCrop(null);
+      return;
+    }
+    const viewport = readingViewport();
+    const floatingWindow = panel.hasAttribute('data-floating')
+      ? panel.getBoundingClientRect()
+      : null;
+    const crop = floatingWindow ? null : dockedReadingRowCrop(readingRows, viewport);
+    paintReadingCrop(crop);
+    const selected = viewportSelection(viewport, floatingWindow, crop?.covered ? crop.row : null);
     const index = selected?.index ?? visibleIndex();
     timeline ??= buildSceneTimeline(chapter.lines);
     castTimeline ??= buildCastTimeline(chapter.lines);
@@ -215,6 +230,7 @@ export function initScenePreview({
 
   function applyMode() {
     panel.hidden = !enabled || !available;
+    if (panel.hidden) paintReadingCrop(null);
     if (requireArtwork) toggle.hidden = !available;
     toggle.setAttribute('aria-checked', String(!panel.hidden));
     sceneWindow.refresh();
@@ -266,6 +282,7 @@ export function initScenePreview({
   });
   for (const event of ['reader:appearance', 'reader:layoutchange'])
     window.addEventListener(event, schedule);
+  document.fonts?.addEventListener('loadingdone', schedule);
   new ResizeObserver(schedule).observe(scrollArea);
   applyMode();
 

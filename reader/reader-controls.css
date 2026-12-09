@@ -311,12 +311,20 @@
   }
   #readerView .readerHeader {
     --reader-header-inset: 0px;
+    --breadcrumb-height: 34px;
   }
   .readerDock {
-    --breadcrumb-height: 34px;
     inset: 100% 0 auto;
     display: block;
     height: 0;
+  }
+  .readerHeaderBody:has(> #storyScene:not([hidden], [data-floating])):has(
+      > #readerTools:not([hidden])
+    ) {
+    padding-block-start: var(--breadcrumb-height);
+  }
+  .readerHeaderBody:has(> #storyScene:not([hidden], [data-floating])) .readerDock {
+    inset-block-start: 0;
   }
   .readerDock::before,
   .readerLocator {

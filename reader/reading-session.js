@@ -127,6 +127,33 @@ export function firstFullyVisibleReadingIndex(rows, viewport, floatingWindow) {
   return null;
 }
 
+function readingTextRects(row) {
+  const range = row.ownerDocument.createRange();
+  return [...row.children].flatMap((part) => {
+    if (!part.matches('p, .lineHead')) return [part.getBoundingClientRect()];
+    range.selectNodeContents(part);
+    return [...range.getClientRects()];
+  });
+}
+
+export function dockedReadingRowCrop(rows, viewport, textRects = readingTextRects) {
+  const row = rows[firstRowAfter(rows, viewport.top)];
+  if (!row?.matches('.line')) return null;
+  const { top, bottom } = row.getBoundingClientRect();
+  if (top >= viewport.top) return null;
+  if (bottom - top <= viewport.bottom - viewport.top) {
+    return { row, inset: '100%', covered: true };
+  }
+
+  // An oversized paragraph still needs to scroll. Clear the cut text lines at its top.
+  let edge = viewport.top;
+  for (const rect of textRects(row).sort((a, b) => a.top - b.top)) {
+    if (rect.top >= edge) break;
+    edge = Math.max(edge, rect.bottom);
+  }
+  return edge > viewport.top ? { row, inset: `${edge - top}px`, covered: false } : null;
+}
+
 export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
   const main = document.querySelector('#readerView main');
   const progress = document.getElementById('readingProgress');
