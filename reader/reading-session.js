@@ -127,31 +127,37 @@ export function firstFullyVisibleReadingIndex(rows, viewport, floatingWindow) {
   return null;
 }
 
-function readingTextRects(row) {
-  const range = row.ownerDocument.createRange();
-  return [...row.children].flatMap((part) => {
-    if (!part.matches('p, .lineHead')) return [part.getBoundingClientRect()];
-    range.selectNodeContents(part);
-    return [...range.getClientRects()];
-  });
+function readingTextRects(part) {
+  const document = part.ownerDocument;
+  const range = document.createRange();
+  const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+  const rects = [];
+  for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+    range.selectNodeContents(text);
+    for (const rect of range.getClientRects()) {
+      if (rect.width > 0 && rect.height > 0) rects.push(rect);
+    }
+  }
+  return rects;
 }
 
-export function dockedReadingRowCrop(rows, viewport, textRects = readingTextRects) {
-  const row = rows[firstRowAfter(rows, viewport.top)];
-  if (!row?.matches('.line')) return null;
-  const { top, bottom } = row.getBoundingClientRect();
-  if (top >= viewport.top) return null;
-  if (bottom - top <= viewport.bottom - viewport.top) {
-    return { row, inset: '100%', covered: true };
-  }
+export function dockedReadingLineCrops(rows, edge, textRects = readingTextRects) {
+  const row = rows[firstRowAfter(rows, edge)];
+  if (!row?.matches('.line') || row.getBoundingClientRect().top >= edge) return [];
 
-  // An oversized paragraph still needs to scroll. Clear the cut text lines at its top.
-  let edge = viewport.top;
-  for (const rect of textRects(row).sort((a, b) => a.top - b.top)) {
-    if (rect.top >= edge) break;
-    edge = Math.max(edge, rect.bottom);
+  const crops = [];
+  // Speaker and dialogue can have different line heights, so clip their text separately.
+  for (const part of row.children) {
+    const { top, bottom } = part.getBoundingClientRect();
+    if (top >= edge || bottom <= edge) continue;
+    let clipBottom = edge;
+    for (const rect of textRects(part).sort((a, b) => a.top - b.top)) {
+      if (rect.top >= clipBottom) break;
+      clipBottom = Math.max(clipBottom, rect.bottom);
+    }
+    if (clipBottom > edge) crops.push({ part, inset: clipBottom - top });
   }
-  return edge > viewport.top ? { row, inset: `${edge - top}px`, covered: false } : null;
+  return crops;
 }
 
 export function initReadingProgress({ isProse, isTracking, saveAnchor }) {

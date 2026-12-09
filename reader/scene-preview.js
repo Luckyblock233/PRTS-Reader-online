@@ -1,4 +1,4 @@
-import { dockedReadingRowCrop, readingRowFits } from './reading-session.js';
+import { dockedReadingLineCrops, readingRowFits } from './reading-session.js';
 import { initSceneCast } from './scene-cast.js';
 import { initSceneWindow } from './scene-window.js';
 import { setControlLabel } from './ui-controls.js';
@@ -92,7 +92,7 @@ export function initScenePreview({
   let art;
   let displayedKey;
   let displayedUrl;
-  let croppedRow;
+  let croppedLines = [];
   let revision = 0;
 
   function changeReadingLayout(change) {
@@ -179,41 +179,42 @@ export function initScenePreview({
     }
   }
 
-  function paintReadingCrop(crop) {
-    if (croppedRow && croppedRow !== crop?.row) croppedRow.style.removeProperty('--scene-row-clip');
-    croppedRow = crop?.row;
-    if (crop) croppedRow.style.setProperty('--scene-row-clip', `inset(${crop.inset} 0 0)`);
+  function paintReadingCrops(crops = []) {
+    for (const { part } of croppedLines) {
+      if (!crops.some((crop) => crop.part === part)) part.style.removeProperty('--scene-line-clip');
+    }
+    for (const { part, inset } of crops) {
+      part.style.setProperty('--scene-line-clip', `inset(${inset}px 0 0)`);
+    }
+    croppedLines = crops;
   }
 
-  function viewportSelection(viewport, floatingWindow, coveredRow) {
+  function viewportSelection(viewport, floatingWindow) {
     const { line, fromScroll } = getSelection();
-    const row = line && findRow(line.index);
-    const bounds = row?.getBoundingClientRect();
-    const covered = Boolean(row && row === coveredRow);
-    if (bounds && !covered) {
+    const bounds = line && findRow(line.index)?.getBoundingClientRect();
+    if (bounds) {
       const inView = fromScroll
         ? readingRowFits(bounds, viewport, floatingWindow)
         : bounds.bottom > viewport.top && bounds.top < viewport.bottom;
       if (inView) return line;
     }
     const index = fullyVisibleIndex(viewport, floatingWindow);
-    if (index !== null || (line && (fromScroll || covered))) return selectVisibleLine(index);
+    if (index !== null || (line && fromScroll)) return selectVisibleLine(index);
     return null;
   }
 
   function updateViewport() {
     scheduled = undefined;
     if (panel.hidden || !chapter || !isReading()) {
-      paintReadingCrop(null);
+      paintReadingCrops();
       return;
     }
     const viewport = readingViewport();
     const floatingWindow = panel.hasAttribute('data-floating')
       ? panel.getBoundingClientRect()
       : null;
-    const crop = floatingWindow ? null : dockedReadingRowCrop(readingRows, viewport);
-    paintReadingCrop(crop);
-    const selected = viewportSelection(viewport, floatingWindow, crop?.covered ? crop.row : null);
+    paintReadingCrops(floatingWindow ? [] : dockedReadingLineCrops(readingRows, viewport.top));
+    const selected = viewportSelection(viewport, floatingWindow);
     const index = selected?.index ?? visibleIndex();
     timeline ??= buildSceneTimeline(chapter.lines);
     castTimeline ??= buildCastTimeline(chapter.lines);
@@ -230,7 +231,7 @@ export function initScenePreview({
 
   function applyMode() {
     panel.hidden = !enabled || !available;
-    if (panel.hidden) paintReadingCrop(null);
+    if (panel.hidden) paintReadingCrops();
     if (requireArtwork) toggle.hidden = !available;
     toggle.setAttribute('aria-checked', String(!panel.hidden));
     sceneWindow.refresh();
