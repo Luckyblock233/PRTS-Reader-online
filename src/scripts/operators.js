@@ -1,7 +1,7 @@
-import { initOperatorLibrary } from '../../reader/operator-library.js';
-import { initFigureViewer } from '../../reader/figure-viewer.js';
-import { readData } from '../../reader/static-data.js';
-import { initRecordReader } from '../../reader/record-reader.js';
+import { initOperatorLibrary } from '../features/operators/operator-library.js';
+import { initFigureViewer } from '../features/figures/figure-viewer.js';
+import { readData } from '../lib/static-data.js';
+import { initRecordReader } from '../features/operators/record-reader.js';
 import { sitePath } from '../lib/routes.js';
 
 const openImage = initFigureViewer();

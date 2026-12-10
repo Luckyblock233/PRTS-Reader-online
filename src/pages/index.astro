@@ -3,11 +3,14 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 import SourceDialog from '../components/SourceDialog.astro';
 import SearchField from '../components/ui/SearchField.astro';
 import { ArrowRight, ArrowUp, BookOpen, Info, Heart, Users } from '@lucide/astro';
-import { readFile } from 'node:fs/promises';
 import { sitePath } from '../lib/routes.js';
 import { formatPublishedAt } from '../lib/date.js';
-const catalog = JSON.parse(await readFile('reader/data/catalog.json', 'utf8'));
+import { loadStoryArtworkResolver } from '../features/scenes/story-art.js';
+import { readStoryCatalog } from '../lib/story-catalog.js';
+const { catalog } = await readStoryCatalog();
 const { snapshot } = catalog;
+const resolveArtwork = await loadStoryArtworkResolver();
+const defaultReadingCover = resolveArtwork({ kind: 'image', ref: 'bg_0_babel' });
 const lineCount = catalog.chapters.reduce((sum, chapter) => sum + chapter.lineCount, 0);
 const operators = catalog.operators ?? [];
 const recentStories = catalog.events
@@ -77,13 +80,7 @@ const typeLabels = { MAINLINE: '主线剧情', ACTIVITY: '活动剧情', MINI_AC
       </section>
 
       <section id="home-reading" class="homeReading" aria-labelledby="homeReadingTitle">
-        <img
-          class="readingLandscape"
-          src={sitePath('visuals/archive-frontier.jpg')}
-          alt=""
-          width="1672"
-          height="941"
-        />
+        <img id="homeReadingCover" class="readingLandscape" src={defaultReadingCover} alt="" />
         <div class="homeReadingBody">
           <h2 id="homeReadingTitle">回到故事之中</h2>
           <p>按章节或泰拉纪年选篇，阅读时随手收藏、记下想法。</p>
@@ -286,7 +283,6 @@ const typeLabels = { MAINLINE: '主线剧情', ACTIVITY: '活动剧情', MINI_AC
     width: 100%;
     height: 156px;
     object-fit: cover;
-    object-position: 75% 52%;
   }
   .homeReadingBody {
     padding: 24px;

@@ -6,7 +6,8 @@ import argparse
 import hashlib
 import json
 
-from data_updates import (
+from story_data.data_store import PROJECTION_DIR
+from story_data.data_updates import (
     API,
     REPOSITORY,
     assets_for,
@@ -70,7 +71,7 @@ def bootstrap(root=ROOT, download_only=False, get_json=fetch_json, download=down
     if not download_only:
         return build(
             raw=raw,
-            out=root / "reader/data",
+            out=root / PROJECTION_DIR,
             release_path=metadata if metadata.exists() else legacy,
             reports=root / "data/reports",
         )

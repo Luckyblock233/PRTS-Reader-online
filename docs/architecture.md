@@ -1,12 +1,12 @@
 # 架构
 
-Astro 使用文件路由生成首页 `/`、阅读页 `/reader/` 和致谢页 `/acknowledgements/`，GitHub Pages 提供静态文件。页面使用 SiteLayout 的 slot 组合内容，共享 SiteHeader、主题变量、字体和基础控件样式；链接统一通过 sitePath 适配仓库 base 路径。
+Astro 使用 `src/pages/` 的文件路由生成首页、阅读器、干员资料、秘录和致谢页，GitHub Pages 提供静态文件。页面通过 SiteLayout 共享导航、字体和基础样式。链接统一通过 sitePath 适配仓库 base 路径。
 
-阅读页组合 ChapterLibrary、ReadingDesk、NotesPanel 和 SearchPanel 组件，只在该页加载阅读样式与脚本。阅读和搜索在页内切换，导航到其他页面使用普通链接。首页统计和来源弹窗由 Astro 构建时生成，客户端只负责旧链接兼容与续读提示；致谢页使用 DocumentLayout 排版原始第三方声明，并从 Markdown 标题生成目录。
+阅读页组合 ChapterLibrary、ReadingDesk、NotesPanel 和 SearchPanel。交互模块按功能放在 `src/features/`，阅读器样式随阅读页加载。首页统计和来源弹窗在构建时生成，客户端读取本地续读记录并显示篇章名和配图。致谢页使用 DocumentLayout 排版第三方声明，并从 Markdown 标题生成目录。
 
 原首页 `#章节ID/段落下标` 和 `#search` 链接自动转到 `/reader/`。快照标识和浏览器存储键保持不变，切换页面时保存未提交的笔记；外观脚本按页面实际存在的控件初始化，首页和致谢页也可切换主题。
 
-构建链：固定 Release → Python SHA-256 校验和转换 → reader/data → export-static.mjs → public/data → Astro dist → Pages。不会发布本地笔记。
+Python 工具将 `data/raw/` 中经过校验的发布包转换到 `data/generated/`。`scripts/export-static.mjs` 再将公开剧情和搜索索引导出至 `public/data/`，由 Astro 打包到 `dist/` 供 Pages 部署。
 
 章节按需加载，搜索分片延迟加载到 Web Worker，查询只返回当前页结果和全局计数。结果来源信息和上下文从对应章节读取，保留源索引及分支标记。立绘使用固定 Git tree 精确匹配。
 

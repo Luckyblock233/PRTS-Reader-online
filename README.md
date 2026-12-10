@@ -53,19 +53,16 @@ npm run preview
 
 ## 目录
 
-- `src/pages/index.astro`：独立首页；直接修改文案和局部样式。
-- `src/pages/reader.astro`：阅读入口，组合目录、正文、笔记和搜索组件。
-- `src/pages/acknowledgements.astro`：致谢入口，呈现 THIRD_PARTY_NOTICES.md。
-- `src/layouts/`：共享站点布局与文档阅读布局。
-- `src/components/`：顶部导航、来源弹窗及阅读组件。
-- `src/styles/`：跨页面共用的字体、主题和基础样式。
-- `reader/`：阅读交互、样式、后台搜索与浏览器数据访问。
-- `public/preferences.js`：在页面绘制前恢复外观。
-- `scripts/bootstrap.py` / `prepare.py`：校验及转换上游剧情。
-- `scripts/export-static.mjs`：发布数据导出与搜索索引分片。
-- `.github/workflows/deploy.yml`：GitHub Pages 自动部署。
-
-Python 服务模块保留用于数据工具回归测试；在线阅读使用 Astro 入口，不再通过 `scripts/serve.py` 启动。
+- `src/pages/` 放置首页、阅读器、干员资料和致谢等 Astro 路由。
+- `src/layouts/` 和 `src/components/` 放置共享布局、控件及页面组件。
+- `src/features/` 按目录、阅读、干员、场景、图片和搜索组织交互代码。
+- `src/lib/` 和 `src/styles/` 放置跨页面使用的工具、主题和基础样式。
+- `public/` 放置启动资源、字体和许可文件。`public/data/` 由静态构建生成。
+- `scripts/` 提供数据准备、校验和站点构建命令。Python 数据模块位于 `scripts/story_data/`。
+- `config/` 和 `schemas/` 保存上游资源清单、数据版本和 JSON 格式定义。
+- `data/` 保存本地下载、构建中间数据和缓存。`data/raw/` 是原始发布包，`data/generated/` 是转换后的剧情数据。
+- `tests/frontend/` 和 `tests/data/` 分别放置 JavaScript 和 Python 测试。
+- `.github/workflows/` 负责检查、数据更新与 GitHub Pages 部署。
 
 ## 许可
 

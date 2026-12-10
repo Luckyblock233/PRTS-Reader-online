@@ -1,17 +1,17 @@
-import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { pinyin } from 'pinyin-pro';
-import { parseCharacterNames } from '../reader/character-names.js';
+import { parseCharacterNames } from '../src/lib/character-names.js';
+import { createStoryArtworkResolver } from '../src/features/scenes/story-art.js';
+import { readStoryCatalog } from '../src/lib/story-catalog.js';
 const read = async (p) => JSON.parse(await readFile(p, 'utf8'));
 const write = async (p, data) => writeFile(p, JSON.stringify(data));
 // Export only public, reproducible content, never local notes or configuration.
-const source = 'reader/data';
 const out = 'public/data';
-await mkdir(`${out}/chapters`, { recursive: true });
-const catalog = await read(`${source}/catalog.json`);
+const { catalog, directory: source } = await readStoryCatalog();
 const lock = await read('config/data-source.json');
 if (catalog.snapshot.id !== lock.sha256)
   throw Error('Data snapshot differs from config/data-source.json; run data:bootstrap');
+await mkdir(`${out}/chapters`, { recursive: true });
 await rm(`${out}/story-music.json`, { force: true });
 const operators = catalog.operators ?? [];
 const { dates: releaseDates } = await read('config/operator-release-dates.json');
@@ -52,6 +52,45 @@ catalog.characterNames = [
   .filter(([, enabled]) => enabled)
   .map(([name]) => name);
 await write(`${out}/catalog.json`, catalog);
+
+const coverSource = await read('config/story-cover-source.json');
+const coverBase = `https://raw.githubusercontent.com/${coverSource.repo}/${coverSource.commit}/${coverSource.directory}/`;
+const reviewCovers = new Map(
+  coverSource.files.map((path) => [
+    path.split('/').at(-1).slice(0, -4).toLowerCase(),
+    coverBase + path,
+  ]),
+);
+const reviewCover = (ref) => (typeof ref === 'string' ? reviewCovers.get(ref.toLowerCase()) : null);
+const sceneArtwork = createStoryArtworkResolver(await read('config/scene-source.json'));
+const readingEvents = new Map(
+  catalog.events.map(({ id, name, type, raw }) => {
+    const episode = type === 'MAINLINE' && /^main_(\d+)$/.exec(id);
+    const cover =
+      reviewCover(raw?.storyPicId) ??
+      reviewCover(raw?.storyEntryPicId) ??
+      (episode
+        ? sceneArtwork({ kind: 'image', ref: `avg_ep${episode[1].padStart(2, '0')}` })
+        : null);
+    return [id, { name, cover }];
+  }),
+);
+const recordIds = new Set(operators.flatMap(({ recordChapters }) => recordChapters ?? []));
+await write(
+  `${out}/reading-covers.json`,
+  catalog.chapters
+    .filter(({ id }) => !recordIds.has(id))
+    .map(({ id, sha256, lineCount, eventId, refs, code, title, tag }) => {
+      const event = readingEvents.get(eventId);
+      const storyRef = refs.find((ref) => ref.eventId === eventId && ref.raw?.storyPic);
+      const cover = reviewCover(storyRef?.raw.storyPic) ?? event?.cover;
+      const chapterLabel = [event?.name !== title && event?.name, code, title, tag]
+        .filter(Boolean)
+        .join(' · ');
+      return { id, sha256, lineCount, chapterLabel, cover };
+    }),
+);
+
 for (const chapter of catalog.chapters) {
   await write(
     `${out}/chapters/${chapter.id}.json`,
@@ -69,7 +108,6 @@ for (let i = 0; i < records.length; i += 20000) {
   shards.push(name);
 }
 await write(`${out}/search-manifest.json`, { snapshot: catalog.snapshot.id, shards });
-await cp('reader/assets/fonts', 'public/assets/fonts', { recursive: true });
 await write('public/figure-source.json', await read('config/figure-source.json'));
 console.log(
   `Exported ${catalog.chapters.length} chapters and ${records.length} searchable lines (${shards.length} shards).`,

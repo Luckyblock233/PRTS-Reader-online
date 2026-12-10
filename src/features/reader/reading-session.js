@@ -1,0 +1,603 @@
+import { notesStorageKey } from './line-notes.js';
+
+const readingPositionKey = (snapshotId) => 'terra-reading-position-' + snapshotId;
+
+// Source indices stay independent of upstream sourceId and of the filtered DOM order.
+export function stepReadingIndex(indices, current, direction) {
+  if (!indices.length) return null;
+  if (!Number.isInteger(current)) return indices[0];
+  const ordered = direction > 0 ? indices : indices.slice().reverse();
+  return ordered.find((index) => (direction > 0 ? index > current : index < current)) ?? null;
+}
+
+export function resolveReadingPosition(
+  chapters,
+  hash,
+  saved,
+  legacyId,
+  { resumeEntry = false, useDefaultChapter = true } = {},
+) {
+  const lookup = new Map(chapters.map((ch) => [ch.id, ch]));
+  const savedChapter = saved && lookup.get(saved.chapterId);
+  const validSaved =
+    savedChapter &&
+    saved.sourceHash === savedChapter.sha256 &&
+    (saved.index === null ||
+      (Number.isInteger(saved.index) && saved.index >= 0 && saved.index < savedChapter.lineCount));
+  const savedAnchor =
+    validSaved &&
+    (saved.anchorIndex === null ||
+      (Number.isInteger(saved.anchorIndex) &&
+        saved.anchorIndex >= 0 &&
+        saved.anchorIndex < savedChapter.lineCount))
+      ? {
+          anchorIndex: saved.anchorIndex,
+          ...(Number.isInteger(saved.anchorIndex) && Number.isFinite(saved.anchorOffset)
+            ? { anchorOffset: saved.anchorOffset }
+            : {}),
+        }
+      : {};
+  const [hashId, hashLine] = hash.replace(/^#/, '').split('/');
+  if (lookup.has(hashId)) {
+    const meta = lookup.get(hashId);
+    const sameChapter = validSaved && saved.chapterId === hashId;
+    const savedOptions =
+      resumeEntry && sameChapter && saved.entryHash === hash && saved.fromScroll
+        ? { ...savedAnchor, fromScroll: true }
+        : savedAnchor;
+    const explicit = /^\d+$/.test(hashLine ?? '') ? Number(hashLine) : null;
+    if (explicit !== null && Number.isSafeInteger(explicit) && explicit < meta.lineCount) {
+      const resumeAnchor =
+        resumeEntry &&
+        sameChapter &&
+        (saved.entryHash ? saved.entryHash === hash : saved.index === explicit);
+      return {
+        chapterId: hashId,
+        index: resumeAnchor ? saved.index : explicit,
+        ...(resumeAnchor ? savedOptions : {}),
+      };
+    }
+    return {
+      chapterId: hashId,
+      index: sameChapter ? saved.index : null,
+      ...(savedChapter?.id === hashId ? savedOptions : {}),
+    };
+  }
+  if (validSaved) return { chapterId: saved.chapterId, index: saved.index, ...savedAnchor };
+  if (lookup.has(legacyId)) return { chapterId: legacyId, index: null };
+  const initial = useDefaultChapter
+    ? (chapters.find((ch) => ch.type === 'MAINLINE')?.id ?? chapters[0]?.id)
+    : undefined;
+  return { chapterId: initial, index: null };
+}
+
+export function readReadingHistory(snapshotId) {
+  let last, previous;
+  try {
+    last = localStorage.getItem(notesStorageKey(snapshotId) + '-last');
+    previous = JSON.parse(localStorage.getItem(readingPositionKey(snapshotId)) || 'null');
+  } catch {
+    // A chapter-only entry can still be used if the saved position is malformed.
+  }
+  return { last, previous };
+}
+
+export function saveReadingPosition(snapshotId, meta, index, anchorIndex, anchorOffset) {
+  try {
+    localStorage.setItem(
+      readingPositionKey(snapshotId),
+      JSON.stringify({
+        chapterId: meta.id,
+        index,
+        anchorIndex,
+        anchorOffset,
+        sourceHash: meta.sha256,
+        updatedAt: new Date().toISOString(),
+      }),
+    );
+  } catch {
+    /* Reading remains available when site storage is disabled. */
+  }
+}
+
+function firstRowAfter(rows, edge) {
+  let low = 0;
+  let high = rows.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (rows[middle].getBoundingClientRect().bottom <= edge) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+export function readingIndexAt(rows, edge) {
+  if (!rows.length) return null;
+  const index = Math.min(firstRowAfter(rows, edge), rows.length - 1);
+  return Number(rows[index].dataset.readingIndex);
+}
+
+export function readingRowFits(row, viewport, floatingWindow) {
+  return (
+    row.top >= viewport.top &&
+    row.bottom <= viewport.bottom &&
+    row.left >= viewport.left &&
+    row.right <= viewport.right &&
+    !(
+      floatingWindow &&
+      row.top < floatingWindow.bottom &&
+      row.bottom > floatingWindow.top &&
+      row.left < floatingWindow.right &&
+      row.right > floatingWindow.left
+    )
+  );
+}
+
+export function firstFullyVisibleReadingIndex(rows, viewport, floatingWindow) {
+  for (let i = firstRowAfter(rows, viewport.top); i < rows.length; i++) {
+    const row = rows[i];
+    const bounds = row.getBoundingClientRect();
+    if (bounds.bottom > viewport.bottom) break;
+    if (readingRowFits(bounds, viewport, floatingWindow)) return Number(row.dataset.readingIndex);
+  }
+  return null;
+}
+
+function readingTextRects(part) {
+  const document = part.ownerDocument;
+  const range = document.createRange();
+  const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+  const rects = [];
+  for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+    range.selectNodeContents(text);
+    for (const rect of range.getClientRects()) {
+      if (rect.width > 0 && rect.height > 0) rects.push(rect);
+    }
+  }
+  return rects;
+}
+
+export function dockedReadingLineCrops(rows, edge, textRects = readingTextRects) {
+  const row = rows[firstRowAfter(rows, edge)];
+  if (!row?.matches('.line') || row.getBoundingClientRect().top >= edge) return [];
+
+  const crops = [];
+  // Speaker and dialogue can have different line heights, so clip their text separately.
+  for (const part of row.children) {
+    const { top, bottom } = part.getBoundingClientRect();
+    if (top >= edge || bottom <= edge) continue;
+    let clipBottom = edge;
+    for (const rect of textRects(part).sort((a, b) => a.top - b.top)) {
+      if (rect.top >= clipBottom) break;
+      clipBottom = Math.max(clipBottom, rect.bottom);
+    }
+    if (clipBottom > edge) crops.push({ part, inset: clipBottom - top });
+  }
+  return crops;
+}
+
+export function initReadingProgress({ isProse, isTracking, saveAnchor }) {
+  const main = document.querySelector('#readerView main');
+  const progress = document.getElementById('readingProgress');
+  const bar = document.getElementById('readingProgressBar');
+  const label = document.getElementById('readingProgressLabel');
+  let rows = [];
+  let timer;
+  let frame;
+
+  function visibleEdge() {
+    return main.getBoundingClientRect().top;
+  }
+
+  function updateProgress() {
+    const max = main.scrollHeight - main.clientHeight;
+    const percent =
+      max > 1 ? Math.min(100, Math.max(0, Math.round((100 * main.scrollTop) / max))) : 100;
+    bar.value = percent;
+    label.textContent = `${percent}%`;
+  }
+
+  function visibleIndex() {
+    return readingIndexAt(rows, visibleEdge());
+  }
+
+  function fullyVisibleIndex(viewport, floatingWindow) {
+    return firstFullyVisibleReadingIndex(rows, viewport, floatingWindow);
+  }
+
+  function flush() {
+    clearTimeout(timer);
+    timer = undefined;
+    if (!rows.length || !isTracking()) return;
+    if (main.scrollTop < 1) return saveAnchor(null);
+    const index = visibleIndex();
+    const row = document.getElementById(`line-${index}`);
+    saveAnchor(index, row.getBoundingClientRect().top - visibleEdge());
+  }
+
+  function refresh() {
+    clearTimeout(timer);
+    timer = undefined;
+    rows = [...main.querySelectorAll('#content [data-reading-index]')];
+    progress.hidden = !rows.length || !isProse();
+    if (!progress.hidden) updateProgress();
+  }
+
+  function restore(anchorIndex, anchorOffset = 0) {
+    if (anchorIndex === null) main.scrollTop = 0;
+    else if (Number.isInteger(anchorIndex)) {
+      const row = document.getElementById(`line-${anchorIndex}`);
+      if (row?.matches('[data-reading-index]'))
+        main.scrollTop += row.getBoundingClientRect().top - visibleEdge() - anchorOffset;
+    }
+    if (!progress.hidden) updateProgress();
+  }
+
+  main.addEventListener(
+    'scroll',
+    () => {
+      if (!rows.length || !isTracking()) return;
+      if (frame === undefined)
+        frame = requestAnimationFrame(() => {
+          frame = undefined;
+          if (!progress.hidden && isTracking()) updateProgress();
+        });
+      clearTimeout(timer);
+      timer = setTimeout(flush, 140);
+    },
+    { passive: true },
+  );
+  for (const event of ['resize', 'reader:appearance', 'reader:layoutchange'])
+    window.addEventListener(event, () => {
+      if (rows.length && isTracking()) requestAnimationFrame(updateProgress);
+    });
+  window.addEventListener('pagehide', flush);
+  return { refresh, restore, flush, visibleIndex, fullyVisibleIndex };
+}
+
+export function initReadingSession({ getSelected, selectLine, isLoading, notify, record }) {
+  const storyPanelKey = 'terra-reader-panels-v1';
+  const panelStorageKey = record ? 'terra-record-reader-panels-v1' : storyPanelKey;
+  const panelPrefs = {};
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(panelStorageKey) || localStorage.getItem(storyPanelKey) || '{}',
+    );
+    for (const key of ['toolsHidden', 'railCollapsed']) {
+      if (typeof saved?.[key] === 'boolean') panelPrefs[key] = saved[key];
+    }
+  } catch {
+    // Use the normal defaults when browser storage is unavailable or invalid.
+  }
+  function savePanelPreference(key, hidden) {
+    panelPrefs[key] = hidden;
+    try {
+      localStorage.setItem(panelStorageKey, JSON.stringify(panelPrefs));
+    } catch {
+      // Hiding and restoring panels still works without persistent storage.
+    }
+  }
+  const main = document.querySelector('main');
+  const tools = document.getElementById('readerTools');
+  new IntersectionObserver(
+    ([{ boundingClientRect, isIntersecting, rootBounds }]) => {
+      const scrolled =
+        !isIntersecting && rootBounds?.height > 0 && boundingClientRect.bottom <= rootBounds.top;
+      if (scrolled === tools.hasAttribute('data-chapter-scrolled')) return;
+      tools.toggleAttribute('data-chapter-scrolled', scrolled);
+      window.dispatchEvent(new Event('reader:layoutchange'));
+    },
+    { root: main },
+  ).observe(main.querySelector('.readerCover'));
+  const toolsToggle = document.getElementById('readerToolsToggle');
+  const toolsShow = document.getElementById('readerToolsShow');
+  const find = document.getElementById('find');
+  const findPanel = document.getElementById('readerFindPanel');
+  const findToggle = document.getElementById('readerFindToggle');
+  function setFindOpen(open) {
+    findPanel.hidden = !open;
+    findToggle.setAttribute('aria-expanded', String(open));
+  }
+  function closeFind(restoreFocus = true) {
+    if (findPanel.hidden) return;
+    changeReaderLayout(() => setFindOpen(false));
+    if (restoreFocus) findToggle.focus({ preventScroll: true });
+  }
+  findToggle.onclick = () => {
+    if (!findPanel.hidden) return closeFind();
+    changeReaderLayout(() => setFindOpen(true));
+    find.focus({ preventScroll: true });
+  };
+  document.getElementById('readerFindClose').onclick = () => closeFind();
+
+  function setToolsHidden(hidden) {
+    tools.hidden = hidden;
+    toolsToggle.hidden = hidden;
+    toolsShow.hidden = !hidden;
+    if (hidden) setFindOpen(false);
+  }
+  setToolsHidden(panelPrefs.toolsHidden ?? false);
+  toolsToggle.onclick = toolsShow.onclick = () => {
+    changeReaderLayout(() => setToolsHidden(!tools.hidden));
+    savePanelPreference('toolsHidden', tools.hidden);
+    (tools.hidden ? toolsShow : toolsToggle).focus({ preventScroll: true });
+  };
+  let anchor;
+  function capturePosition() {
+    if (main.scrollTop === 0) return { scrollTop: 0 };
+    const edge = main.getBoundingClientRect().top;
+    const row = [...main.querySelectorAll('.line')].find(
+      (el) => el.getBoundingClientRect().bottom > edge,
+    );
+    return row
+      ? { row, offset: row.getBoundingClientRect().top - edge }
+      : { scrollTop: main.scrollTop };
+  }
+  function restorePosition(position) {
+    if (!position) return;
+    if (position.row?.isConnected) {
+      const edge = main.getBoundingClientRect().top;
+      main.scrollTop += position.row.getBoundingClientRect().top - edge - position.offset;
+    } else if ('scrollTop' in position) main.scrollTop = position.scrollTop;
+  }
+  function changeReaderLayout(change) {
+    const position = capturePosition();
+    window.dispatchEvent(new Event('reader:layoutchange'));
+    change();
+    restorePosition(position);
+  }
+  window.addEventListener('reader:beforeappearance', () => {
+    anchor = capturePosition();
+  });
+  const view = document.getElementById('readerView');
+  const rail = document.getElementById('readerRail');
+  const railTools = document.getElementById('readerRailTools');
+  const railToggle = document.getElementById('readerRailToggle');
+  const inspectorToggle = document.getElementById('inspectorToggle');
+  const catalog = document.getElementById('catalogToggle');
+  const mobileBar = document.getElementById('mobileReaderBar');
+  const siteHome = document.getElementById('readerSiteHome');
+  const siteMobileHome = document.getElementById('readerSiteMobileHome');
+  const siteToggle = document.getElementById('readerSiteToggle');
+  const siteNav = document.getElementById('readerSiteNav');
+  const firstSiteLink = document.getElementById('readerSiteSearch');
+  const movableControls = [
+    catalog ?? document.getElementById('recordReaderBack'),
+    document.getElementById('readerPaging'),
+    findToggle,
+    railToggle,
+  ].map((control) => ({ control, home: control.parentElement }));
+  const narrow = matchMedia('(max-width: 850px)');
+  let railPopover;
+  function placeRailPopover() {
+    if (!railPopover || narrow.matches) return;
+    const { trigger, panel } = railPopover;
+    const edge = rail.getBoundingClientRect();
+    const top = trigger.getBoundingClientRect().top - edge.top;
+    const inset = 8;
+    const offset = Math.max(inset, Math.min(top, edge.height - panel.offsetHeight - inset));
+    panel.style.setProperty('--rail-popover-top', `${offset}px`);
+  }
+  function closeRailPopover(restoreFocus = false) {
+    if (!railPopover) return false;
+    const { trigger, panel } = railPopover;
+    railPopover = undefined;
+    panel.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) trigger.focus({ preventScroll: true });
+    return true;
+  }
+  for (const trigger of rail.querySelectorAll('.railPopoverToggle')) {
+    const panel = document.getElementById(trigger.getAttribute('aria-controls'));
+    const body = panel.querySelector('.railPopoverBody');
+    const close = panel.querySelector('.railPopoverClose');
+    trigger.onclick = () => {
+      if (railPopover?.trigger === trigger) return closeRailPopover(true);
+      closeRailPopover();
+      closeSiteNav();
+      railPopover = { trigger, panel };
+      panel.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      body.scrollTop = 0;
+      placeRailPopover();
+      close.focus({ preventScroll: true });
+    };
+    close.onclick = () => closeRailPopover(true);
+  }
+  window.addEventListener('resize', placeRailPopover);
+  railTools.addEventListener('scroll', placeRailPopover, { passive: true });
+
+  function closeSiteNav(restoreFocus = false) {
+    if (narrow.matches || siteNav.hidden) return false;
+    siteNav.hidden = true;
+    siteToggle.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) siteToggle.focus({ preventScroll: true });
+    return true;
+  }
+  function setRailCollapsed(collapsed) {
+    const focused = document.activeElement;
+    const restoreFocus =
+      collapsed && (railTools.contains(focused) || railPopover?.panel.contains(focused));
+    if (collapsed) closeRailPopover();
+    view.dataset.rail = collapsed ? 'collapsed' : 'expanded';
+    railTools.hidden = collapsed;
+    const label = `${collapsed ? '展开' : '收起'}${narrow.matches ? '阅读工具' : '侧栏'}`;
+    railToggle.setAttribute('aria-label', label);
+    railToggle.setAttribute('aria-expanded', String(!collapsed));
+    railToggle.title = label;
+    railToggle.querySelector('.railToggleLabel').textContent = narrow.matches ? '工具' : label;
+    if (restoreFocus) railToggle.focus({ preventScroll: true });
+  }
+  function syncToolLocations() {
+    closeRailPopover(true);
+    const focused = document.activeElement;
+    const wasMovable = movableControls.some(({ control }) => control.contains(focused));
+    const wasSiteControl = siteHome.contains(focused) || siteNav.contains(focused);
+    for (const { control, home } of movableControls) {
+      const destination = narrow.matches ? mobileBar : home;
+      if (control.parentElement !== destination) destination.append(control);
+    }
+    const siteDestination = narrow.matches ? siteMobileHome : siteHome;
+    if (siteNav.parentElement !== siteDestination) siteDestination.append(siteNav);
+    siteNav.hidden = !narrow.matches;
+    siteToggle.setAttribute('aria-expanded', 'false');
+    mobileBar.hidden = !narrow.matches;
+    setRailCollapsed(narrow.matches || panelPrefs.railCollapsed === true);
+    if (wasSiteControl) (narrow.matches ? railToggle : siteToggle).focus({ preventScroll: true });
+    else if (wasMovable && focused.getClientRects().length) focused.focus({ preventScroll: true });
+  }
+  syncToolLocations();
+  narrow.addEventListener('change', syncToolLocations);
+  railToggle.onclick = () => {
+    const collapsed = !railTools.hidden;
+    if (narrow.matches) {
+      setRailCollapsed(collapsed);
+      if (!collapsed) {
+        railTools.scrollTop = 0;
+        firstSiteLink.focus({ preventScroll: true });
+      }
+      return;
+    }
+    changeReaderLayout(() => setRailCollapsed(collapsed));
+    savePanelPreference('railCollapsed', collapsed);
+  };
+  siteToggle.onclick = () => {
+    if (closeSiteNav(true)) return;
+    closeRailPopover();
+    siteNav.hidden = false;
+    siteToggle.setAttribute('aria-expanded', 'true');
+    firstSiteLink.focus({ preventScroll: true });
+  };
+  siteHome.addEventListener('focusout', (event) => {
+    if (!siteHome.contains(event.relatedTarget)) closeSiteNav();
+  });
+  siteNav.addEventListener('click', (event) => {
+    if (!event.target.closest('a')) return;
+    if (narrow.matches) setRailCollapsed(true);
+    else closeSiteNav();
+  });
+  window.addEventListener('reader:viewchange', () => {
+    closeSiteNav();
+    closeFind(false);
+    if (narrow.matches) setRailCollapsed(true);
+    else closeRailPopover();
+  });
+  catalog?.addEventListener('click', () => {
+    closeSiteNav();
+    closeRailPopover();
+  });
+  railTools.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (button && !button.matches('.railPopoverToggle')) closeRailPopover();
+    if (narrow.matches && button?.matches('#storySceneToggle')) setRailCollapsed(true);
+  });
+
+  const notesClose = document.querySelector('#notesPanel [data-close-panel]');
+  function syncPanels() {
+    inspectorToggle.setAttribute('aria-expanded', String(view.dataset.panel === 'notes'));
+  }
+  window.addEventListener('reader:appearance', () => {
+    restorePosition(anchor);
+    anchor = null;
+  });
+  syncPanels();
+  function closePanel(restoreFocus = true) {
+    const position = capturePosition();
+    const wasOpen = view.dataset.panel === 'notes' || notesClose === document.activeElement;
+    delete view.dataset.panel;
+    syncPanels();
+    if (wasOpen && restoreFocus)
+      (railTools.hidden ? railToggle : inspectorToggle).focus({ preventScroll: true });
+    restorePosition(position);
+  }
+  notesClose.onclick = () => closePanel();
+  inspectorToggle.onclick = () => {
+    if (view.dataset.panel === 'notes') return notesClose.click();
+    const position = capturePosition();
+    view.dataset.panel = 'notes';
+    syncPanels();
+    if (narrow.matches) setRailCollapsed(true);
+    notesClose.focus({ preventScroll: true });
+    restorePosition(position);
+  };
+  document.addEventListener('pointerdown', (event) => {
+    if (document.querySelector('dialog[open]')) return;
+    if (!(event.target instanceof Element)) return;
+    if (!siteHome.contains(event.target)) closeSiteNav();
+    if (
+      railPopover &&
+      ![railPopover.panel, railPopover.trigger].some((el) => el.contains(event.target))
+    )
+      closeRailPopover();
+    if (
+      view.dataset.panel === 'notes' &&
+      !event.target.closest('#notesPanel, #readerRail, #mobileReaderBar')
+    )
+      closePanel(false);
+    if (
+      narrow.matches &&
+      !railTools.hidden &&
+      !rail.contains(event.target) &&
+      !railToggle.contains(event.target)
+    )
+      setRailCollapsed(true);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (
+      event.key !== 'Escape' ||
+      event.isComposing ||
+      event.defaultPrevented ||
+      document.querySelector('dialog[open]')
+    )
+      return;
+    if (closeRailPopover(true) || closeSiteNav(true)) {
+      event.preventDefault();
+      return;
+    }
+    if (narrow.matches && !railTools.hidden) {
+      setRailCollapsed(true);
+      railToggle.focus({ preventScroll: true });
+    } else if (!findPanel.hidden) closeFind();
+    else if (view.dataset.panel === 'notes') closePanel();
+    else return;
+    event.preventDefault();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
+    if (document.querySelector('dialog[open]')) return;
+    const target = event.target;
+    const editing =
+      target instanceof Element &&
+      target.closest(
+        'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]',
+      );
+    if (editing) return;
+    if (!['ArrowUp', 'ArrowDown'].includes(event.key) || isLoading()) return;
+    if (target instanceof Element && target.closest('button,a,summary,[role="button"]')) return;
+    const rows = [...document.querySelectorAll('#content .line[data-reading-index]')];
+    if (!rows.length) return; // Source JSON and an empty filter keep normal browser keys.
+    const indices = rows.map((row) => Number(row.dataset.readingIndex));
+    const index = stepReadingIndex(
+      indices,
+      getSelected()?.index,
+      event.key === 'ArrowDown' ? 1 : -1,
+    );
+    event.preventDefault();
+    if (index === null) {
+      notify(event.key === 'ArrowDown' ? '已到当前可见文本的最后一段' : '已到当前可见文本的第一段');
+      return;
+    }
+    selectLine(index);
+    const row = document.getElementById('line-' + index);
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  });
+}

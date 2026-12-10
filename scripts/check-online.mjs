@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
-import { parseCharacterNames } from '../reader/character-names.js';
+import { parseCharacterNames } from '../src/lib/character-names.js';
+import { createStoryArtworkResolver } from '../src/features/scenes/story-art.js';
 const read = (path) => readFile(path, 'utf8');
 const page = await read('src/components/reader/ReaderWorkspace.astro');
 const pages = {
@@ -10,7 +11,7 @@ const pages = {
   operators: await read('dist/operators/index.html'),
   acknowledgements: await read('dist/acknowledgements/index.html'),
 };
-const app = await read('reader/app.js');
+const app = await read('src/features/reader/app.js');
 const config = await read('astro.config.mjs');
 assert.match(config, /base:\s*['"]\/PRTS-Reader-online['"]/);
 assert.match(config, /output:\s*['"]static['"]/);
@@ -189,28 +190,37 @@ for (const html of [pages.home, pages.reader]) {
   assert.match(html, /src="\/PRTS-Reader-online\/startup\.js"/);
   assert.match(html, /\/PRTS-Reader-online\/visuals\/startup-relief\.jpg/);
 }
-assert.match(pages.home, /\/PRTS-Reader-online\/visuals\/archive-frontier\.jpg/);
-for (const asset of ['startup.js', 'visuals/startup-relief.jpg', 'visuals/archive-frontier.jpg'])
+const sceneArtwork = createStoryArtworkResolver(JSON.parse(await read('config/scene-source.json')));
+const defaultCover = sceneArtwork({ kind: 'image', ref: 'bg_0_babel' });
+const homeCover = pages.home.match(/<img\b[^>]*\bid="homeReadingCover"[^>]*>/)?.[0];
+assert.ok(defaultCover && homeCover?.includes(`src="${defaultCover}"`));
+for (const asset of [
+  'startup.js',
+  'visuals/startup-relief.jpg',
+  'assets/fonts/LXGWWenKaiLite-Regular.ttf',
+  'assets/fonts/OFL.txt',
+  'data/reading-covers.json',
+])
   await access(`dist/${asset}`);
 assert.match(app, /siteUrl\(url\)/);
 for (const file of [
-  'reader/app.js',
-  'reader/activity-calendar.js',
-  'reader/application.js',
-  'reader/catalog-groups.js',
-  'reader/chapter-catalog.js',
-  'reader/corpus-search.js',
-  'reader/excerpt-export.js',
-  'reader/operator-library.js',
-  'reader/operator-card.js',
-  'reader/record-reader.js',
-  'reader/operator-filters.js',
-  'reader/speaker-search.js',
-  'reader/features.js',
-  'reader/figure-viewer.js',
-  'reader/reading-session.js',
-  'reader/scene-preview.js',
-  'reader/scene-window.js',
+  'src/features/reader/app.js',
+  'src/features/catalog/activity-calendar.js',
+  'src/features/reader/navigation.js',
+  'src/features/catalog/catalog-groups.js',
+  'src/features/catalog/chapter-catalog.js',
+  'src/features/search/corpus-search.js',
+  'src/features/reader/excerpt-export.js',
+  'src/features/operators/operator-library.js',
+  'src/features/operators/operator-card.js',
+  'src/features/operators/record-reader.js',
+  'src/features/operators/operator-filters.js',
+  'src/features/operators/speaker-search.js',
+  'src/features/reader/story-prose.js',
+  'src/features/figures/figure-viewer.js',
+  'src/features/reader/reading-session.js',
+  'src/features/scenes/scene-preview.js',
+  'src/features/scenes/scene-window.js',
   'src/scripts/operators.js',
   'public/preferences.js',
 ]) {
@@ -223,10 +233,10 @@ for (const file of [
     assert.ok(pageWithControl.includes(`id="${id}"`), `${file}: missing #${id} in reader page`);
     if (
       [
-        'reader/operator-library.js',
-        'reader/operator-card.js',
-        'reader/record-reader.js',
-        'reader/figure-viewer.js',
+        'src/features/operators/operator-library.js',
+        'src/features/operators/operator-card.js',
+        'src/features/operators/record-reader.js',
+        'src/features/figures/figure-viewer.js',
       ].includes(file) &&
       !['operatorDialog', 'operatorClose'].includes(id)
     )
@@ -244,9 +254,9 @@ for (const id of [
 ])
   assert.ok(pages.home.includes(`id="${id}"`), `home: missing #${id}`);
 for (const file of [
-  'reader/static-data.js',
-  'reader/static-search.js',
-  'reader/static-figures.js',
+  'src/lib/static-data.js',
+  'src/features/search/static-search.js',
+  'src/features/figures/static-figures.js',
   'public/preferences.js',
 ])
   await access(file);

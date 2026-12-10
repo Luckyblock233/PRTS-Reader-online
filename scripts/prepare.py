@@ -6,8 +6,9 @@ import hashlib
 import json
 import zipfile
 
-from chronology import chapter_chronology
-from operator_profiles import (
+from story_data.chronology import chapter_chronology
+from story_data.data_store import PROJECTION_DIR
+from story_data.operator_profiles import (
     CHARACTER_TABLE,
     EQUIPMENT_TABLE,
     FAVOR_TABLE,
@@ -18,7 +19,7 @@ from operator_profiles import (
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data/raw"
-OUT = ROOT / "reader/data"
+OUT = ROOT / PROJECTION_DIR
 
 # These mainline sets use a retro ID in the storyline table instead of their catalog event ID.
 MAINLINE_RETRO_EVENTS = {

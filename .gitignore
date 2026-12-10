@@ -5,7 +5,7 @@
 /.dev-deps/
 /release-latest.json
 
-# Rebuildable story projections, artwork caches and manifests
+# Previous locations of generated data and artwork caches
 /reader/data/
 /reader/snapshots/
 /reader/assets/figures/
@@ -46,6 +46,7 @@ dist/
 build/
 *.egg-info/
 /tests/tmp*/
+/tests/data/tmp*/
 
 # Downloaded archives, local databases, logs and personal note exports
 *.zip
@@ -66,5 +67,4 @@ desktop.ini
 
 .astro/
 /public/data/
-/public/assets/
 /public/figure-source.json

@@ -1,12 +1,12 @@
 # 致谢与权利说明
 
-感谢以下开源项目、作者与社区资料的维护者，为泰拉纪事的阅读体验提供支持。本项目的应用代码采用 [MIT 许可](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/LICENSE)，该许可不改变以下第三方内容的许可或权利归属。
+感谢以下开源项目、作者与社区资料的维护者，为泰拉纪事的阅读体验提供支持。
 
 ## 阅读字体
 
-感谢 [LXGW / 霞鹜文楷 Lite](https://github.com/lxgw/LxgwWenKai-Lite) 和 [The Klee Project Authors](https://github.com/fontworks-fonts/Klee)。阅读器内附未经修改的 **LXGW WenKai Lite Regular v1.530**，采用 SIL Open Font License 1.1。
+感谢 [LXGW / 霞鹜文楷 Lite](https://github.com/lxgw/LxgwWenKai-Lite) 和 [The Klee Project Authors](https://github.com/fontworks-fonts/Klee)。阅读器内附未经修改的 LXGW WenKai Lite Regular v1.530，采用 SIL Open Font License 1.1。
 
-仓库保留完整的 [字体许可与版权声明](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/reader/assets/fonts/OFL.txt) 和 [发行文件信息](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/reader/assets/fonts/source.json)。字体未改名、未子集化、未以 MIT 重新许可。
+仓库保留完整的 [字体许可与版权声明](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/public/assets/fonts/OFL.txt) 和 [发行文件信息](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/public/assets/fonts/source.json)。字体未改名、未子集化、未以 MIT 重新许可。
 
 ## 界面图标
 
@@ -14,8 +14,9 @@
 
 ## 剧情数据与转换工具
 
-- 数据适配源为 [3aKHP/arknights-data-pipeline](https://github.com/3aKHP/arknights-data-pipeline)，读取其 Release 中的 `manifest.json` 与 `zh_CN.zip`。其流水线使用的 ASTR 来源由发布清单记录。
-- 感谢 [050644zf/ASTR-Script](https://github.com/050644zf/ASTR-Script) 提供的剧情脚本转换工作。阅读器展示数据流水线发布的转换结果，具体使用版本以各次发布清单为准。
+感谢上游数据适配源 [3aKHP/arknights-data-pipeline](https://github.com/3aKHP/arknights-data-pipeline)，本项目读取其 Release 中的 `manifest.json` 与 `zh_CN.zip` 构建。其流水线使用的 ASTR 来源由发布清单记录。
+
+感谢 [050644zf/ASTR-Script](https://github.com/050644zf/ASTR-Script) 提供的剧情脚本转换工作。阅读器展示数据流水线发布的转换结果，具体使用版本以各次发布清单为准。
 
 ## 角色立绘、剧情插图与背景
 
@@ -23,19 +24,17 @@
 
 剧情插图和背景使用该仓库固定提交中的 AVG 资源，按脚本引用加载。资源提交和文件名记录在 [剧情图片来源](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/config/scene-source.json)。
 
-## 剧情配乐
-
-配乐引用来自当前中文数据包。读者开启配乐后，站点按需读取 [ThiagoVsky/arknights-sound](https://github.com/ThiagoVsky/arknights-sound/tree/dd4f2a80ff069b6d0d0e96254f5cc232295a1fc2) 固定提交中的 MP3。
-
 ## 社区参考
 
 感谢 PRTS Wiki 编辑者整理的社区资料。本站提供 [PRTS 泰拉年表](https://prts.wiki/w/泰拉年表) 和 [PRTS Wiki 首页](https://prts.wiki/w/首页) 作为外部参考链接，不复制或再许可 Wiki 正文。
 
 标签排序使用的国服干员实装日期整理自 PRTS Wiki《干员上线时间一览》，按本项目干员 ID 保存。`config/operator-release-dates.json` 记录日期快照和来源页面修订号。日期资料采用 CC BY-NC-SA 4.0 许可。 [上线时间表](https://prts.wiki/w/干员实装时间) · [许可条款](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
-感谢泰拉文库（Terra Library）团队。泰拉纪事的章节目录与图文阅读交互参考了该项目的设计。 [访问 Terra Library](https://terra-library.pages.dev/)
+感谢项目泰拉文库（Terra Library），本项目的的章节目录与图文阅读交互参考了该项目的设计。 [访问 Terra Library](https://terra-library.pages.dev/)
 
 ## 权利说明
+
+本项目的应用代码采用 [MIT 许可](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/LICENSE)，该许可不改变以下第三方内容的许可或权利归属。
 
 - 游戏文本、图片、音频和相关角色等内容的权利归原权利人所有。第三方下载或缓存仓库的代码许可不等于游戏素材许可。
 - 源码仓库不提交剧情发布包、生成的剧情全文、图片缓存或个人笔记。在线站点的发布构建包含用于阅读的剧情数据，剧情图片从上游资源按需加载。使用、下载或再分发第三方内容时，应遵守其适用的许可与使用条件。

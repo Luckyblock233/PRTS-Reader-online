@@ -41,7 +41,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_*.py' -v
           python scripts/check_release.py
           python scripts/bootstrap.py
-          PYTHONPATH=scripts python -c "from data_updates import validate_projection; from data_store import read_json; from pathlib import Path; print(validate_projection(Path('reader/data'), read_json(Path('config/data-source.json'))['sha256']))"
+          PYTHONPATH=scripts python -c "from story_data.data_updates import validate_projection; from story_data.data_store import PROJECTION_DIR, read_json; from pathlib import Path; print(validate_projection(PROJECTION_DIR, read_json(Path('config/data-source.json'))['sha256']))"
           if [ "$STORY_DATA_CHANGED" = 'true' ]; then
             node scripts/update-character-names.mjs
           fi

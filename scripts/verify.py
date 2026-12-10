@@ -7,7 +7,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-from data_store import dataset_dir
+from story_data.data_store import dataset_dir
 
 try:
     from jsonschema import Draft202012Validator

@@ -5,7 +5,7 @@ from urllib.parse import quote
 import json
 import os
 
-from data_updates import (
+from story_data.data_updates import (
     API,
     REPOSITORY,
     UpdateError,

@@ -1,9 +1,10 @@
 import { appendFile, readFile } from 'node:fs/promises';
-import { characterNamesAppendix } from '../reader/character-names.js';
+import { characterNamesAppendix } from '../src/lib/character-names.js';
+import { readStoryCatalog } from '../src/lib/story-catalog.js';
 
 const path = 'config/character-names.txt';
 const source = await readFile(path, 'utf8');
-const catalog = JSON.parse(await readFile('reader/data/catalog.json', 'utf8'));
+const { catalog } = await readStoryCatalog();
 const speakers = catalog.chapters.flatMap((chapter) => chapter.speakers);
 const appendix = characterNamesAppendix(source, speakers);
 if (appendix) {

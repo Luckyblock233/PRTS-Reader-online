@@ -99,4 +99,4 @@
 
 ## 故障排查
 
-缺少数据：运行 `python scripts/bootstrap.py`。端口占用：换用 `python scripts/serve.py --port 8767`；Windows 启动脚本可传 `-Port 8767`。文件不能直接通过 `file://` 打开，因为章节使用 fetch 加载；需要本地服务。网络请求失败时可稍后重试，已有本地数据仍可使用。
+缺少数据时运行 `npm run data:bootstrap`。本地端口已占用时，可以用 `npm run dev -- --port 8767` 更换端口，再打开终端显示的站点地址。网络请求失败时可稍后重试，已有本地数据仍可使用。

@@ -9,11 +9,11 @@ import hashlib
 import json
 import subprocess
 import threading
-from data_store import dataset_dir
+from story_data.data_store import dataset_dir
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data/raw"
-ASSETS = ROOT / "reader/assets"
+ASSETS = ROOT / "data/assets"
 LOCK = threading.Lock()
 
 
@@ -170,7 +170,7 @@ def seed(limit):
             report.append({"ref": ref, "status": "error", "error": type(e).__name__})
             print(ref, "download failed:", type(e).__name__, flush=True)
     dump(
-        ROOT / "docs/figure-download-report.json",
+        ROOT / "data/reports/figure-download-report.json",
         {
             "referencedResources": len(counts),
             "attempts": report,

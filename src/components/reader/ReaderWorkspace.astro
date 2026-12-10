@@ -5,16 +5,16 @@ import ReaderRail from './ReaderRail.astro';
 import ReadingDesk from './ReadingDesk.astro';
 import NotesPanel from './NotesPanel.astro';
 import SearchPanel from './SearchPanel.astro';
-import FigureViewer from './FigureViewer.astro';
-import OperatorLibrary from './OperatorLibrary.astro';
-import RecordReader from './RecordReader.astro';
-import '../../../reader/style.css';
-import '../../../reader/features.css';
-import '../../../reader/reading.css';
-import '../../../reader/application.css';
-import '../../../reader/reader-layout.css';
-import '../../../reader/reader-controls.css';
-import '../../../reader/story-prose.css';
+import FigureViewer from '../FigureViewer.astro';
+import OperatorLibrary from '../operators/OperatorLibrary.astro';
+import RecordReader from '../operators/RecordReader.astro';
+import '../../features/reader/styles/workspace.css';
+import '../../features/reader/styles/features.css';
+import '../../features/reader/styles/reading.css';
+import '../../features/reader/styles/application.css';
+import '../../features/reader/styles/reader-layout.css';
+import '../../features/reader/styles/reader-controls.css';
+import '../../features/reader/styles/story-prose.css';
 
 const { record = false } = Astro.props;
 ---
@@ -37,6 +37,6 @@ const { record = false } = Astro.props;
   <FigureViewer />
   <div id="toast" role="status"></div>
   <script>
-    import '../../../reader/app.js';
+    import '../../features/reader/app.js';
   </script>
 </SiteLayout>

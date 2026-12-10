@@ -43,8 +43,9 @@ def main():
             text = payload.decode("utf-8-sig", errors="replace")
             if SECRETS.search(text):
                 failures.append(name + " (possible credential)")
-    source = json.loads((ROOT / "reader/assets/fonts/source.json").read_text(encoding="utf-8"))
-    font = ROOT / "reader/assets/fonts/LXGWWenKaiLite-Regular.ttf"
+    fonts = ROOT / "public/assets/fonts"
+    source = json.loads((fonts / "source.json").read_text(encoding="utf-8"))
+    font = fonts / "LXGWWenKaiLite-Regular.ttf"
     if hashlib.sha256(font.read_bytes()).hexdigest() != source["sha256"]:
         failures.append("Font SHA-256 mismatch")
     if failures:

@@ -10,8 +10,8 @@ import json
 import os
 import unicodedata
 
-from data_store import ROOT, read_json
-from data_updates import UpdateError, fetch_json
+from story_data.data_store import ROOT, projection_dir, read_json
+from story_data.data_updates import UpdateError, fetch_json
 
 API = "https://prts.wiki/api.php"
 PAGE = "干员上线时间一览"
@@ -99,7 +99,7 @@ def write_snapshot(path, data):
 def update_release_dates(root=ROOT, get_json=fetch_json):
     path = root / "config/operator-release-dates.json"
     lock = read_json(root / "config/data-source.json")
-    catalog = read_json(root / "reader/data/catalog.json")
+    catalog = read_json(projection_dir(root) / "catalog.json")
     if catalog["snapshot"]["id"] != lock["sha256"]:
         raise UpdateError("干员目录与剧情数据锁不一致，请先运行 data:bootstrap")
     source = wiki_dates(get_json)
