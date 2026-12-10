@@ -33,6 +33,8 @@
 
 标签排序使用的国服干员实装日期整理自 PRTS Wiki《干员上线时间一览》，按本项目干员 ID 保存。`config/operator-release-dates.json` 记录日期快照和来源页面修订号。日期资料采用 CC BY-NC-SA 4.0 许可。 [上线时间表](https://prts.wiki/w/干员实装时间) · [许可条款](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
+感谢泰拉文库（Terra Library）团队。泰拉纪事的章节目录与图文阅读交互参考了该项目的设计。 [访问 Terra Library](https://terra-library.pages.dev/)
+
 ## 权利说明
 
 - 游戏文本、图片、音频和相关角色等内容的权利归原权利人所有。第三方下载或缓存仓库的代码许可不等于游戏素材许可。
