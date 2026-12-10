@@ -11,7 +11,7 @@
 }
 #readerView .line.dialogue {
   display: grid;
-  grid-template-columns: 6em minmax(0, 1fr);
+  grid-template-columns: min(calc(var(--reading-size) * 9), 32%) minmax(0, 1fr);
   column-gap: 14px;
 }
 #readerView .line .lineHead {
@@ -98,7 +98,6 @@
 }
 @media (max-width: 650px) {
   #readerView .line.dialogue {
-    grid-template-columns: 4.5em minmax(0, 1fr);
     gap: 9px;
   }
 }
