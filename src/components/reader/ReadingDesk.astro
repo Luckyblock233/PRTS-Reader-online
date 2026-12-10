@@ -1,7 +1,5 @@
 ---
 import ScenePreview from './ScenePreview.astro';
-import { sitePath } from '../../lib/routes.js';
-const coverArt = sitePath('visuals/archive-frontier.jpg');
 import {
   ArrowLeft,
   ChevronDown,
@@ -82,10 +80,10 @@ const { record = false } = Astro.props;
   </div>
 </div>
 <main tabindex={record ? 0 : undefined}>
-  <header class="readerCover" style={`--chapter-cover: url("${coverArt}")`}>
+  <header class="readerCover">
     <div class="readerCoverHeading" id="readerCoverHeading">
-      <p id="chapterEvent">剧情阅读</p>
       <h1 id="title">选择章节</h1>
+      <p id="chapterEvent">剧情阅读</p>
     </div>
   </header>
   <details id="notice" class="notice" hidden>

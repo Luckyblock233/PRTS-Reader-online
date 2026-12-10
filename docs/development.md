@@ -10,6 +10,12 @@ Node.js 24+、npm、Python 3.10+。运行 `npm ci`、`npm run data:bootstrap`、
 
 更新 `config/figure-source.json` 的立绘快照后，可用 `python scripts/figures.py --path-list-from <资源仓库路径>` 从对应 Git 目录树重建 `config/figure-paths.txt`。资源仓库可用 `--filter=blob:none` 获取目录树。浏览器使用这份清单定位图片，PNG 仍从固定版本的上游仓库加载。
 
+## 正文人名白名单
+
+在 `config/character-names.txt` 中每行填写一个人名或别名。在行首加 `#` 可停用此写法，例如 `# 格拉尼`。`##` 用于说明，名字后也可以用空格和 `#` 添加备注。重新构建后，白名单中能查到干员资料或历史台词的名字会显示为正文入口。
+
+上游剧情更新通过数据校验后，自动更新工作流会把首次收录的发言名追加到文件末尾，再验证站点构建。同步时会识别已注释的名字，原有顺序和备注会保留。手动同步可在 `npm run data:bootstrap` 后运行 `node scripts/update-character-names.mjs`。
+
 ## 界面图像
 
 启动页和首页使用内置 ImageGen 生成的原创地貌，发布时使用压缩后的 JPEG。启动页的字标、网格与进度条由 HTML 和 CSS 渲染，进度事件来自界面和剧情档案的初始化。

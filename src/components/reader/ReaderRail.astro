@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   List,
   ChevronRight,
-  ChevronDown,
   ArrowUpRight,
   NotebookPen,
   ListFilter,
@@ -23,6 +22,7 @@ import {
 import { sitePath } from '../../lib/routes.js';
 
 const { record = false } = Astro.props;
+const CurrentEntry = record ? 'div' : 'button';
 ---
 
 <aside id="readerRail" class="readerRail" aria-label="阅读侧栏">
@@ -70,35 +70,40 @@ const { record = false } = Astro.props;
     <h2 class="railMobileHeading">阅读工具</h2>
     <div id="readerSiteMobileHome"></div>
     <section class="railContext" id="railContext" aria-labelledby="railCurrentTitle" hidden>
-      <header class="railCurrent">
+      <div class="railContextHeading">
         <div class="railCurrentStatus">
-          <span>在读</span>
+          <span id="railCurrentHeading">当前阅读</span>
           <span id="railChapterPosition"></span>
         </div>
-        <h2 id="railCurrentTitle" tabindex="-1" aria-current="page"></h2>
-        <p id="railGroupName"></p>
-      </header>
-      <details class="railNearby" id="railNearby" open hidden>
-        <summary class="railSectionLabel uiDisclosure">
-          <span>同组篇目</span>
-          <ChevronDown class="uiIcon" />
-        </summary>
-        <ol id="railChapters" class="railChapters" aria-label="同组篇目"></ol>
-        {!record && (
-          <button
-            id="railGroupCatalog"
-            class="railRow railGroupCatalog"
-            type="button"
-            aria-haspopup="dialog"
-            aria-controls="chapterPanel"
-            aria-expanded="false"
-            hidden
-          >
-            <span id="railGroupCatalogLabel">查看本组篇目</span>
-            <ChevronRight class="uiIcon" />
-          </button>
-        )}
-      </details>
+        <progress
+          id="railChapterProgress"
+          max="1"
+          value="0"
+          aria-labelledby="railCurrentHeading railChapterPosition"
+        ></progress>
+      </div>
+      <CurrentEntry
+        id="railGroupCatalog"
+        class="railCurrent"
+        aria-labelledby="railCurrentTitle"
+        aria-describedby="railGroupName"
+        {...(record
+          ? {}
+          : {
+              type: 'button',
+              'aria-haspopup': 'dialog',
+              'aria-controls': 'chapterPanel',
+              'aria-expanded': 'false',
+              title: '查看当前大章节目录',
+              disabled: true,
+            })}
+      >
+        <span class="railCurrentText">
+          <span id="railCurrentTitle" aria-current="page"></span>
+          <span id="railGroupName"></span>
+        </span>
+        {!record && <ChevronRight class="uiIcon" />}
+      </CurrentEntry>
     </section>
     <section class="railSection" aria-labelledby="readerTextTools">
       <h2 id="readerTextTools" class="railSectionLabel">
@@ -360,59 +365,27 @@ const { record = false } = Astro.props;
   .railContext {
     padding-block: 12px 8px;
   }
-  .railCurrent {
-    padding: 9px 10px 10px;
-    border-inline-start: 2px solid var(--line-accent);
-    background: var(--active);
-  }
-  .railNearby {
-    margin: 6px 0 0;
-    padding: 0;
-    border: 0;
-  }
-  .railNearby > summary {
-    display: flex;
-    margin: 0;
-    min-height: 38px;
-    padding-inline: 8px;
-  }
-  .railChapters {
+  #railGroupCatalog {
     display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .railChapters :global(.railChapter),
-  .railRow.railGroupCatalog {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 16px;
-    gap: 0 8px;
-    min-height: 40px;
-    width: 100%;
-    padding: 7px 8px;
+    grid-template-columns: minmax(0, 1fr) 18px;
     align-items: center;
+    gap: 8px;
+    padding: 9px 10px 10px;
+    border: 0;
+    border-inline-start: 2px solid var(--line-accent);
+    border-radius: 0 var(--corner) var(--corner) 0;
+    background: var(--active);
     text-align: start;
-    border: 1px solid transparent;
-    background: transparent;
-    overflow-wrap: anywhere;
   }
-  .railChapters :global(.railChapter:hover),
-  .railRow.railGroupCatalog:hover {
-    background: var(--hover);
+  #railGroupCatalog:enabled:hover {
+    border-inline-start-color: var(--accent);
   }
-  .railChapters :global(.railChapter small) {
-    grid-row: 2;
-    font-size: 0.75rem;
+  #railGroupCatalog:not(button) {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .railChapters :global(.railChapter .uiIcon) {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    width: 16px;
-    height: 16px;
-    color: var(--muted);
-  }
-  .railRow.railGroupCatalog {
-    border-block-start-color: var(--border);
+  .railCurrentText {
+    min-width: 0;
+    white-space: normal;
   }
   .railCurrentStatus {
     display: flex;
@@ -666,6 +639,38 @@ const { record = false } = Astro.props;
       border: 1px solid var(--border);
       border-radius: var(--control-radius);
       background: var(--field);
+    }
+    .railContextHeading {
+      padding: 12px 10px 10px;
+    }
+    .railCurrentStatus {
+      color: var(--muted);
+    }
+    #railChapterProgress {
+      display: block;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      margin-block-start: 9px;
+      overflow: hidden;
+      border: 0;
+      border-radius: var(--corner);
+      background: var(--border);
+      accent-color: var(--muted);
+    }
+    #railChapterProgress::-webkit-progress-bar {
+      background: var(--border);
+    }
+    #railChapterProgress::-webkit-progress-value {
+      background: var(--muted);
+    }
+    #railChapterProgress::-moz-progress-bar {
+      background: var(--muted);
+    }
+    #railGroupCatalog {
+      width: calc(100% - 12px);
+      margin: 0 6px 6px;
+      padding: 8px 10px;
     }
     #railCurrentTitle {
       margin-block: 0 4px;

@@ -1,10 +1,7 @@
 import { legacyOperatorPath, legacyReaderPath } from '../lib/routes.js';
 
 const home = document.getElementById('homeView');
-const scenes = [...home.querySelectorAll('[data-home-scene]')];
-const localHashes = new Set(scenes.map((scene) => '#' + scene.id));
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let frame;
+const localHashes = new Set([...home.querySelectorAll('[id]')].map((section) => '#' + section.id));
 
 function routeLegacyLink() {
   if (localHashes.has(location.hash)) return;
@@ -13,33 +10,6 @@ function routeLegacyLink() {
 }
 routeLegacyLink();
 window.addEventListener('hashchange', routeLegacyLink);
-
-function updateScenes() {
-  frame = undefined;
-  if (reduceMotion.matches) return;
-  const viewport = window.innerHeight;
-  const edges = scenes.map((scene) => scene.getBoundingClientRect());
-  for (const [index, { top, bottom }] of edges.entries()) {
-    if (bottom <= 0 || top >= viewport) continue;
-    const scene = scenes[index];
-    if (top < viewport * 0.68 && !scene.hasAttribute('data-home-entered')) {
-      scene.dataset.homeEntered = '';
-    }
-    const limit = index === 0 ? 88 : 32;
-    const drift = Math.round(Math.max(-limit, Math.min(limit, -top * 0.17)));
-    scene.style.setProperty('--home-drift', `${drift}px`);
-  }
-}
-
-function scheduleScenes() {
-  if (!reduceMotion.matches && frame === undefined) frame = requestAnimationFrame(updateScenes);
-}
-
-window.addEventListener('scroll', scheduleScenes, { passive: true });
-window.addEventListener('resize', scheduleScenes);
-window.addEventListener('pageshow', scheduleScenes);
-reduceMotion.addEventListener('change', scheduleScenes);
-scheduleScenes();
 
 try {
   const snapshot = home.dataset.snapshotId;

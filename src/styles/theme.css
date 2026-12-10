@@ -24,8 +24,8 @@
 }
 :root {
   --ui-font: 'Source Han Sans SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
-  --display-font: 'Bahnschrift', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
-  --mono-font: 'Cascadia Mono', Consolas, monospace;
+  --display-font: var(--ui-font);
+  --mono-font: var(--ui-font);
   --text-sm: 0.875rem;
   --text-body: 1rem;
   --text-heading: 1.5rem;

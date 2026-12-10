@@ -1,8 +1,8 @@
 #readerView {
-  --reader-rail-width: clamp(205px, 19vw, 270px);
+  --reader-rail-width: clamp(224px, 18vw, 256px);
   --reader-inset-start: clamp(20px, 3vw, 42px);
   --reader-inset-end: var(--reader-inset-start);
-  --reader-text-width: 900px;
+  --reader-text-width: 820px;
   --reader-progress-gutter: 26px;
   --reader-bottom-inset: 0px;
   display: grid;
@@ -23,7 +23,7 @@
   scroll-behavior: auto;
   scroll-padding-block: 8px;
   overflow-anchor: none;
-  background: linear-gradient(90deg, var(--panel), var(--bg) 70px);
+  background: var(--bg);
 }
 #readerView main > *,
 #readerView .readerHeaderBody {
@@ -46,34 +46,29 @@
 #readerView .readerCover {
   display: grid;
   align-content: end;
-  min-height: 190px;
-  margin-block: 20px 0;
-  padding: clamp(18px, 4vw, 38px);
-  border-bottom: 3px solid #a2b748;
-  background:
-    repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), #d7deb418 calc(25% - 1px) 25%),
-    linear-gradient(90deg, #10140df2 0%, #10140dcc 38%, #11160f29 100%),
-    linear-gradient(0deg, #10140dc7, transparent 80%),
-    #171c11 var(--chapter-cover) 70% 47% / cover no-repeat;
-  color: #f2f5e9;
+  margin-block: 24px 0;
+  padding-block: 8px 24px;
+  border-bottom: 1px solid var(--line-accent);
+  color: var(--text);
 }
 #chapterEvent {
   margin: 0;
   overflow-wrap: anywhere;
-  color: #d9f477;
-  font: 700 13px / 1.4 var(--display-font);
-  letter-spacing: 0.1em;
+  color: var(--accent);
+  font: 600 var(--text-sm) / 1.5 var(--display-font);
 }
 #readerView #title {
   margin: 7px 0;
-  font: 780 clamp(32px, 4.1vw, 58px) / 1.12 var(--display-font);
+  font: 750 clamp(28px, 3vw, 42px) / 1.25 var(--display-font);
   overflow-wrap: anywhere;
-  letter-spacing: 0.04em;
+  letter-spacing: -0.025em;
 }
 #readerView #brief {
   margin-block: 0 10px;
-  border-width: 0 1px 1px;
-  background: var(--panel);
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
 }
 #readerView :is(#brief, #notice) > summary {
   white-space: normal;
@@ -102,7 +97,7 @@
   gap: 6px;
   transform: translateX(100%);
   color: var(--muted);
-  font: 11px / 1.4 var(--mono-font);
+  font: var(--text-sm) / 1.4 var(--mono-font);
 }
 #readingProgressBar {
   display: block;
@@ -147,13 +142,13 @@
 #readerView #content {
   padding-block: 18px;
 }
+#readerView .line p {
+  max-width: 65ch;
+}
 #readerView .inspector {
   grid-column: auto;
   overflow: auto;
   padding: 20px 16px;
-}
-#readerView .inspector .eyebrow {
-  display: none;
 }
 #readerView .selection {
   background: transparent;
@@ -184,7 +179,6 @@
 }
 @media (max-width: 650px) {
   #readerView .readerCover {
-    min-height: 138px;
     margin-top: 12px;
   }
   #readerView #title {
@@ -247,11 +241,11 @@
 }
 #readerView .notesHeading h2 {
   margin: 0;
-  font: 730 20px / 1.25 var(--display-font);
+  font: 730 var(--text-heading) / 1.25 var(--display-font);
 }
 #readerView .notesHeading .panelClose {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 #readerView #notesPane h3 {
   margin: 12px 0 8px;
@@ -260,7 +254,7 @@
   margin: 0;
   padding: 0 0 0 10px;
   border-left: 2px solid var(--border);
-  font-size: 13px;
+  font-size: var(--text-sm);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -298,5 +292,5 @@
 }
 #readerView .noteTransfer > * {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }

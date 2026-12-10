@@ -30,6 +30,8 @@ test('opening a profile from the directory uses an indexed name with unique owne
   assert.equal(speakerForOperator(catalog, other), '');
   catalog.chapters.push({ speakers: ['干员'] });
   assert.equal(speakerForOperator(catalog, operator), '干员');
+  catalog.speakersWithLines = ['共享代号', '可用代号'];
+  assert.equal(speakerForOperator(catalog, operator), '可用代号');
 });
 
 test('operator tags match any value in each selected facet and require every selected facet', () => {

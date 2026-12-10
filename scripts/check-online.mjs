@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
+import { parseCharacterNames } from '../reader/character-names.js';
 const read = (path) => readFile(path, 'utf8');
 const page = await read('src/components/reader/ReaderWorkspace.astro');
 const pages = {
@@ -20,16 +21,22 @@ for (const [name, html] of Object.entries(pages)) {
   assert.ok(ids.includes('themeToggle'), `${name}: missing theme control`);
   for (const [, attributes, content] of html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
     const label = attributes.match(/\bid="([^"]+)"/)?.[1] ?? content.replace(/<[^>]*>/g, '').trim();
-    assert.match(attributes, /\btype="(?:button|submit|reset)"/, `${name}: missing type on ${label}`);
+    assert.match(
+      attributes,
+      /\btype="(?:button|submit|reset)"/,
+      `${name}: missing type on ${label}`,
+    );
     assert.match(content, /<svg\b[^>]*\baria-hidden="true"/, `${name}: missing SVG on ${label}`);
     assert.ok(
-      /\baria-(?:label|labelledby)="[^"]+"/.test(attributes) || content.replace(/<[^>]*>/g, '').trim(),
+      /\baria-(?:label|labelledby)="[^"]+"/.test(attributes) ||
+        content.replace(/<[^>]*>/g, '').trim(),
       `${name}: missing accessible label on ${label}`,
     );
   }
-  for (const id of ['homeNav', 'readerNav', 'operatorNav', 'thanksNav', 'topSearchForm']) {
-    assert.equal(ids.includes(id), name !== 'home', `${name}: unexpected #${id} presence`);
+  for (const id of ['homeNav', 'readerNav', 'operatorNav', 'thanksNav']) {
+    assert.ok(ids.includes(id), `${name}: missing #${id}`);
   }
+  assert.equal(ids.includes('topSearchForm'), name !== 'home', `${name}: unexpected top search`);
   if (name !== 'home') {
     assert.match(
       html,
@@ -41,9 +48,9 @@ for (const [name, html] of Object.entries(pages)) {
   assert.match(html, /name="q"/);
   assert.match(html, /href="\/PRTS-Reader-online\/acknowledgements\/"/);
 }
-assert.doesNotMatch(pages.home, /<header\b[^>]*\bappHeader\b/);
+assert.match(pages.home, /<header\b[^>]*\bappHeader\b/);
 for (const [scene, pattern] of [
-  ['home-intro', /id="homeRead"[^>]*href="\/PRTS-Reader-online\/reader\/"[\s\S]*id="themeToggle"/],
+  ['home-reading', /id="homeRead"[^>]*href="\/PRTS-Reader-online\/reader\/"/],
   ['home-explore', /<form\b[^>]*action="\/PRTS-Reader-online\/reader\/"[\s\S]*id="homeQuery"/],
   ['home-operators', /id="homeOperatorLibrary"[^>]*href="\/PRTS-Reader-online\/operators\/"/],
   ['home-versions', /id="homeThanks"[^>]*href="\/PRTS-Reader-online\/acknowledgements\/"/],
@@ -99,7 +106,12 @@ const displayControls =
   readerRail.match(
     /<div\b[^>]*\baria-labelledby="readerDisplayTitle"[^>]*>([\s\S]*?)<\/div>/,
   )?.[1] ?? '';
-for (const id of ['storySceneToggle', 'readerThemeToggle', 'readerToolsToggle', 'readerToolsShow']) {
+for (const id of [
+  'storySceneToggle',
+  'readerThemeToggle',
+  'readerToolsToggle',
+  'readerToolsShow',
+]) {
   assert.match(displayControls, new RegExp(`id="${id}"`));
 }
 const readingControls =
@@ -140,9 +152,19 @@ for (const html of [pages.reader, pages.operators]) {
   assert.doesNotMatch(recordReader ?? '', /id="(?:readerView|chapterPanel|readerRail)"/);
 }
 for (const id of [
-  'readerView', 'readerRail', 'readerTools', 'readerFindToggle', 'readerFilters',
-  'readerRailToggle', 'storySceneToggle', 'storyScene', 'storyScenePortraitMode',
-  'mobileReaderBar', 'notesPanel', 'content', 'readingProgressBar',
+  'readerView',
+  'readerRail',
+  'readerTools',
+  'readerFindToggle',
+  'readerFilters',
+  'readerRailToggle',
+  'storySceneToggle',
+  'storyScene',
+  'storyScenePortraitMode',
+  'mobileReaderBar',
+  'notesPanel',
+  'content',
+  'readingProgressBar',
 ]) {
   assert.match(pages.record, new RegExp(`id="${id}"`), `record: missing shared control #${id}`);
 }
@@ -151,7 +173,10 @@ assert.doesNotMatch(pages.record, /<button\b[^>]*id="railGroupCatalog"/);
 for (const id of ['readerPaging', 'prev', 'next']) {
   assert.match(pages.record, new RegExp(`id="${id}"[^>]*\\bhidden\\b`));
 }
-assert.doesNotMatch(pages.record, /id="(?:catalogToggle|chapterPanel|recordReader|archiveStartup)"/);
+assert.doesNotMatch(
+  pages.record,
+  /id="(?:catalogToggle|chapterPanel|recordReader|archiveStartup)"/,
+);
 assert.match(pages.reader, /<\/main>\s*<div\b[^>]*id="readingProgress"/);
 assert.match(
   pages.reader,
@@ -228,6 +253,11 @@ for (const file of [
 const built = await read('dist/index.html');
 assert.match(built, /\/PRTS-Reader-online\/_astro\//);
 const catalog = JSON.parse(await read('dist/data/catalog.json'));
+const characterNames = parseCharacterNames(await read('config/character-names.txt'));
+assert.deepEqual(
+  catalog.characterNames,
+  [...characterNames].filter(([, enabled]) => enabled).map(([name]) => name),
+);
 const chaptersById = new Map(catalog.chapters.map((chapter) => [chapter.id, chapter]));
 const eventIds = new Set(catalog.events.map((event) => event.id));
 for (const mark of catalog.chronology ?? []) {

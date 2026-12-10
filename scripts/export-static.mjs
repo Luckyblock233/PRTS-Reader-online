@@ -1,6 +1,7 @@
 import { readFile, writeFile, mkdir, cp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pinyin } from 'pinyin-pro';
+import { parseCharacterNames } from '../reader/character-names.js';
 const read = async (p) => JSON.parse(await readFile(p, 'utf8'));
 const write = async (p, data) => writeFile(p, JSON.stringify(data));
 // Export only public, reproducible content, never local notes or configuration.
@@ -39,6 +40,17 @@ catalog.operatorTagInitials = Object.fromEntries(
     return [label, initials.match(/[a-z0-9]/i)?.[0].toUpperCase() ?? ''];
   }),
 );
+const records = await read(`${source}/search.json`);
+const speakersWithLines = new Set();
+for (const { speaker, text } of records) {
+  if (speaker && text.trim()) speakersWithLines.add(speaker);
+}
+catalog.speakersWithLines = [...speakersWithLines].sort();
+catalog.characterNames = [
+  ...parseCharacterNames(await readFile('config/character-names.txt', 'utf8')),
+]
+  .filter(([, enabled]) => enabled)
+  .map(([name]) => name);
 await write(`${out}/catalog.json`, catalog);
 for (const chapter of catalog.chapters) {
   await write(
@@ -47,7 +59,6 @@ for (const chapter of catalog.chapters) {
   );
 }
 // Compact tuples reduce transfer size and worker memory substantially.
-const records = await read(`${source}/search.json`);
 const shards = [];
 for (let i = 0; i < records.length; i += 20000) {
   const name = `search-${shards.length}.json`;

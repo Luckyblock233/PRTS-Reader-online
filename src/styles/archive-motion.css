@@ -1,6 +1,6 @@
 :root {
   --archive-ease: cubic-bezier(0.22, 0.7, 0.2, 1);
-  --archive-slide-time: 280ms;
+  --archive-slide-time: 200ms;
 }
 
 .archiveDrawer {

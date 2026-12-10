@@ -34,6 +34,7 @@ jobs:
         if: steps.data.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          STORY_DATA_CHANGED: ${{ steps.data.outputs.changed }}
         run: |
           npm ci
           npm test
@@ -41,17 +42,20 @@ jobs:
           python scripts/check_release.py
           python scripts/bootstrap.py
           PYTHONPATH=scripts python -c "from data_updates import validate_projection; from data_store import read_json; from pathlib import Path; print(validate_projection(Path('reader/data'), read_json(Path('config/data-source.json'))['sha256']))"
+          if [ "$STORY_DATA_CHANGED" = 'true' ]; then
+            node scripts/update-character-names.mjs
+          fi
           npm run build
           node scripts/check-online.mjs
-      - name: Commit only validated data lock
+      - name: Commit verified data lock and speaker names
         if: steps.data.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test "$(git diff --name-only)" = 'config/data-source.json'
+          git diff --exit-code -- . ':(exclude)config/data-source.json' ':(exclude)config/character-names.txt'
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add config/data-source.json
+          git add -- config/data-source.json config/character-names.txt
           git commit -m 'Update verified story data snapshot'
           gh auth setup-git
           git push origin HEAD:main

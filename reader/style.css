@@ -21,13 +21,13 @@ main {
   background: #29281f;
   padding: 12px 15px;
   color: #d1c49f;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 details {
   margin: 14px 0;
   border: 1px solid var(--border);
   padding: 10px;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 summary {
   cursor: pointer;
@@ -41,7 +41,7 @@ pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font:
-    11px/1.6 Consolas,
+    var(--text-sm) / 1.6 Consolas,
     monospace;
   color: #b3c9cb;
 }
@@ -53,12 +53,12 @@ nav details {
 nav summary {
   padding: 10px 4px;
   color: #cbd6d6;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 nav summary span {
   float: right;
   color: var(--muted);
-  font-size: 10px;
+  font-size: var(--text-sm);
 }
 article.line {
   position: relative;
@@ -79,12 +79,12 @@ article.line:hover {
   display: flex;
   gap: 10px;
   align-items: center;
-  font-size: 11px;
+  font-size: var(--text-sm);
   color: var(--muted);
   margin-bottom: 5px;
 }
 .line .speakerName {
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--accent);
 }
@@ -92,11 +92,11 @@ article.line:hover {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 16px;
+  font-size: var(--text-body);
   line-height: 2;
 }
 .large .line p {
-  font-size: 19px;
+  font-size: var(--text-heading);
 }
 .line.narration p {
   color: #b5c0c3;
@@ -108,7 +108,7 @@ article.line:hover {
 }
 .line.command p,
 .line.branch p {
-  font: 12px/1.7 Consolas;
+  font: var(--text-sm) / 1.7 Consolas;
   color: var(--muted);
 }
 .line.choice {
@@ -128,14 +128,14 @@ article.line:hover {
 }
 .tabs button {
   flex: 1;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .tabs .active {
   border-color: var(--accent);
   color: var(--accent);
 }
 .selection {
-  font-size: 12px;
+  font-size: var(--text-sm);
   border-left: 2px solid var(--gold);
   padding: 10px;
   background: #1d292c;
@@ -146,7 +146,7 @@ article.line:hover {
   gap: 5px;
 }
 .actions button {
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .fileLabel {
   position: relative;
@@ -172,12 +172,12 @@ article.line:hover {
   width: 100%;
   text-align: left;
   margin: 8px 0;
-  font-size: 12px;
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 .noteItem small,
 .result small {
-  font-size: 10px;
+  font-size: var(--text-sm);
   letter-spacing: 0;
 }
 .empty {
@@ -187,7 +187,7 @@ article.line:hover {
   line-height: 2.5;
 }
 footer {
-  font-size: 11px;
+  font-size: var(--text-sm);
   color: var(--muted);
   border-top: 1px solid var(--border);
   padding: 20px 0;
@@ -243,7 +243,7 @@ mark {
     padding: 22px 16px;
   }
   h1 {
-    font-size: 25px;
+    font-size: var(--text-heading);
   }
   .inspector {
     padding: 25px 16px;

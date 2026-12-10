@@ -6,7 +6,7 @@ body {
   padding-top: var(--app-header-height);
   background: var(--bg);
   color: var(--text);
-  font: 14px / 1.65 var(--ui-font);
+  font: var(--text-body) / 1.65 var(--ui-font);
   font-variant-numeric: tabular-nums;
 }
 button,
@@ -143,12 +143,6 @@ h3 {
 h4 {
   color: var(--gold);
   font-size: var(--text-sm);
-}
-.eyebrow {
-  font-size: 10px;
-  font-family: var(--mono-font);
-  letter-spacing: 2px;
-  color: var(--accent);
 }
 .muted {
   color: var(--muted);

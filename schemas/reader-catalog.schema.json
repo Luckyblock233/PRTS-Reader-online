@@ -36,6 +36,8 @@
       "type": "array",
       "items": { "$ref": "reader-chapter.schema.json#/properties/meta" }
     },
+    "speakersWithLines": { "$ref": "#/$defs/tagValues" },
+    "characterNames": { "$ref": "#/$defs/tagValues" },
     "operators": {
       "type": "array",
       "items": {

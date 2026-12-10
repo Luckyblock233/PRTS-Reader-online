@@ -1,5 +1,6 @@
 import { siteUrl } from './static-data.js';
 import { initReaderNavigation, showView } from './application.js';
+import { createCharacterMatcher } from './character-mentions.js';
 import { initChapterCatalog } from './chapter-catalog.js';
 import { initCorpusSearch, setSearchSnapshot } from './corpus-search.js';
 import { formatExcerptMarkdown } from './excerpt-export.js';
@@ -44,6 +45,7 @@ const make = (tag, cls, text) => {
   return e;
 };
 let catalog,
+  findCharacterMentions,
   current,
   selected,
   selectedByScroll = false,
@@ -174,6 +176,8 @@ function renderContent() {
     return;
   }
   let count = 0;
+  const findMentions = (text) => findCharacterMentions(text, current.meta.speakers);
+  const openMention = (target, button) => operatorLibrary.show(target, button);
   for (const l of current.lines) {
     if (mode === 'read' && !hasStoryContent(l)) continue;
     if (speaker && l.speaker !== speaker) continue;
@@ -186,6 +190,8 @@ function renderContent() {
       keyword: highlightQuery,
       openSpeaker: (label) =>
         operatorLibrary.show({ speaker: l.speaker, line: l, chapter: current }, label),
+      findMentions,
+      openMention,
     });
     if (selected?.index === l.index) row.classList.add('selected');
     row.id = 'line-' + l.index;
@@ -291,35 +297,13 @@ function renderChapterContext(meta) {
   currentTitle.textContent = meta.title;
   $('railGroupName').textContent = [event, meta.code, meta.tag].filter(Boolean).join(' · ');
   $('railChapterPosition').textContent = `${position + 1} / ${siblings.length}`;
-  const list = $('railChapters');
-  const restoreFocus = list.contains(document.activeElement);
-  const previewLimit = 3;
-  const first = Math.max(0, Math.min(position - 1, siblings.length - previewLimit));
-  const nearby = siblings
-    .slice(first, first + previewLimit)
-    .filter((chapter) => chapter.id !== meta.id)
-    .map((chapter) => {
-      const row = make('li');
-      const entry = make('button', 'railChapter');
-      entry.append(make('span', '', chapter.title));
-      const label = recordRequest
-        ? `第 ${siblings.indexOf(chapter) + 1} 篇`
-        : [chapter.code, chapter.tag].filter(Boolean).join(' · ');
-      if (label) entry.append(make('small', '', label));
-      entry.append(createIcon('chevron-right'));
-      entry.type = 'button';
-      entry.onclick = () => navigate(chapter.id);
-      row.append(entry);
-      return row;
-    });
-  list.replaceChildren(...nearby);
-  $('railNearby').hidden = !nearby.length;
+  $('railChapterProgress').max = siblings.length;
+  $('railChapterProgress').value = position + 1;
   if (!recordRequest) {
-    $('railGroupCatalog').hidden = siblings.length <= previewLimit;
-    $('railGroupCatalogLabel').textContent = `查看本组 ${siblings.length} 篇`;
+    $('railGroupCatalog').disabled = false;
+    $('railGroupCatalog').title = `查看「${event}」完整目录`;
   }
   $('railContext').hidden = false;
-  if (restoreFocus) currentTitle.focus({ preventScroll: true });
 
   for (const [control, chapter] of [
     ['prev', siblings[position - 1]],
@@ -864,6 +848,7 @@ $('clearSearchHighlight').onclick = () => {
 async function loadReader() {
   dataBase = 'data';
   catalog = await json(dataBase + '/catalog.json');
+  findCharacterMentions = createCharacterMatcher(catalog);
   window.dispatchEvent(new Event('archive:catalog'));
   setSearchSnapshot(catalog.snapshot.id);
   for (const event of catalog.events) eventsById.set(event.id, event);

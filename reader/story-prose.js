@@ -23,27 +23,53 @@ export function storyLineText(line) {
   return line.text || (line.kind === 'choice' ? attrs.options : JSON.stringify(attrs));
 }
 
-function setText(parent, value, keyword) {
-  const text = plainStoryText(value);
-  if (!keyword) {
-    parent.textContent = text;
-    return;
-  }
-  const low = text.toLocaleLowerCase();
-  const needle = keyword.toLocaleLowerCase();
-  let offset = 0;
-  let index = low.indexOf(needle);
-  while (index !== -1) {
-    const mark = document.createElement('mark');
-    mark.textContent = text.slice(index, index + keyword.length);
-    parent.append(text.slice(offset, index), mark);
-    offset = index + keyword.length;
-    index = low.indexOf(needle, offset);
-  }
-  parent.append(text.slice(offset));
+function bindCharacterButton(button, name, open) {
+  button.type = 'button';
+  button.setAttribute('aria-label', `查看「${name}」的角色资料`);
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.setAttribute('aria-controls', 'operatorDialog');
+  button.onclick = (event) => {
+    event.stopPropagation();
+    open(button);
+  };
 }
 
-export function createStoryLine(line, { text = storyLineText(line), keyword, openSpeaker } = {}) {
+function setText(parent, text, keyword, mentions = [], openMention) {
+  const low = keyword && text.toLocaleLowerCase();
+  const needle = keyword?.toLocaleLowerCase();
+  let offset = 0;
+  let highlight = needle ? low.indexOf(needle) : -1;
+
+  function appendText(container, end) {
+    while (highlight !== -1 && highlight < end) {
+      if (offset < highlight) container.append(text.slice(offset, highlight));
+      const highlightEnd = highlight + keyword.length;
+      const mark = document.createElement('mark');
+      mark.textContent = text.slice(Math.max(offset, highlight), Math.min(end, highlightEnd));
+      container.append(mark);
+      offset = Math.min(end, highlightEnd);
+      if (offset < highlightEnd) return;
+      highlight = low.indexOf(needle, offset);
+    }
+    if (offset < end) container.append(text.slice(offset, end));
+    offset = end;
+  }
+
+  for (const { index, name, target } of mentions) {
+    appendText(parent, index);
+    const button = document.createElement('button');
+    button.className = 'characterMention';
+    bindCharacterButton(button, name, (trigger) => openMention(target, trigger));
+    appendText(button, index + name.length);
+    parent.append(button);
+  }
+  appendText(parent, text.length);
+}
+
+export function createStoryLine(
+  line,
+  { text = storyLineText(line), keyword, openSpeaker, findMentions, openMention } = {},
+) {
   const row = document.createElement('article');
   row.className = `line ${line.kind}`;
   if (line.speaker || line.kind !== 'narration') {
@@ -55,23 +81,20 @@ export function createStoryLine(line, { text = storyLineText(line), keyword, ope
       label.className = 'speakerName';
       row.style.setProperty('--speaker-color', speakerColor(line.speaker));
     }
-    if (speakerButton) {
-      label.type = 'button';
-      label.setAttribute('aria-label', `查看「${line.speaker}」的角色资料`);
-      label.setAttribute('aria-haspopup', 'dialog');
-      label.setAttribute('aria-controls', 'operatorDialog');
-      label.onclick = (event) => {
-        event.stopPropagation();
-        openSpeaker(label);
-      };
-    }
-    setText(label, line.speaker || kindNames[line.kind], line.speaker ? keyword : '');
+    if (speakerButton) bindCharacterButton(label, line.speaker, openSpeaker);
+    setText(
+      label,
+      plainStoryText(line.speaker || kindNames[line.kind]),
+      line.speaker ? keyword : '',
+    );
     head.append(label);
     row.append(head);
   }
   if (text !== null) {
     const paragraph = document.createElement('p');
-    setText(paragraph, text, keyword);
+    const content = plainStoryText(text);
+    const mentions = openMention && isReadingText(line) ? findMentions?.(content) : undefined;
+    setText(paragraph, content, keyword, mentions, openMention);
     row.append(paragraph);
   }
   return row;

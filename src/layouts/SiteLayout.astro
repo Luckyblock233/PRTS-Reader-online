@@ -33,7 +33,7 @@ const hasStartup = !record && (page === 'home' || page === 'reader');
   </head>
   <body>
     <div id="archiveShell">
-      {page !== 'home' && <SiteHeader currentPage={page} />}
+      <SiteHeader currentPage={page} />
       <slot />
     </div>
     {(page === 'reader' || page === 'operators') && <IconTemplates />}

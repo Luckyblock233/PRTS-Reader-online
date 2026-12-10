@@ -53,7 +53,7 @@ pre {
 .line.command p,
 .line.branch p {
   font-family: Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1.7;
   letter-spacing: normal;
 }
@@ -62,7 +62,7 @@ pre {
   font-weight: 600;
 }
 .appearanceHint {
-  font-size: 11px;
+  font-size: var(--text-sm);
   color: var(--muted);
   margin-left: auto;
 }
@@ -91,7 +91,7 @@ pre {
     margin-left: 0;
   }
   h1 {
-    font-size: 28px;
+    font-size: var(--text-heading);
   }
 }
 .readingPosition {
@@ -111,15 +111,15 @@ pre {
   padding-block: 8px;
 }
 .searchPager button {
-  font-size: 11px;
+  font-size: var(--text-sm);
   padding: 6px 8px;
 }
 .searchPager span {
-  font-size: 11px;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 .searchGroup {
-  font-size: 12px;
+  font-size: var(--text-sm);
   padding-top: 12px;
   border-top: 1px solid var(--border);
   color: var(--accent);
@@ -136,10 +136,10 @@ pre {
 #searchPane .result strong {
   display: block;
   margin-top: 5px;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 #searchPane select {
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 .searchHit {
   margin-bottom: 18px;
@@ -150,7 +150,7 @@ pre {
   padding: 8px;
 }
 .searchContext > summary {
-  font-size: 11px;
+  font-size: var(--text-sm);
   color: var(--accent);
 }
 .contextLine {
@@ -164,18 +164,18 @@ pre {
 }
 .contextLine small {
   font:
-    10px/1.6 Consolas,
+    var(--text-sm) / 1.6 Consolas,
     monospace;
   letter-spacing: 0;
   color: var(--muted);
 }
 .contextLine strong {
-  font-size: 12px;
+  font-size: var(--text-sm);
   display: block;
   margin: 4px 0;
 }
 .contextLine p {
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1.85;
   white-space: pre-wrap;
   margin: 0;
@@ -186,7 +186,7 @@ pre {
   background: var(--active);
 }
 .contextMore {
-  font-size: 11px;
+  font-size: var(--text-sm);
   width: 100%;
 }
 .contextMore[hidden] {
@@ -204,13 +204,13 @@ pre {
   border-radius: 5px;
   background: var(--notice-bg);
   color: var(--notice-text);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .searchHighlightBar[hidden] {
   display: none;
 }
 .searchHighlightBar button {
-  font-size: 11px;
+  font-size: var(--text-sm);
   padding: 5px 8px;
 }
 main[tabindex='-1']:focus {

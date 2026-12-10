@@ -34,7 +34,7 @@
   font-kerning: normal;
   overflow-wrap: anywhere;
 }
-#readerView .line button.speakerName {
+#readerView .line button:is(.speakerName, .characterMention) {
   padding: 0;
   border: 0;
   background: transparent;
@@ -51,6 +51,16 @@
 #readerView .line button.speakerName:hover,
 #readerView .line button.speakerName:focus-visible {
   text-decoration-color: currentColor;
+}
+#readerView .line button.characterMention {
+  color: inherit;
+  font-weight: 700;
+  letter-spacing: inherit;
+  text-decoration-color: currentColor;
+  white-space: inherit;
+}
+#readerView .line button.characterMention:is(:hover, :focus-visible) {
+  color: var(--accent);
 }
 #readerView .line.narration {
   padding-block: 12px;

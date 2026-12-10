@@ -44,7 +44,8 @@ export function speakerForOperator(catalog, operator) {
     [operator.name, ...operator.names].find(
       (speaker) =>
         operatorForSpeaker(catalog.operators, speaker)?.id === operator.id &&
-        catalog.chapters.some((chapter) => chapter.speakers.includes(speaker)),
+        (catalog.speakersWithLines?.includes(speaker) ??
+          catalog.chapters.some((chapter) => chapter.speakers.includes(speaker))),
     ) ?? ''
   );
 }

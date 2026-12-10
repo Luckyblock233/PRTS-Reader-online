@@ -69,7 +69,7 @@ def update_lock(root=ROOT, get_json=fetch_json):
     if expected["sha256"] == current["sha256"]:
         return {"changed": False, "releaseTag": current["releaseTag"], "reason": "数据内容未变化"}
     # This is only a candidate. The workflow verifies the actual ZIP, projections,
-    # tests and Astro build before committing this single file to main.
+    # tests and Astro build before committing the lock and any new speaker names to main.
     candidate = {**current, "releaseTag": tag, "sha256": expected["sha256"]}
     path.write_text(json.dumps(candidate, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {"changed": True, "releaseTag": tag, "sha256": expected["sha256"]}
