@@ -12,10 +12,11 @@ const directions = {
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-export function sceneWindowWidth(available, preferred) {
-  const max = Math.max(1, available);
+export function sceneWindowWidth(available, preferred, readingWidth = available) {
+  const max = Math.max(1, Math.min(available, readingWidth));
   const min = Math.min(224, max);
-  return { min, max, width: clamp(preferred ?? max, min, max) };
+  const initial = Math.min(360, Math.round(available * 0.82));
+  return { min, max, width: clamp(preferred ?? initial, min, max) };
 }
 
 export function sceneWindowPosition(bounds, size, position) {
@@ -39,6 +40,7 @@ export function initSceneWindow({
 }) {
   const control = (suffix) => $(panel.id + suffix);
   const readingBox = scrollArea.querySelector('#content');
+  const toolbar = panel.querySelector('.storySceneToolbar');
   const placement = control('Placement');
   const grip = control('Grip');
   const sizes = control('WindowTools');
@@ -78,9 +80,14 @@ export function initSceneWindow({
     };
     const availableHeight = Math.max(1, bounds.bottom - bounds.top);
     const readingRect = readingBox.getBoundingClientRect();
-    const limits = sceneWindowWidth(Math.min(readingRect.width, bounds.right - bounds.left), width);
+    const limits = sceneWindowWidth(bounds.right - bounds.left, width, readingRect.width);
     panel.style.setProperty('--scene-window-width', `${limits.width}px`);
     panel.style.setProperty('--scene-window-max-height', `${availableHeight}px`);
+    const stageHeight = Math.max(
+      0,
+      availableHeight - toolbar.offsetHeight - sizes.offsetHeight - 2,
+    );
+    panel.style.setProperty('--scene-window-stage-height', `${stageHeight}px`);
     const size = panel.getBoundingClientRect();
     const next = sceneWindowPosition(
       bounds,

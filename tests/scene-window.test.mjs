@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { sceneWindowPosition, sceneWindowWidth } from '../reader/scene-window.js';
 
-test('scene windows start at the reading column width and clamp custom sizes', () => {
-  assert.deepEqual(sceneWindowWidth(820), { min: 224, max: 820, width: 820 });
-  assert.deepEqual(sceneWindowWidth(366.5), { min: 224, max: 366.5, width: 366.5 });
-  assert.deepEqual(sceneWindowWidth(820, 418), { min: 224, max: 820, width: 418 });
-  assert.deepEqual(sceneWindowWidth(366, 560), { min: 224, max: 366, width: 366 });
+test('floating scene windows default to a compact size and clamp custom sizes', () => {
+  assert.deepEqual(sceneWindowWidth(940, undefined, 820), { min: 224, max: 820, width: 360 });
+  assert.deepEqual(sceneWindowWidth(366, undefined, 364), { min: 224, max: 364, width: 300 });
+  assert.deepEqual(sceneWindowWidth(940, 418, 820), { min: 224, max: 820, width: 418 });
+  assert.deepEqual(sceneWindowWidth(366, 560, 364), { min: 224, max: 364, width: 364 });
   assert.deepEqual(sceneWindowWidth(280, 140), { min: 224, max: 280, width: 224 });
   assert.deepEqual(sceneWindowWidth(170), { min: 170, max: 170, width: 170 });
 });

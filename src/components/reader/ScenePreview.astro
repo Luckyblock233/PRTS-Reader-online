@@ -143,13 +143,14 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
     --portrait-rise-limit: 0%;
   }
   .storyScene[data-floating] {
+    --scene-stage-max-height: var(--scene-window-stage-height, 75dvh);
     position: fixed;
     z-index: 1;
     top: var(--scene-window-y, var(--app-header-height));
     left: var(--scene-window-x, 12px);
     display: flex;
     flex-direction: column;
-    width: var(--scene-window-width, min(var(--reader-text-width), 90vw));
+    width: var(--scene-window-width, min(360px, 90vw));
     max-height: var(--scene-window-max-height, 75dvh);
     margin: 0;
     overflow: auto;
