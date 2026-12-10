@@ -12,12 +12,10 @@ const directions = {
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-export function sceneWindowWidth(available, preferred, heightLimitedWidth = Infinity) {
-  const availableWidth = clamp(Math.floor(available), 1, 640);
-  const min = Math.min(224, availableWidth);
-  const max = clamp(Math.floor(heightLimitedWidth), min, availableWidth);
-  const initial = Math.min(360, Math.round(available * 0.82));
-  return { min, max, width: clamp(preferred ?? initial, min, max) };
+export function sceneWindowWidth(available, preferred) {
+  const max = Math.max(1, available);
+  const min = Math.min(224, max);
+  return { min, max, width: clamp(preferred ?? max, min, max) };
 }
 
 export function sceneWindowPosition(bounds, size, position) {
@@ -40,7 +38,7 @@ export function initSceneWindow({
   onGeometryChange,
 }) {
   const control = (suffix) => $(panel.id + suffix);
-  const toolbar = panel.querySelector('.storySceneToolbar');
+  const readingBox = scrollArea.querySelector('#content');
   const placement = control('Placement');
   const grip = control('Grip');
   const sizes = control('WindowTools');
@@ -79,15 +77,16 @@ export function initSceneWindow({
       bottom: rect.bottom - 8,
     };
     const availableHeight = Math.max(1, bounds.bottom - bounds.top);
-    const ratio = Number(panel.style.getPropertyValue('--scene-art-ratio')) || 16 / 9;
-    const stageHeight = Math.max(
-      0,
-      availableHeight - toolbar.offsetHeight - sizes.offsetHeight - 2,
-    );
-    const limits = sceneWindowWidth(bounds.right - bounds.left, width, stageHeight * ratio + 2);
+    const readingRect = readingBox.getBoundingClientRect();
+    const limits = sceneWindowWidth(Math.min(readingRect.width, bounds.right - bounds.left), width);
     panel.style.setProperty('--scene-window-width', `${limits.width}px`);
     panel.style.setProperty('--scene-window-max-height', `${availableHeight}px`);
-    const next = sceneWindowPosition(bounds, panel.getBoundingClientRect(), position);
+    const size = panel.getBoundingClientRect();
+    const next = sceneWindowPosition(
+      bounds,
+      size,
+      position ?? { x: readingRect.right - size.width },
+    );
     panel.style.setProperty('--scene-window-x', `${next.x}px`);
     panel.style.setProperty('--scene-window-y', `${next.y}px`);
     smaller.disabled = limits.width <= limits.min;
@@ -125,9 +124,9 @@ export function initSceneWindow({
   };
 
   function resizeBy(delta) {
-    width = panel.offsetWidth + delta;
+    width = panel.getBoundingClientRect().width + delta;
     render();
-    width = panel.offsetWidth;
+    width = panel.getBoundingClientRect().width;
     save();
   }
   smaller.onclick = () => resizeBy(-widthStep);
@@ -182,7 +181,7 @@ export function initSceneWindow({
 
   applyPlacement();
   const resizeObserver = new ResizeObserver(render);
-  for (const element of [workspace, scrollArea, panel, ...resizeWith])
+  for (const element of [workspace, scrollArea, readingBox, panel, ...resizeWith])
     resizeObserver.observe(element);
   return {
     refresh() {

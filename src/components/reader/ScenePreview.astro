@@ -122,8 +122,13 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
 <style>
   .storyScene {
     --scene-ratio: var(--scene-art-ratio, 1.7777777778);
-    --scene-dock-height: min(32dvh, 320px);
-    width: min(100%, calc(var(--scene-dock-height) * var(--scene-ratio) + 2px));
+    /* Reserve space for the reader controls and text on short screens. */
+    --scene-stage-max-height: clamp(
+      0px,
+      calc(100dvh - var(--app-header-height) - var(--reader-bottom-inset) - 200px),
+      62dvh
+    );
+    width: 100%;
     margin: 8px auto 0;
     overflow: hidden;
     border: 1px solid var(--border);
@@ -144,7 +149,7 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
     left: var(--scene-window-x, 12px);
     display: flex;
     flex-direction: column;
-    width: var(--scene-window-width, min(360px, 90vw));
+    width: var(--scene-window-width, min(var(--reader-text-width), 90vw));
     max-height: var(--scene-window-max-height, 75dvh);
     margin: 0;
     overflow: auto;
@@ -154,6 +159,8 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
   .storySceneStage {
     position: relative;
     flex: none;
+    width: min(100%, calc(var(--scene-stage-max-height) * var(--scene-ratio)));
+    margin-inline: auto;
     aspect-ratio: var(--scene-ratio);
     isolation: isolate;
   }
@@ -345,9 +352,6 @@ const { id = 'storyScene', label = '正文场景' } = Astro.props;
     display: block;
   }
   @media (max-width: 850px) {
-    .storyScene {
-      --scene-dock-height: min(27dvh, 220px);
-    }
     .storySceneToolbar,
     .storySceneWindowTools {
       gap: 3px;
