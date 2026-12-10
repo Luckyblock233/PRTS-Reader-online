@@ -3,6 +3,7 @@ import { setControlLabel } from './ui-controls.js';
 const $ = (id) => document.getElementById(id);
 const widthStep = 56;
 const moveStep = 20;
+const panelGap = 8;
 const directions = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
@@ -26,6 +27,14 @@ export function sceneWindowPosition(bounds, size, position) {
     x: clamp(position?.x ?? right, bounds.left, right),
     y: clamp(position?.y ?? bottom, bounds.top, bottom),
   };
+}
+
+export function sceneWindowLayout(bounds, width, reading, position) {
+  const reserveBottom = !position && bounds.right - width < reading.right + panelGap;
+  const top = reserveBottom ? Math.max(bounds.top, reading.top) : bounds.top;
+  const height = Math.max(0, bounds.bottom - top);
+  const textRoom = reserveBottom ? Math.min(120, height * 0.4) + panelGap : 0;
+  return { reserveBottom, maxHeight: Math.max(1, height - textRoom) };
 }
 
 export function initSceneWindow({
@@ -76,24 +85,24 @@ export function initSceneWindow({
       left: rect.left + 12,
       top: rect.top + 10,
       right: rect.right - 12,
-      bottom: rect.bottom - 8,
+      bottom: rect.bottom - panelGap,
     };
-    const availableHeight = Math.max(1, bounds.bottom - bounds.top);
     const readingRect = readingBox.getBoundingClientRect();
     const limits = sceneWindowWidth(bounds.right - bounds.left, width, readingRect.width);
-    panel.style.setProperty('--scene-window-width', `${limits.width}px`);
-    panel.style.setProperty('--scene-window-max-height', `${availableHeight}px`);
-    const stageHeight = Math.max(
-      0,
-      availableHeight - toolbar.offsetHeight - sizes.offsetHeight - 2,
+    const { reserveBottom, maxHeight } = sceneWindowLayout(
+      bounds,
+      limits.width,
+      { top: scrollArea.getBoundingClientRect().top, right: readingRect.right },
+      position,
     );
+    panel.style.setProperty('--scene-window-width', `${limits.width}px`);
+    panel.style.setProperty('--scene-window-max-height', `${maxHeight}px`);
+    const stageHeight = Math.max(0, maxHeight - toolbar.offsetHeight - sizes.offsetHeight - 2);
     panel.style.setProperty('--scene-window-stage-height', `${stageHeight}px`);
     const size = panel.getBoundingClientRect();
-    const next = sceneWindowPosition(
-      bounds,
-      size,
-      position ?? { x: readingRect.right - size.width },
-    );
+    const next = sceneWindowPosition(bounds, size, position);
+    const bottomInset = reserveBottom ? rect.bottom - next.y + panelGap : 0;
+    workspace.style.setProperty('--scene-window-bottom-space', `${bottomInset}px`);
     panel.style.setProperty('--scene-window-x', `${next.x}px`);
     panel.style.setProperty('--scene-window-y', `${next.y}px`);
     smaller.disabled = limits.width <= limits.min;

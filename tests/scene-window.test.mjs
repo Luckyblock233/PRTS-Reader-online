@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sceneWindowPosition, sceneWindowWidth } from '../reader/scene-window.js';
+import {
+  sceneWindowLayout,
+  sceneWindowPosition,
+  sceneWindowWidth,
+} from '../reader/scene-window.js';
 
 test('floating scene windows default to a compact size and clamp custom sizes', () => {
   assert.deepEqual(sceneWindowWidth(940, undefined, 820), { min: 224, max: 820, width: 360 });
@@ -9,6 +13,27 @@ test('floating scene windows default to a compact size and clamp custom sizes', 
   assert.deepEqual(sceneWindowWidth(366, 560, 364), { min: 224, max: 364, width: 364 });
   assert.deepEqual(sceneWindowWidth(280, 140), { min: 224, max: 280, width: 224 });
   assert.deepEqual(sceneWindowWidth(170), { min: 170, max: 170, width: 170 });
+});
+
+test('default placement reserves space below the text only if the right gutter is too narrow', () => {
+  const bounds = { left: 12, top: 10, right: 1268, bottom: 712 };
+  assert.deepEqual(sceneWindowLayout(bounds, 360, { top: 48, right: 900 }), {
+    reserveBottom: false,
+    maxHeight: 702,
+  });
+  const reading = { top: 48, right: 1165 };
+  assert.deepEqual(sceneWindowLayout(bounds, 360, reading), {
+    reserveBottom: true,
+    maxHeight: 536,
+  });
+  assert.deepEqual(sceneWindowLayout(bounds, 360, reading, { x: 500, y: 550 }), {
+    reserveBottom: false,
+    maxHeight: 702,
+  });
+  assert.deepEqual(
+    sceneWindowLayout({ left: 12, top: 10, right: 378, bottom: 190 }, 300, { top: 40, right: 377 }),
+    { reserveBottom: true, maxHeight: 82 },
+  );
 });
 
 test('dragging and restoring a scene window stay within the available reader area', () => {

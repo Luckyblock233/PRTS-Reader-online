@@ -23,6 +23,14 @@
   z-index: 5;
 }
 
+#readerView:has(#storyScene[data-floating]:not([hidden])) main {
+  height: calc(100% - var(--scene-window-bottom-space, 0px));
+}
+
+#readerView:has(#storyScene[data-floating]:not([hidden])) #readingProgress {
+  margin-block-end: var(--scene-window-bottom-space, 0px);
+}
+
 .readerDock {
   position: absolute;
   inset: var(--reader-header-inset) 0 auto;
