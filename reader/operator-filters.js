@@ -49,9 +49,13 @@ export function buildOperatorFacet(facet, operators, events, initials = {}) {
       if (!associations.has(value)) associations.set(value, { operatorCount: 0 });
       const entry = associations.get(value);
       entry.operatorCount++;
-      if (operator.releaseDate && operator.releaseDate > (entry.latestOperatorRelease ?? '')) {
+      if (!operator.releaseDate || operator.releaseDate < (entry.latestOperatorRelease ?? ''))
+        continue;
+      if (operator.releaseDate !== entry.latestOperatorRelease) {
         entry.latestOperatorRelease = operator.releaseDate;
+        entry.latestOperatorNames = new Set();
       }
+      if (operator.name) entry.latestOperatorNames.add(operator.name);
     }
   }
   const tag = (value, label) => ({
@@ -317,9 +321,10 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
         )
       : (yearsForType().find(({ id }) => id === year.value)?.choices ?? model.choices);
     type.disabled = year.disabled = Boolean(needle);
-    releaseNote.hidden = orderBy.value !== 'operatorRelease';
+    const order = orderBy.value;
+    releaseNote.hidden = order !== 'operatorRelease';
     choiceButtons.clear();
-    rows = sortOperatorFacetChoices(visible, orderBy.value, direction.value).map((tag) => {
+    rows = sortOperatorFacetChoices(visible, order, direction.value).map((tag) => {
       const row = document.createElement('li');
       const button = document.createElement('button');
       const label = document.createElement('span');
@@ -329,11 +334,18 @@ export function initOperatorFilters({ panel, toggle, tags, clear, summary, onCha
       label.className = 'catalogGroupLabel';
       title.textContent = tag.label;
       label.append(title);
-      const detail = tagDetail(tag, orderBy.value);
+      const detail = tagDetail(tag, order);
       if (detail) {
         const metadata = document.createElement('span');
         metadata.className = 'catalogGroupKind';
         metadata.textContent = detail;
+        const names = order === 'operatorRelease' && tag.latestOperatorNames;
+        if (names?.size) {
+          const operators = document.createElement('span');
+          operators.className = 'operatorReleaseNames';
+          operators.textContent = `· ${[...names].sort(collator.compare).join('、')}`;
+          metadata.append(' ', operators);
+        }
         label.append(metadata);
       }
       const key = choiceKey(tag);

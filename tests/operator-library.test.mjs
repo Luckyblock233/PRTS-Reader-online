@@ -154,10 +154,12 @@ test('all release years include dated and undated events of the current story ty
 
 test('facet ordering uses the initial, associated operator count or latest known release', () => {
   const operators = [
-    { races: ['角族', '共选'], releaseDate: '2022-01-01' },
-    { races: ['角族'], releaseDate: '2025-01-01' },
-    { races: ['海民'], releaseDate: '2019-01-01' },
-    { races: ['无日期'] },
+    { name: '早期干员', races: ['角族', '共选'], releaseDate: '2022-01-01' },
+    { name: '同期甲', races: ['角族'], releaseDate: '2025-01-01' },
+    { name: '同期乙', races: ['角族'], releaseDate: '2025-01-01' },
+    { name: '同期甲', races: ['角族'], releaseDate: '2025-01-01' },
+    { name: '海民干员', races: ['海民'], releaseDate: '2019-01-01' },
+    { name: '日期不详', races: ['无日期'] },
   ];
   const initials = { 角族: 'J', 共选: 'G', 海民: 'H', 无日期: 'W' };
   const { choices } = buildOperatorFacet('races', operators, [], initials);
@@ -169,5 +171,8 @@ test('facet ordering uses the initial, associated operator count or latest known
   assert.equal(values('count', 'asc').at(-1), '角族');
   assert.deepEqual(values('operatorRelease', 'desc'), ['角族', '共选', '海民', '无日期']);
   assert.deepEqual(values('operatorRelease', 'asc'), ['海民', '共选', '角族', '无日期']);
-  assert.equal(choices.find(({ value }) => value === '角族').latestOperatorRelease, '2025-01-01');
+  const latestRace = choices.find(({ value }) => value === '角族');
+  assert.equal(latestRace.latestOperatorRelease, '2025-01-01');
+  assert.deepEqual(latestRace.latestOperatorNames, new Set(['同期甲', '同期乙']));
+  assert.equal(choices.find(({ value }) => value === '无日期').latestOperatorNames, undefined);
 });
