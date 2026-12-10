@@ -24,10 +24,14 @@
   padding-inline-end: 8px;
   border-inline-end: 1px solid var(--grid-ink);
 }
-#readerView .line .speakerName {
+#readerView .line .lineHead .speakerName {
   color: var(--speaker-color, var(--accent));
-  font-size: var(--text-sm, 13px);
-  font-weight: 600;
+  font-family: var(--reading-font);
+  font-size: calc(var(--reading-size) - 2px);
+  font-weight: 500;
+  line-height: var(--reader-leading, 1.9);
+  letter-spacing: 0.015em;
+  font-kerning: normal;
   overflow-wrap: anywhere;
 }
 #readerView .line button.speakerName {
