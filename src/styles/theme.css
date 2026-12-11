@@ -8,6 +8,11 @@
   --accent: #c9ed58;
   --gold: #e2c789;
   --line-accent: #858f60;
+  --wordmark-ink: #e4e9df;
+  --wordmark-opacity: 0.68;
+  --originium-opacity: 0.59;
+  --lens-glow: #b7cda4;
+  --lens-highlight: #f7faee;
   --grid-ink: #d1d9ad0d;
   --corner: 6px;
   --control-radius: 7px;
@@ -20,6 +25,13 @@
   src: url('/assets/fonts/LXGWWenKaiLite-Regular.ttf') format('truetype');
   font-display: swap;
   font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: Oxanium;
+  src: url('/assets/fonts/Oxanium-Bold.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 700;
   font-style: normal;
 }
 :root {
@@ -56,6 +68,9 @@
   --accent: #405909;
   --gold: #795820;
   --line-accent: #697e5c;
+  --wordmark-ink: #2e3d31;
+  --lens-glow: #788974;
+  --lens-highlight: #4c6248;
   --grid-ink: #3c61420c;
   --surface: #f6f8f3;
   --field: #f8fbf7;

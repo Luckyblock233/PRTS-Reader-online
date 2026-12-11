@@ -1,6 +1,6 @@
 {
   "repo": "ArknightsAssets/ArknightsAssets2",
-  "commit": "3524c85611e82890367c9e65453b2495e3c39074",
+  "commit": "921d292cc6f9d9c202e0d54198baf09e498a0960",
   "directory": "assets/dyn/arts/ui/storyreview/hubs",
   "files": [
     "activity/storyentrypic_act11d0.png",
@@ -53,6 +53,8 @@
     "activity/storyentrypic_act52side.png",
     "activity/storyentrypic_act53side.png",
     "activity/storyentrypic_act54side.png",
+    "activity/storyentrypic_act55side.png",
+    "activity/storyentrypic_act56side.png",
     "activity/storyentrypic_act5d0.png",
     "activity/storyentrypic_act9d0.png",
     "mini/storyentrypic/storyentrypic_act10d5.png",

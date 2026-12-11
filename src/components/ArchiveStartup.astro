@@ -1,12 +1,10 @@
 ---
-import { sitePath } from '../lib/routes.js';
-const artwork = sitePath('visuals/startup-relief.jpg');
+import Originium from './Originium.astro';
 ---
 
-<section id="archiveStartup" aria-label="泰拉纪事启动" style={`--startup-art: url("${artwork}")`}>
-  <div class="startupWordmark">
-    <strong>泰拉纪事</strong>
-    <span lang="en">Terra records</span>
+<section id="archiveStartup" aria-label="泰拉纪事启动">
+  <div id="startupCrystal" aria-hidden="true">
+    <Originium idPrefix="startup-originium" />
   </div>
   <div class="startupMeter">
     <div
@@ -22,116 +20,108 @@ const artwork = sitePath('visuals/startup-relief.jpg');
 </section>
 
 <style>
-  :global(:root[data-startup='loading'] #archiveShell) {
+  :global(:root[data-startup]) {
+    scrollbar-color: transparent transparent;
+  }
+  :global(:root:is([data-startup='loading'], [data-startup='aligning']) #archiveShell) {
     visibility: hidden;
   }
   #archiveStartup {
+    --startup-crystal-size: clamp(88px, 23vmin, 176px);
     position: fixed;
-    inset: 0;
     z-index: 100;
+    inset: 0;
     display: none;
     isolation: isolate;
     overflow: hidden;
-    color: #142023;
-    background:
-      radial-gradient(ellipse at center, #f6fdfc1a 30%, #9acbd13b 100%),
-      #e5f6f8 var(--startup-art) center / cover no-repeat;
-  }
-  :global(:root[data-startup='loading']) #archiveStartup,
-  :global(:root[data-startup='ready']) #archiveStartup {
-    display: block;
-  }
-  :global(:root[data-startup='ready']) #archiveStartup {
-    animation: archive-startup-exit 260ms ease-out both;
-    pointer-events: none;
+    background: var(--bg);
   }
   #archiveStartup::before {
     position: absolute;
-    inset: clamp(16px, 3vw, 48px);
-    border: 1px solid #3658602b;
-    background:
-      repeating-linear-gradient(90deg, transparent 0 119px, #527a8412 119px 120px),
-      repeating-linear-gradient(0deg, transparent 0 119px, #527a8412 119px 120px);
+    z-index: -1;
+    inset: 0;
+    background: radial-gradient(
+      ellipse 48% 48% at center,
+      color-mix(in srgb, var(--line-accent) 13%, var(--bg)),
+      transparent 85%
+    );
     content: '';
   }
-  .startupWordmark,
+  :global(:root:is([data-startup='loading'], [data-startup='aligning'], [data-startup='fading']))
+    #archiveStartup {
+    display: block;
+  }
+  #startupCrystal {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--startup-crystal-size);
+    color: var(--wordmark-ink);
+    transform: translate(-50%, -50%);
+  }
+  #startupCrystal :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
   .startupMeter {
     position: absolute;
+    top: calc(50% + var(--startup-crystal-size) / 2 + clamp(24px, 6vmin, 52px));
     inset-inline: 0;
+    width: min(64vw, 360px);
     margin-inline: auto;
     text-align: center;
   }
-  .startupWordmark {
-    top: 29%;
-    display: grid;
-    justify-items: center;
-    gap: 8px;
-  }
-  .startupWordmark strong {
-    padding-inline-start: 0.14em;
-    font: 700 clamp(44px, 6.8vw, 112px) / 1.08 var(--display-font);
-    letter-spacing: 0.14em;
-  }
-  .startupWordmark span {
-    padding-inline-start: 0.35em;
-    font: 600 var(--text-body) / 1.3 var(--ui-font);
-    letter-spacing: normal;
-  }
-  .startupMeter {
-    top: 65%;
-    width: min(68vw, 800px);
-  }
   #startupProgress {
     position: relative;
-    height: 5px;
-    margin-inline: 5px;
-    background: repeating-linear-gradient(135deg, #36525c78 0 1px, transparent 1px 4px);
-  }
-  #startupProgress::before {
-    position: absolute;
-    inset: -4px -5px;
-    border-inline: 1px solid #142023;
-    content: '';
+    height: 2px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--border);
   }
   #startupProgress::after {
     position: absolute;
     inset: 0;
+    border-radius: inherit;
+    background: var(--accent);
     transform: scaleX(var(--startup-progress, 0));
     transform-origin: left;
-    transition: transform 180ms ease-out;
-    background: #182629;
     content: '';
   }
   #startupStatus {
-    margin-top: 19px;
-    font: 500 var(--text-sm) / 1.3 var(--mono-font);
+    margin: 13px 0 0;
+    color: var(--muted);
+    font: 500 var(--text-sm) / 1.4 var(--ui-font);
     font-variant-numeric: tabular-nums;
   }
-  @keyframes archive-startup-exit {
-    from {
-      opacity: 1;
+  @media (prefers-reduced-motion: no-preference) {
+    #startupProgress::after {
+      transition: transform 160ms ease-out;
     }
-    to {
-      opacity: 0;
-      visibility: hidden;
-    }
-  }
-  @media (max-width: 650px) {
-    #archiveStartup {
-      background-position:
-        center,
-        56% center;
+    #archiveStartup::before {
+      transition: opacity 520ms ease-out;
     }
     .startupMeter {
-      width: 74vw;
+      transition:
+        opacity 210ms ease-out,
+        transform 210ms ease-out;
     }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    :global(:root[data-startup='ready']) #archiveStartup {
-      display: none;
+    :global(:root[data-startup='aligning']) #archiveStartup::before {
+      opacity: 0;
     }
-    #startupProgress::after {
-      transition: none;
+    :global(:root[data-startup='aligning']) .startupMeter {
+      opacity: 0;
+      transform: translateY(-7px);
+    }
+    :global(:root[data-startup='fading']) #archiveStartup {
+      pointer-events: none;
+      animation: startup-fade 420ms ease-out both;
+    }
+    @keyframes startup-fade {
+      to {
+        opacity: 0;
+        visibility: hidden;
+      }
     }
   }
 </style>

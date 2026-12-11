@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import { parseCharacterNames } from '../src/lib/character-names.js';
-import { createStoryArtworkResolver } from '../src/features/scenes/story-art.js';
+import { resolveReadingPosition } from '../src/features/reader/reading-session.js';
 const read = (path) => readFile(path, 'utf8');
 const page = await read('src/components/reader/ReaderWorkspace.astro');
 const pages = {
@@ -187,16 +187,20 @@ assert.doesNotMatch(pages.acknowledgements, /id="(?:readerView|homeView|notesPan
 assert.match(pages.home, /id="homePublishedAt"[^>]*datetime=/);
 for (const html of [pages.home, pages.reader]) {
   assert.match(html, /id="archiveStartup"/);
-  assert.match(html, /src="\/PRTS-Reader-online\/startup\.js"/);
-  assert.match(html, /\/PRTS-Reader-online\/visuals\/startup-relief\.jpg/);
+  assert.match(html, /id="startupCrystal"[^>]*>\s*<svg\b/);
+  assert.match(html, /id="startupProgress"/);
+  assert.match(html, /src="\/PRTS-Reader-online\/startup\.js\?v=2"/);
 }
-const sceneArtwork = createStoryArtworkResolver(JSON.parse(await read('config/scene-source.json')));
-const defaultCover = sceneArtwork({ kind: 'image', ref: 'bg_0_babel' });
-const homeCover = pages.home.match(/<img\b[^>]*\bid="homeReadingCover"[^>]*>/)?.[0];
-assert.ok(defaultCover && homeCover?.includes(`src="${defaultCover}"`));
+const homeIntro = pages.home.split('id="home-intro"')[1]?.split('id="home-reading"')[0] ?? '';
+assert.match(homeIntro, /<h1\b[^>]*\bid="homeTitle"/);
+assert.match(homeIntro, /<canvas\b[^>]*\bdata-wordmark="Terra Records"/);
+assert.match(homeIntro, /class="heroOriginium"[^>]*>\s*<svg\b/);
+assert.match(homeIntro, /\bdata-startup-target\b/);
+assert.doesNotMatch(homeIntro, /<(?:img|picture|video)\b/);
 for (const asset of [
   'startup.js',
-  'visuals/startup-relief.jpg',
+  'assets/fonts/Oxanium-Bold.woff2',
+  'assets/fonts/OFL-Oxanium.txt',
   'assets/fonts/LXGWWenKaiLite-Regular.ttf',
   'assets/fonts/OFL.txt',
   'data/reading-covers.json',
@@ -263,6 +267,31 @@ for (const file of [
 const built = await read('dist/index.html');
 assert.match(built, /\/PRTS-Reader-online\/_astro\//);
 const catalog = JSON.parse(await read('dist/data/catalog.json'));
+const readingCovers = JSON.parse(await read('dist/data/reading-covers.json'));
+const coversByChapter = new Map(readingCovers.map(({ id, cover }) => [id, cover ?? null]));
+const recordIds = new Set(
+  (catalog.operators ?? []).flatMap(({ recordChapters }) => recordChapters ?? []),
+);
+const readerChapters = catalog.chapters.filter(({ id }) => !recordIds.has(id));
+const { chapterId: firstReadingId } = resolveReadingPosition(readerChapters, '', null, null);
+const homeCover = pages.home.match(/<img\b[^>]*\bid="homeReadingCover"[^>]*>/)?.[0];
+assert.ok(homeCover, 'home: missing resume image');
+assert.equal(
+  homeCover.match(/\bsrc="([^"]+)"/)?.[1] ?? null,
+  coversByChapter.get(firstReadingId),
+  'home: the first-visit cover should match the default chapter',
+);
+const storyList =
+  pages.home.match(/<ul\b[^>]*\bclass="storyList"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
+for (const [, id, card] of storyList.matchAll(
+  /<a\b[^>]*href="\/PRTS-Reader-online\/reader\/#([^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
+)) {
+  assert.equal(
+    card.match(/<img\b[^>]*\bsrc="([^"]+)"/)?.[1] ?? null,
+    coversByChapter.get(id),
+    `home: recent story cover should match the linked chapter (${id})`,
+  );
+}
 const characterNames = parseCharacterNames(await read('config/character-names.txt'));
 assert.deepEqual(
   catalog.characterNames,

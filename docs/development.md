@@ -20,14 +20,8 @@ Node.js 24+、npm、Python 3.10+。运行 `npm ci`、`npm run data:bootstrap`、
 
 ## 界面图像
 
-启动页使用 ImageGen 生成的原创地貌，以 JPEG 随站点发布。字标、网格与进度条由 HTML 和 CSS 渲染，进度事件来自界面和剧情档案的初始化。
+启动页的字标、背景和进度由 HTML 和 CSS 渲染。首页以原创 SVG 绘制至纯源石，并用 Canvas 绘制弧光和滚动字标。系统启用减少动态效果时显示静态源石和标题。启动进度来自界面和剧情档案的初始化。
 
-`public/visuals/startup-relief.jpg` 的生成提示词如下。
-
-```text
-Wide 16:9 cinematic background plate for an original science-fiction lore archive loading UI (image only, no typography at all). Pale ice cyan and fog white, delicate pale gray-blue shadows. A low contrast, softly focused aerial macro photograph of an imagined geological survey relief model, assembled from matte translucent white rectangular cuboids and stepped terrain, cubes of many sizes clustered diagonally along top right and bottom left, with a few enormous out-of-focus cuboids cropped at bottom right. Leave broad soft bright negative space through middle and lower center for a website name and progress bar. Blueprint-like hairline grid, very subtle cyan halftone dots and printed grain fading around edges, gentle mist, high key studio light. Crisp tiny architectural silhouettes giving depth. Brand-new layout and topography. No text, numbers, letters, logos, symbols, progress bars, UI elements, people, buildings styled after real products, black borders or frames. Professional experimental visual design backdrop.
-```
-
-`config/scene-source.json` 锁定剧情插图与背景的来源，`config/story-cover-source.json` 保存首页续读卡片用到的剧情档案主题图。更新时可用 Git 的 `--filter=blob:none` 获取目标提交，用 `git ls-tree` 核对 PNG 文件名。构建使用本地索引，站点按需从固定提交读取原图。
+`config/scene-source.json` 锁定剧情插图与背景的来源，`config/story-cover-source.json` 保存游戏档案的主题图索引。首页续读和最近更新使用同一个封面解析器，优先取当前篇章的档案图，其次取所属活动或章节的主题图。更新素材索引时可用 Git 的 `--filter=blob:none` 获取目标提交，用 `git ls-tree` 核对 PNG 文件名。站点按需从固定提交读取原图。
 
 泰拉纪年由 `scripts/story_data/chronology.py` 从国服脚本的地点时间标牌和独立日期行生成。人工核对的日期可加到 `config/story-chronology.json`，填写篇章源路径、本篇唯一的匹配原句和日期。年份取自外部年表时附上来源链接。每次重新生成数据都会重新查找原句，匹配唯一后才生成定位。运行 `npm run data:bootstrap` 可从已有剧情包提取纪年并重新导出。

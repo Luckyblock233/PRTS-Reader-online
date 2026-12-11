@@ -29,7 +29,7 @@ const hasStartup = !record && (page === 'home' || page === 'reader');
     <meta name="description" content={description} />
     <title>{title}</title>
     <script is:inline src={`${sitePath('preferences.js')}?v=archive-10`}></script>
-    {hasStartup && <script is:inline src={sitePath('startup.js')}></script>}
+    {hasStartup && <script is:inline src={`${sitePath('startup.js')}?v=2`}></script>}
   </head>
   <body>
     <div id="archiveShell">

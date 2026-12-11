@@ -105,6 +105,23 @@ const links = [
   :global(:root[data-page='reader'][data-view='reader']) .appHeader {
     display: none;
   }
+  :global(:root[data-page='home']) .appHeader {
+    border-color: color-mix(in srgb, var(--border) 65%, transparent);
+    background: var(--bg);
+  }
+  :global(:root[data-page='home']) .brand {
+    font-weight: 650;
+  }
+  :global(:root[data-page='home']) .appNav {
+    margin-inline: auto 0;
+  }
+  :global(:root[data-page='home']) .appNav :global(.navIcon) {
+    display: none;
+  }
+  :global(:root[data-page='home']) #themeToggle {
+    border-color: transparent;
+    background: transparent;
+  }
   .mobileSearch {
     display: none;
   }

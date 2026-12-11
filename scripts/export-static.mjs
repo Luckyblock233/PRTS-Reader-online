@@ -2,6 +2,7 @@ import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { pinyin } from 'pinyin-pro';
 import { parseCharacterNames } from '../src/lib/character-names.js';
 import { createStoryArtworkResolver } from '../src/features/scenes/story-art.js';
+import { createStoryCoverResolver } from '../src/features/scenes/story-covers.js';
 import { readStoryCatalog } from '../src/lib/story-catalog.js';
 const read = async (p) => JSON.parse(await readFile(p, 'utf8'));
 const write = async (p, data) => writeFile(p, JSON.stringify(data));
@@ -54,37 +55,17 @@ catalog.characterNames = [
 await write(`${out}/catalog.json`, catalog);
 
 const coverSource = await read('config/story-cover-source.json');
-const coverBase = `https://raw.githubusercontent.com/${coverSource.repo}/${coverSource.commit}/${coverSource.directory}/`;
-const reviewCovers = new Map(
-  coverSource.files.map((path) => [
-    path.split('/').at(-1).slice(0, -4).toLowerCase(),
-    coverBase + path,
-  ]),
-);
-const reviewCover = (ref) => (typeof ref === 'string' ? reviewCovers.get(ref.toLowerCase()) : null);
 const sceneArtwork = createStoryArtworkResolver(await read('config/scene-source.json'));
-const readingEvents = new Map(
-  catalog.events.map(({ id, name, type, raw }) => {
-    const episode = type === 'MAINLINE' && /^main_(\d+)$/.exec(id);
-    const cover =
-      reviewCover(raw?.storyPicId) ??
-      reviewCover(raw?.storyEntryPicId) ??
-      (episode
-        ? sceneArtwork({ kind: 'image', ref: `avg_ep${episode[1].padStart(2, '0')}` })
-        : null);
-    return [id, { name, cover }];
-  }),
-);
+const readStoryCover = createStoryCoverResolver(coverSource, sceneArtwork, catalog.events);
 const recordIds = new Set(operators.flatMap(({ recordChapters }) => recordChapters ?? []));
 await write(
   `${out}/reading-covers.json`,
   catalog.chapters
     .filter(({ id }) => !recordIds.has(id))
-    .map(({ id, sha256, lineCount, eventId, refs, code, title, tag }) => {
-      const event = readingEvents.get(eventId);
-      const storyRef = refs.find((ref) => ref.eventId === eventId && ref.raw?.storyPic);
-      const cover = reviewCover(storyRef?.raw.storyPic) ?? event?.cover;
-      const chapterLabel = [event?.name !== title && event?.name, code, title, tag]
+    .map((chapter) => {
+      const { id, sha256, lineCount, code, title, tag } = chapter;
+      const { eventName, cover } = readStoryCover(chapter);
+      const chapterLabel = [eventName !== title && eventName, code, title, tag]
         .filter(Boolean)
         .join(' · ');
       return { id, sha256, lineCount, chapterLabel, cover };

@@ -1,0 +1,215 @@
+---
+import {
+  originiumIdleLighting,
+  originiumLightTransform,
+  originiumOutline,
+  originiumRimScale,
+  originiumSize,
+} from '../lib/originium-shape.js';
+
+interface Props {
+  idPrefix?: string;
+  reactsToWordmark?: boolean;
+}
+const { idPrefix = 'originium', reactsToWordmark = false } = Astro.props;
+const paint = (name: string) => `url(#${idPrefix}-${name})`;
+const outline = originiumOutline.map(([x, y]) => x + ',' + y).join(' ');
+const center = originiumSize / 2;
+const rim = originiumOutline
+  .map((vertex) =>
+    vertex.map((coordinate) => center + (coordinate - center) * originiumRimScale).join(','),
+  )
+  .join(' ');
+const lightRadius = originiumSize * 0.425;
+const bleed = 24;
+const lightSize = originiumSize + 2 * bleed;
+---
+
+<svg
+  viewBox={'0 0 ' + originiumSize + ' ' + originiumSize}
+  fill="none"
+  stroke="currentColor"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  overflow="visible"
+  aria-hidden="true"
+  focusable="false"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <defs>
+    <clipPath id={`${idPrefix}-silhouette`}>
+      <polygon points={outline} fill="white" stroke="none" />
+    </clipPath>
+    <radialGradient
+      id={`${idPrefix}-light`}
+      gradientUnits="userSpaceOnUse"
+      cx={center + lightRadius}
+      cy={center}
+      r={lightRadius}
+      gradientTransform={originiumLightTransform()}
+      data-originium-light
+    >
+      <stop stop-color="white" />
+      <stop offset=".25" stop-color="white" stop-opacity=".94" />
+      <stop offset=".52" stop-color="white" stop-opacity=".56" />
+      <stop offset=".76" stop-color="white" stop-opacity=".16" />
+      <stop offset="1" stop-color="white" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient
+      id={`${idPrefix}-rim-light`}
+      href={`#${idPrefix}-light`}
+      cx={center + lightRadius * originiumRimScale}
+      r={lightRadius * originiumRimScale}
+    />
+    <radialGradient
+      id={`${idPrefix}-engraving-light`}
+      href={`#${idPrefix}-light`}
+      cx={originiumSize * 0.875}
+      r={originiumSize * 0.47}
+    />
+    {reactsToWordmark && (
+      <>
+        <radialGradient
+          id={`${idPrefix}-wordmark-light`}
+          gradientUnits="userSpaceOnUse"
+          cx="0"
+          cy="0"
+          r="1"
+          data-originium-reflection
+        >
+          <stop stop-color="white" />
+          <stop offset=".36" stop-color="white" stop-opacity=".8" />
+          <stop offset=".68" stop-color="white" stop-opacity=".42" />
+          <stop offset=".9" stop-color="white" stop-opacity=".12" />
+          <stop offset="1" stop-color="white" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient
+          id={`${idPrefix}-wordmark-rim-light`}
+          href={`#${idPrefix}-wordmark-light`}
+          r="1.21"
+        />
+        <rect
+          id={`${idPrefix}-wordmark-reflection`}
+          x={-bleed}
+          y={-bleed}
+          width={lightSize}
+          height={lightSize}
+          stroke="none"
+          opacity="0"
+          data-originium-reflection-strength
+        />
+      </>
+    )}
+    <mask
+      id={`${idPrefix}-engraving-mask`}
+      maskUnits="userSpaceOnUse"
+      x="0"
+      y="0"
+      width={originiumSize}
+      height={originiumSize}
+      style="mask-type:alpha"
+    >
+      <rect
+        width={originiumSize}
+        height={originiumSize}
+        fill={paint('engraving-light')}
+        stroke="none"
+      />
+      {reactsToWordmark && (
+        <use href={`#${idPrefix}-wordmark-reflection`} fill={paint('wordmark-light')} />
+      )}
+    </mask>
+    <mask
+      id={`${idPrefix}-arc`}
+      maskUnits="userSpaceOnUse"
+      x={-bleed}
+      y={-bleed}
+      width={lightSize}
+      height={lightSize}
+      style="mask-type:alpha"
+    >
+      <rect
+        x={-bleed}
+        y={-bleed}
+        width={lightSize}
+        height={lightSize}
+        fill={paint('rim-light')}
+        stroke="none"
+      />
+      {reactsToWordmark && (
+        <use
+          href={`#${idPrefix}-wordmark-reflection`}
+          fill={paint('wordmark-rim-light')}
+          opacity=".98"
+        />
+      )}
+    </mask>
+    <filter
+      id={`${idPrefix}-halo`}
+      filterUnits="userSpaceOnUse"
+      x={-bleed}
+      y={-bleed}
+      width={lightSize}
+      height={lightSize}
+      color-interpolation-filters="sRGB"
+    >
+      <feGaussianBlur stdDeviation="4.55" result="bloom" />
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1.3" result="nearGlow" />
+      <feMerge>
+        <feMergeNode in="bloom" />
+        <feMergeNode in="nearGlow" />
+      </feMerge>
+    </filter>
+    <filter id={`${idPrefix}-engraving`} color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="2.7" result="bloom" />
+      <feGaussianBlur in="SourceGraphic" stdDeviation=".85" result="facets" />
+      <feMerge>
+        <feMergeNode in="bloom" />
+        <feMergeNode in="facets" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g class="originiumRimBase" opacity={originiumIdleLighting.rimOpacity}>
+    <polygon points={rim} stroke-width="1.15" opacity=".12" style="stroke:var(--lens-glow)" />
+    <polygon
+      points={rim}
+      stroke-width="2.05"
+      opacity=".16"
+      filter={paint('halo')}
+      style="stroke:var(--lens-glow)"
+    />
+  </g>
+  <g
+    clip-path={paint('silhouette')}
+    mask={paint('engraving-mask')}
+    opacity="0"
+    data-originium-engravings
+  >
+    <g filter={paint('engraving')} style="opacity:var(--originium-opacity)">
+      <path
+        d="M34 14 42 32 30 70 44 92 18 102M42 32 72 25 87 39 96 66 85 90 68 103 44 92M87 39l23-3M85 90l15 5m-32 8 6 14"
+        stroke-width="1.22"
+        opacity=".75"
+      />
+      <path d="M42 32 72 25 87 39m8 55 11-17 7-14" stroke-width="1.4" opacity=".72" />
+      <path d="M39 30 48 26 73 18 90 28M108 62 97 86 79 102" stroke-width="1.3" opacity=".44" />
+      <path d="M58 44 68 37 78 46 67 55Z" stroke-width="2.15" />
+      <path
+        d="M59 52 53 60 57 64m13-8 6 6-4 5m-25-14-5 12 4 6m21 0 4 4-5 5m10 7-5 4-11-1"
+        stroke-width="1.12"
+        opacity=".62"
+      />
+    </g>
+  </g>
+  <g class="originiumRimArc" mask={paint('arc')} opacity={originiumIdleLighting.arcOpacity}>
+    <polygon
+      points={rim}
+      stroke-width="4.6"
+      opacity=".30"
+      filter={paint('halo')}
+      style="stroke:var(--lens-glow)"
+    />
+    <polygon points={rim} stroke-width="1.6" opacity=".39" style="stroke:var(--lens-highlight)" />
+  </g>
+</svg>

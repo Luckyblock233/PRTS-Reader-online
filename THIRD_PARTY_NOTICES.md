@@ -8,6 +8,10 @@
 
 仓库保留完整的 [字体许可与版权声明](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/public/assets/fonts/OFL.txt) 和 [发行文件信息](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/public/assets/fonts/source.json)。字体未改名、未子集化、未以 MIT 重新许可。
 
+## 首页字标
+
+感谢 [The Oxanium Project Authors](https://github.com/sevmeyer/oxanium) 提供 Oxanium。首页使用官方发布的 Oxanium Bold 拉丁字母 WOFF2，采用 SIL Open Font License 1.1。完整版权与许可声明随站点保存在 `assets/fonts/OFL-Oxanium.txt`。
+
 ## 界面图标
 
 感谢 [Lucide](https://lucide.dev/) 提供的 SVG 图标。本站使用 `@lucide/astro` 1.87.0，在构建时生成所需图标，采用 ISC 许可；其中源自 Feather 的图标遵循 MIT 许可。完整版权与许可声明随站点保存在 `licenses/lucide.txt`，并可在 [Lucide 许可文件](https://github.com/lucide-icons/lucide/blob/main/LICENSE) 中查看。

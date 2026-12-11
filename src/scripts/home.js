@@ -1,12 +1,14 @@
 import { legacyOperatorPath, legacyReaderPath } from '../lib/routes.js';
 import { readReadingHistory, resolveReadingPosition } from '../features/reader/reading-session.js';
 import { readData } from '../lib/static-data.js';
+import { initWordmarkMotion } from './wordmark-motion.js';
 
 const home = document.getElementById('homeView');
 const localHashes = new Set([...home.querySelectorAll('[id]')].map((section) => '#' + section.id));
 const coverImage = document.getElementById('homeReadingCover');
+const readLabel = document.getElementById('homeReadLabel');
 const resumeLabel = document.getElementById('homeResumeLabel');
-const defaultCover = coverImage.src;
+const defaultCover = coverImage.getAttribute('src');
 const firstVisitLabel = resumeLabel.textContent;
 let readingChapters;
 let cardRequest = 0;
@@ -23,8 +25,6 @@ async function updateReadingCard() {
   const request = ++cardRequest;
   const { last, previous } = readReadingHistory(home.dataset.snapshotId);
   const hasHistory = Boolean(previous?.chapterId || last);
-  document.getElementById('homeReadLabel').textContent = hasHistory ? '继续阅读' : '开始阅读';
-  resumeLabel.textContent = hasHistory ? '从上次停留的位置继续。' : firstVisitLabel;
 
   let chapter;
   if (hasHistory) {
@@ -39,16 +39,44 @@ async function updateReadingCard() {
     }
   }
   if (request !== cardRequest) return;
-  if (chapter?.chapterLabel) resumeLabel.textContent = `上次读到 ${chapter.chapterLabel}`;
-  const cover = chapter?.cover ?? defaultCover;
-  if (coverImage.src !== cover) coverImage.src = cover;
+  const canResume = Boolean(chapter || (hasHistory && !readingChapters));
+  readLabel.textContent = canResume ? '继续阅读' : '开始阅读';
+  resumeLabel.textContent = canResume
+    ? (chapter?.chapterLabel ?? '从上次停留的位置继续')
+    : firstVisitLabel;
+
+  const cover = canResume ? chapter?.cover : defaultCover;
+  if (!cover) {
+    coverImage.removeAttribute('src');
+  } else if (coverImage.getAttribute('src') !== cover) {
+    coverImage.removeAttribute('data-unavailable');
+    coverImage.src = cover;
+  }
 }
 
-coverImage.addEventListener('error', () => {
-  if (coverImage.src !== defaultCover) coverImage.src = defaultCover;
+coverImage.addEventListener('load', () => {
+  coverImage.removeAttribute('data-unavailable');
 });
+function markCoverUnavailable() {
+  coverImage.setAttribute('data-unavailable', '');
+}
+coverImage.addEventListener('error', markCoverUnavailable);
+if (defaultCover && coverImage.complete && !coverImage.naturalWidth) markCoverUnavailable();
+
+for (const image of home.querySelectorAll('.storyArtwork img, .directoryArtwork img')) {
+  const showFallback = () => {
+    image.hidden = true;
+  };
+  image.addEventListener('error', showFallback, { once: true });
+  if (image.complete && !image.naturalWidth) showFallback();
+}
+
 updateReadingCard();
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) updateReadingCard();
 });
-window.dispatchEvent(new Event('archive:ready'));
+try {
+  await initWordmarkMotion(home.querySelector('.homeMasthead'));
+} finally {
+  window.dispatchEvent(new Event('archive:ready'));
+}
