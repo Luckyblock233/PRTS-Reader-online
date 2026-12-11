@@ -1,6 +1,6 @@
 ---
 import { sitePath } from '../lib/routes.js';
-import { Search, Sun, Moon, House, BookOpen, Users, Heart, ArrowRight } from '@lucide/astro';
+import { Search, Sun, Moon, BookOpen, Users, Heart, ArrowRight } from '@lucide/astro';
 import SearchField from './ui/SearchField.astro';
 import BrandMark from './ui/BrandMark.astro';
 interface Props {
@@ -8,7 +8,6 @@ interface Props {
 }
 const { currentPage } = Astro.props;
 const links = [
-  { page: 'home', id: 'homeNav', label: '首页', path: '', icon: House },
   { page: 'reader', id: 'readerNav', label: '阅读', path: 'reader/', icon: BookOpen },
   { page: 'operators', id: 'operatorNav', label: '干员资料', path: 'operators/', icon: Users },
   {
@@ -253,9 +252,6 @@ const links = [
     }
   }
   @media (max-width: 500px) {
-    #homeNav {
-      display: none;
-    }
     .appHeader {
       gap: 4px;
       padding-inline: 8px;

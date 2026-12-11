@@ -34,9 +34,10 @@ for (const [name, html] of Object.entries(pages)) {
       `${name}: missing accessible label on ${label}`,
     );
   }
-  for (const id of ['homeNav', 'readerNav', 'operatorNav', 'thanksNav']) {
+  for (const id of ['readerNav', 'operatorNav', 'thanksNav']) {
     assert.ok(ids.includes(id), `${name}: missing #${id}`);
   }
+  assert.ok(!ids.includes('homeNav'), `${name}: unexpected #homeNav`);
   assert.equal(ids.includes('topSearchForm'), name !== 'home', `${name}: unexpected top search`);
   if (name !== 'home') {
     assert.match(
@@ -50,6 +51,8 @@ for (const [name, html] of Object.entries(pages)) {
   assert.match(html, /href="\/PRTS-Reader-online\/acknowledgements\/"/);
 }
 assert.match(pages.home, /<header\b[^>]*\bappHeader\b/);
+const homeQuery = pages.home.match(/<input\b[^>]*\bid="homeQuery"[^>]*>/)?.[0] ?? '';
+assert.match(homeQuery, /\bautocomplete="off"/);
 for (const [scene, pattern] of [
   ['home-reading', /id="homeRead"[^>]*href="\/PRTS-Reader-online\/reader\/"/],
   ['home-explore', /<form\b[^>]*action="\/PRTS-Reader-online\/reader\/"[\s\S]*id="homeQuery"/],
