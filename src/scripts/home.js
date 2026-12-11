@@ -1,5 +1,9 @@
 import { legacyOperatorPath, legacyReaderPath } from '../lib/routes.js';
 import { readReadingHistory, resolveReadingPosition } from '../features/reader/reading-session.js';
+import {
+  frameUpperBodyFromAlpha,
+  measurePortraitFraming,
+} from '../features/figures/portrait-framing.js';
 import { readData } from '../lib/static-data.js';
 import { initWordmarkMotion } from './wordmark-motion.js';
 
@@ -63,12 +67,25 @@ function markCoverUnavailable() {
 coverImage.addEventListener('error', markCoverUnavailable);
 if (defaultCover && coverImage.complete && !coverImage.naturalWidth) markCoverUnavailable();
 
-for (const image of home.querySelectorAll('.storyArtwork img, .directoryArtwork img')) {
+function frameOperatorArtwork(image) {
+  const frame = measurePortraitFraming(image, frameUpperBodyFromAlpha);
+  if (!frame) return;
+  image.style.setProperty('--portrait-ratio', image.naturalWidth / image.naturalHeight);
+  for (const [property, value] of Object.entries(frame)) {
+    image.style.setProperty(`--portrait-${property}`, value);
+  }
+  image.setAttribute('data-framed', '');
+}
+
+for (const image of home.querySelectorAll('.homeCardArtwork img')) {
   const showFallback = () => {
     image.hidden = true;
   };
   image.addEventListener('error', showFallback, { once: true });
   if (image.complete && !image.naturalWidth) showFallback();
+  if (!image.hasAttribute('data-upper-body')) continue;
+  if (image.complete) frameOperatorArtwork(image);
+  else image.addEventListener('load', () => frameOperatorArtwork(image), { once: true });
 }
 
 updateReadingCard();

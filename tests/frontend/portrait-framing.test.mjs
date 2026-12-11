@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { frameFromAlpha } from '../../src/features/figures/portrait-framing.js';
+import {
+  frameFromAlpha,
+  frameUpperBodyFromAlpha,
+} from '../../src/features/figures/portrait-framing.js';
 
 function sprite(width, height, rectangles) {
   const pixels = new Uint8ClampedArray(width * height * 4);
@@ -43,4 +46,22 @@ test('framing leaves more of a wide portrait visible and centers the main body',
 test('blank and fully opaque images leave framing to the default display', () => {
   assert.equal(frameFromAlpha(sprite(32, 32, []), 32, 32), null);
   assert.equal(frameFromAlpha(sprite(32, 32, [[0, 0, 32, 32]]), 32, 32), null);
+});
+
+test('home portrait framing keeps the upper silhouette and ignores wider details below the waist', () => {
+  const frame = frameUpperBodyFromAlpha(
+    sprite(100, 100, [
+      [45, 10, 55, 90],
+      [18, 30, 82, 42],
+      [0, 72, 100, 88],
+    ]),
+    100,
+    100,
+  );
+  assert.equal(frame.center, 0.5);
+  assert.equal(frame.width, 0.64);
+  assert.equal(frame.height, 0.44);
+  assert.equal(frame.middle, 0.32);
+  assert.equal(frame.fadeEnd, 0.54);
+  assert.ok(frame.fadeStart > 0.42);
 });

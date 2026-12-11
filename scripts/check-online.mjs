@@ -56,7 +56,6 @@ assert.match(homeQuery, /\bautocomplete="off"/);
 for (const [scene, pattern] of [
   ['home-reading', /id="homeRead"[^>]*href="\/PRTS-Reader-online\/reader\/"/],
   ['home-explore', /<form\b[^>]*action="\/PRTS-Reader-online\/reader\/"[\s\S]*id="homeQuery"/],
-  ['home-operators', /id="homeOperatorLibrary"[^>]*href="\/PRTS-Reader-online\/operators\/"/],
   ['home-versions', /id="homeThanks"[^>]*href="\/PRTS-Reader-online\/acknowledgements\/"/],
 ]) {
   const section = pages.home.match(
@@ -270,6 +269,14 @@ for (const file of [
 const built = await read('dist/index.html');
 assert.match(built, /\/PRTS-Reader-online\/_astro\//);
 const catalog = JSON.parse(await read('dist/data/catalog.json'));
+const homeOperatorCount = pages.home.match(
+  /<dd\b[^>]*\bid="homeOperatorCount"[^>]*>([^<]*)<\/dd>/,
+)?.[1];
+assert.equal(
+  homeOperatorCount,
+  (catalog.operators ?? []).length.toLocaleString('zh-CN'),
+  'home: the displayed operator count should match the catalog',
+);
 const readingCovers = JSON.parse(await read('dist/data/reading-covers.json'));
 const coversByChapter = new Map(readingCovers.map(({ id, cover }) => [id, cover ?? null]));
 const recordIds = new Set(
@@ -284,16 +291,72 @@ assert.equal(
   coversByChapter.get(firstReadingId),
   'home: the first-visit cover should match the default chapter',
 );
-const storyList =
-  pages.home.match(/<ul\b[^>]*\bclass="storyList"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
-for (const [, id, card] of storyList.matchAll(
-  /<a\b[^>]*href="\/PRTS-Reader-online\/reader\/#([^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
-)) {
+const recentStoriesSection =
+  pages.home.match(
+    /<section\b[^>]*\baria-labelledby="recentStoriesTitle"[^>]*>([\s\S]*?)<\/section>/,
+  )?.[1] ?? '';
+const storyCards = [
+  ...recentStoriesSection.matchAll(
+    /<a\b[^>]*href="\/PRTS-Reader-online\/reader\/#([^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
+  ),
+];
+const readerEventIds = new Set(readerChapters.map(({ eventId }) => eventId));
+const recentStoryIds = catalog.events
+  .filter(
+    ({ id, type }) =>
+      ['MAINLINE', 'ACTIVITY', 'MINI_ACTIVITY'].includes(type) && readerEventIds.has(id),
+  )
+  .sort((a, b) => (b.startTime ?? 0) - (a.startTime ?? 0))
+  .slice(0, 4)
+  .map(
+    ({ id }) =>
+      readerChapters.filter(({ eventId }) => eventId === id).sort((a, b) => a.sort - b.sort)[0].id,
+  );
+assert.deepEqual(
+  storyCards.map(([, id]) => id),
+  recentStoryIds,
+  'home: story cards should link to the first chapters of the most recent events in order',
+);
+for (const [, id, card] of storyCards) {
+  assert.doesNotMatch(card, /<p\b/, `home: recent story card has extra metadata (${id})`);
   assert.equal(
     card.match(/<img\b[^>]*\bsrc="([^"]+)"/)?.[1] ?? null,
     coversByChapter.get(id),
     `home: recent story cover should match the linked chapter (${id})`,
   );
+}
+const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
+const recentOperators = (catalog.operators ?? [])
+  .filter(({ releaseDate }) => releaseDate && releaseDate <= today)
+  .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate))
+  .slice(0, 4);
+const recentOperatorsSection =
+  pages.home.match(/<section\b[^>]*\bid="home-operators"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
+const operatorCards = [
+  ...recentOperatorsSection.matchAll(
+    /<a\b[^>]*href="\/PRTS-Reader-online\/operators\/#([^"]+)"[^>]*>([\s\S]*?)<\/a>/g,
+  ),
+];
+assert.deepEqual(
+  operatorCards.map(([, id]) => id),
+  recentOperators.map(({ id }) => id),
+  'home: operator cards should link to the most recent releases in order',
+);
+const portraitSource = JSON.parse(await read('config/operator-portrait-source.json'));
+const portraitBase = `https://raw.githubusercontent.com/${portraitSource.repo}/${portraitSource.commit}/`;
+for (const [, id, card] of operatorCards) {
+  assert.doesNotMatch(card, /<(?:p|time)\b/, `home: operator card has extra metadata (${id})`);
+  const path = Object.hasOwn(portraitSource.overrides, id)
+    ? portraitSource.overrides[id]
+    : `${portraitSource.directory}/${id}/${id}_1.png`;
+  const artwork = card.match(/<img\b[^>]*>/)?.[0];
+  assert.equal(
+    artwork?.match(/\bsrc="([^"]+)"/)?.[1],
+    path ? new URL(path, portraitBase).href : undefined,
+    `home: operator artwork should match the pinned source (${id})`,
+  );
+  if (artwork)
+    assert.match(artwork, /\bdata-upper-body\b/, `home: missing portrait framing (${id})`);
 }
 const characterNames = parseCharacterNames(await read('config/character-names.txt'));
 assert.deepEqual(

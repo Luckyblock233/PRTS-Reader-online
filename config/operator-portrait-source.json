@@ -1,0 +1,8 @@
+{
+  "repo": "ArknightsAssets/ArknightsAssets2",
+  "commit": "921d292cc6f9d9c202e0d54198baf09e498a0960",
+  "directory": "assets/dyn/arts/characters",
+  "overrides": {
+    "char_618_acrbot": null
+  }
+}

@@ -38,7 +38,46 @@ export function frameFromAlpha(pixels, width, height) {
 let canvas;
 let context;
 
-export function measurePortraitFraming(image) {
+export function frameUpperBodyFromAlpha(pixels, width, height) {
+  const rowLeft = new Uint16Array(height).fill(width);
+  const rowRight = new Int32Array(height).fill(-1);
+  let occupied = 0;
+  let top = height;
+  let bottom = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (pixels[(y * width + x) * 4 + 3] < alphaThreshold) continue;
+      rowLeft[y] = Math.min(rowLeft[y], x);
+      rowRight[y] = x;
+      occupied++;
+      top = Math.min(top, y);
+      bottom = y;
+    }
+  }
+
+  const visibleHeight = bottom - top + 1;
+  if (visibleHeight < 4 || occupied === width * height) return null;
+
+  const frameHeight = Math.ceil(visibleHeight * 0.55);
+  const frameBottom = top + frameHeight;
+  let left = width;
+  let right = -1;
+  for (let y = top; y < frameBottom; y++) {
+    left = Math.min(left, rowLeft[y]);
+    right = Math.max(right, rowRight[y]);
+  }
+
+  return {
+    width: (right - left + 1) / width,
+    height: frameHeight / height,
+    center: (left + right + 1) / (2 * width),
+    middle: (top + frameHeight / 2) / height,
+    fadeStart: (top + frameHeight * 0.82) / height,
+    fadeEnd: frameBottom / height,
+  };
+}
+
+export function measurePortraitFraming(image, frame = frameFromAlpha) {
   const { naturalWidth, naturalHeight } = image;
   if (!naturalWidth || !naturalHeight) return null;
   const ratio = Math.min(1, sampleSize / Math.max(naturalWidth, naturalHeight));
@@ -51,7 +90,7 @@ export function measurePortraitFraming(image) {
     context ??= canvas.getContext('2d', { willReadFrequently: true });
     if (!context) return null;
     context.drawImage(image, 0, 0, width, height);
-    return frameFromAlpha(context.getImageData(0, 0, width, height).data, width, height);
+    return frame(context.getImageData(0, 0, width, height).data, width, height);
   } catch {
     return null;
   }
