@@ -3,6 +3,18 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
+test('the first paint uses Glow Sans by default and restores saved reading fonts', () => {
+  const script = readFileSync('public/preferences.js', 'utf8');
+  for (const font of [undefined, 'glow', 'wenkai', 'serif', 'sans']) {
+    const dataset = {};
+    vm.runInNewContext(script, {
+      document: { documentElement: { dataset }, addEventListener() {} },
+      localStorage: { getItem: () => (font ? JSON.stringify({ font }) : null) },
+    });
+    assert.equal(dataset.font, font ?? 'glow');
+  }
+});
+
 for (const [name, controls] of [
   ['header icon', [['themeToggle', false]]],
   ['home text button', [['themeToggle', true]]],

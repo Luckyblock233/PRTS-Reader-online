@@ -21,6 +21,20 @@
   --switch-off: #65705c;
 }
 @font-face {
+  font-family: 'Glow Sans SC';
+  src: url('/assets/fonts/GlowSansSC-Regular.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Glow Sans SC';
+  src: url('/assets/fonts/GlowSansSC-Bold.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
   font-family: 'Reader WenKai';
   src: url('/assets/fonts/LXGWWenKaiLite-Regular.ttf') format('truetype');
   font-display: swap;
@@ -35,14 +49,15 @@
   font-style: normal;
 }
 :root {
-  --ui-font: 'Source Han Sans SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --system-sans: 'Source Han Sans SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --ui-font: 'Glow Sans SC', var(--system-sans);
   --display-font: var(--ui-font);
   --mono-font: var(--ui-font);
   --text-sm: 0.875rem;
   --text-body: 1rem;
   --text-heading: 1.5rem;
   --book-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
-  --reading-font: 'Reader WenKai', 'LXGW WenKai Lite', KaiTi, var(--book-serif);
+  --reading-font: var(--ui-font);
   --reading-size: 18px;
   --surface: #22251d;
   --field: #131510;
@@ -89,11 +104,14 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 }
+:root[data-font='wenkai'] {
+  --reading-font: 'Reader WenKai', 'LXGW WenKai Lite', KaiTi, var(--book-serif);
+}
 :root[data-font='serif'] {
   --reading-font: var(--book-serif);
 }
 :root[data-font='sans'] {
-  --reading-font: var(--ui-font);
+  --reading-font: var(--system-sans);
 }
 :root[data-text-size='small'] {
   --reading-size: 16px;

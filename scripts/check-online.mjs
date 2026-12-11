@@ -204,6 +204,9 @@ assert.match(homeIntro, /\bdata-startup-target\b/);
 assert.doesNotMatch(homeIntro, /<(?:img|picture|video)\b/);
 for (const asset of [
   'startup.js',
+  'assets/fonts/GlowSansSC-Regular.woff2',
+  'assets/fonts/GlowSansSC-Bold.woff2',
+  'assets/fonts/OFL-GlowSans.txt',
   'assets/fonts/Oxanium-Bold.woff2',
   'assets/fonts/OFL-Oxanium.txt',
   'assets/fonts/LXGWWenKaiLite-Regular.ttf',

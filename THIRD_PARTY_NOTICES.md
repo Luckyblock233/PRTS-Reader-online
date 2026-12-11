@@ -2,9 +2,13 @@
 
 感谢以下开源项目、作者与社区资料的维护者，为泰拉纪事的阅读体验提供支持。
 
+## 界面与默认正文字体
+
+感谢 Celestial Phineas 和 Project Wêlai 开发「未来荧黑」（Glow Sans SC）。本站界面与默认剧情正文使用 v0.93 简体普宽版，常规和粗体两个字重均取自官方发行包，经字符子集化后以 WOFF2 随站点分发，采用 SIL Open Font License 1.1。[字体项目](https://github.com/welai/glow-sans) · [官方发行版](https://github.com/welai/glow-sans/releases/tag/v0.93) · [版权与许可原文](https://github.com/welai/glow-sans/blob/v0.93/OFL.txt)
+
 ## 阅读字体
 
-感谢 [LXGW / 霞鹜文楷 Lite](https://github.com/lxgw/LxgwWenKai-Lite) 和 [The Klee Project Authors](https://github.com/fontworks-fonts/Klee)。阅读器内附未经修改的 LXGW WenKai Lite Regular v1.530，采用 SIL Open Font License 1.1。
+感谢 [LXGW / 霞鹜文楷 Lite](https://github.com/lxgw/LxgwWenKai-Lite) 和 [The Klee Project Authors](https://github.com/fontworks-fonts/Klee)。阅读器内附未经修改的 LXGW WenKai Lite Regular v1.530，可在阅读设置中选用，采用 SIL Open Font License 1.1。
 
 仓库保留完整的 [字体许可与版权声明](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/public/assets/fonts/OFL.txt) 和 [发行文件信息](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/public/assets/fonts/source.json)。字体未改名、未子集化、未以 MIT 重新许可。
 

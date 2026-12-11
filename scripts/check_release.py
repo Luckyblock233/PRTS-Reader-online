@@ -39,7 +39,7 @@ def main():
             failures.append(name + " (private or generated file)")
         payload = subprocess.check_output(["git", "show", ":" + name], cwd=ROOT)
         total += len(payload)
-        if path.suffix not in (".ttf", ".png", ".jpg"):
+        if path.suffix not in (".ttf", ".woff2", ".png", ".jpg"):
             text = payload.decode("utf-8-sig", errors="replace")
             if SECRETS.search(text):
                 failures.append(name + " (possible credential)")

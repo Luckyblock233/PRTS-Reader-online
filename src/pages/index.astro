@@ -99,8 +99,7 @@ const recentOperators = operators
                 maxlength="100"
                 required
               />
-              <button id="homeSearch" class="uiButton" type="submit">
-                <span>检索</span>
+              <button id="homeSearch" class="uiButton" type="submit" aria-label="检索剧情">
                 <ArrowRight class="uiIcon" />
               </button>
             </div>
@@ -786,9 +785,6 @@ const recentOperators = operators
     }
     .homeSearchControls :global(input) {
       font-size: var(--text-sm);
-    }
-    #homeSearch :global(.uiIcon) {
-      display: none;
     }
   }
 </style>
