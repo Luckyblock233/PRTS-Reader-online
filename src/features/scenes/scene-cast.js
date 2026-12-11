@@ -68,6 +68,7 @@ export function initSceneCast(layer) {
   return {
     setHalfFraming(half) {
       halfFraming = half;
+      layer.toggleAttribute('data-half-framing', half);
       if (!half) return;
       for (const { element } of portraits.values()) applyFraming(element.firstElementChild);
     },

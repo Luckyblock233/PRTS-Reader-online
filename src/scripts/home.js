@@ -1,5 +1,10 @@
 import { legacyOperatorPath, legacyReaderPath } from '../lib/routes.js';
 import { readReadingHistory, resolveReadingPosition } from '../features/reader/reading-session.js';
+import { plainStoryText } from '../features/reader/story-prose.js';
+import { initSceneCast } from '../features/scenes/scene-cast.js';
+import { buildCastTimeline, speakingSlot, storyCastAt } from '../features/scenes/story-cast.js';
+import { buildSceneTimeline, sceneArtworkAt } from '../features/scenes/story-scene.js';
+import { loadStoryArtworkResolver } from '../features/scenes/story-art.js';
 import {
   frameUpperBodyFromAlpha,
   measurePortraitFraming,
@@ -12,8 +17,18 @@ const localHashes = new Set([...home.querySelectorAll('[id]')].map((section) => 
 const coverImage = document.getElementById('homeReadingCover');
 const readLabel = document.getElementById('homeReadLabel');
 const resumeLabel = document.getElementById('homeResumeLabel');
+const readingEvent = document.getElementById('homeReadingEvent');
+const readingChapterInfo = document.getElementById('homeReadingChapterInfo');
+const readingQuote = document.getElementById('homeReadingQuote');
+const readingSpeaker = document.getElementById('homeReadingSpeaker');
+const readingLine = document.getElementById('homeReadingLine');
+const readingScene = document.getElementById('homeReadingScene');
+const readingStage = document.getElementById('homeReadingStage');
+const readingCast = initSceneCast(document.getElementById('homeReadingCast'));
+readingCast.setHalfFraming(true);
 const defaultCover = coverImage.getAttribute('src');
 const firstVisitLabel = resumeLabel.textContent;
+const readingExcerptLength = 36;
 let readingChapters;
 let cardRequest = 0;
 
@@ -25,19 +40,44 @@ function routeLegacyLink() {
 routeLegacyLink();
 window.addEventListener('hashchange', routeLegacyLink);
 
+async function showReadingScene(lines, line, request) {
+  const cue = sceneArtworkAt(buildSceneTimeline(lines), line.index);
+  if (cue?.kind !== 'background') return;
+  const cast = storyCastAt(buildCastTimeline(lines), line.index);
+  if (!cast.actors.length) return;
+
+  const resolve = await loadStoryArtworkResolver();
+  if (request !== cardRequest) return;
+  const url = resolve(cue);
+  if (!url) return;
+
+  const background = new Image();
+  background.alt = '';
+  background.decoding = 'async';
+  background.onload = () => {
+    if (request !== cardRequest) return;
+    const ratio = background.naturalWidth / background.naturalHeight;
+    readingStage.style.setProperty('--reading-scene-ratio', ratio);
+    readingStage.prepend(background);
+    readingScene.setAttribute('data-background-ready', '');
+  };
+  background.src = url;
+  readingCast.show(cast.actors, speakingSlot(cast, line, lines));
+}
+
 async function updateReadingCard() {
   const request = ++cardRequest;
   const { last, previous } = readReadingHistory(home.dataset.snapshotId);
   const hasHistory = Boolean(previous?.chapterId || last);
 
-  let chapter;
+  let chapter, position;
   if (hasHistory) {
     try {
       readingChapters ??= await readData('data/reading-covers.json');
-      const { chapterId } = resolveReadingPosition(readingChapters, '', previous, last, {
+      position = resolveReadingPosition(readingChapters, '', previous, last, {
         useDefaultChapter: false,
       });
-      chapter = readingChapters.find(({ id }) => id === chapterId);
+      chapter = readingChapters.find(({ id }) => id === position.chapterId);
     } catch {
       // The resume link still works when the chapter details are unavailable.
     }
@@ -46,8 +86,15 @@ async function updateReadingCard() {
   const canResume = Boolean(chapter || (hasHistory && !readingChapters));
   readLabel.textContent = canResume ? '继续阅读' : '开始阅读';
   resumeLabel.textContent = canResume
-    ? (chapter?.chapterLabel ?? '从上次停留的位置继续')
+    ? chapter?.title || chapter?.chapterLabel || '从上次停留的位置继续'
     : firstVisitLabel;
+
+  const eventName = chapter?.eventName !== chapter?.title ? (chapter?.eventName ?? '') : '';
+  const chapterInfo = [chapter?.code, chapter?.tag].filter(Boolean).join(' · ');
+  readingEvent.textContent = eventName;
+  readingEvent.hidden = !eventName;
+  readingChapterInfo.textContent = chapterInfo;
+  readingChapterInfo.hidden = !chapterInfo;
 
   const cover = canResume ? chapter?.cover : defaultCover;
   if (!cover) {
@@ -55,6 +102,35 @@ async function updateReadingCard() {
   } else if (coverImage.getAttribute('src') !== cover) {
     coverImage.removeAttribute('data-unavailable');
     coverImage.src = cover;
+  }
+
+  readingQuote.hidden = true;
+  readingScene.removeAttribute('data-background-ready');
+  readingStage.querySelector(':scope > img')?.remove();
+  readingCast.clear();
+
+  const index = position?.index ?? position?.anchorIndex;
+  if (!chapter || !Number.isInteger(index)) return;
+  try {
+    const { meta, lines } = await readData(`data/chapters/${encodeURIComponent(chapter.id)}.json`);
+    if (request !== cardRequest || meta.sha256 !== chapter.sha256) return;
+    const line = lines[index];
+    if (line?.index !== index) return;
+
+    const speaker = plainStoryText(line.speaker).trim();
+    const text = plainStoryText(line.text).trim();
+    const characters = [...text];
+    readingSpeaker.textContent = speaker ? `${speaker}：` : '';
+    readingSpeaker.hidden = !speaker;
+    readingLine.textContent =
+      characters.length > readingExcerptLength
+        ? `${characters.slice(0, readingExcerptLength).join('').trimEnd()}…`
+        : text;
+    readingQuote.hidden = !text;
+
+    await showReadingScene(lines, line, request);
+  } catch {
+    // Chapter and artwork details can fail independently of the resume link.
   }
 }
 

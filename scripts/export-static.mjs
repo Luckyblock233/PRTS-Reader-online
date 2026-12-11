@@ -68,7 +68,7 @@ await write(
       const chapterLabel = [eventName !== title && eventName, code, title, tag]
         .filter(Boolean)
         .join(' · ');
-      return { id, sha256, lineCount, chapterLabel, cover };
+      return { id, sha256, lineCount, chapterLabel, eventName, code, title, tag, cover };
     }),
 );
 

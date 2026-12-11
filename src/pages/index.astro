@@ -13,6 +13,7 @@ import { resolveReadingPosition } from '../features/reader/reading-session.js';
 import { loadStoryArtworkResolver } from '../features/scenes/story-art.js';
 import { createStoryCoverResolver } from '../features/scenes/story-covers.js';
 import { readStoryCatalog } from '../lib/story-catalog.js';
+import '../features/scenes/scene-cast.css';
 
 const { catalog } = await readStoryCatalog();
 const { snapshot } = catalog;
@@ -71,39 +72,41 @@ const recentOperators = operators
 <SiteLayout page="home">
   <main id="homeView" class="homeShell" data-snapshot-id={snapshot.id} aria-labelledby="homeTitle">
     <div id="home-intro" class="homeIntro">
-      <div class="heroLight" aria-hidden="true"></div>
-      <div class="homeMasthead">
-        <h1 id="homeTitle">
-          <span class="wordmarkTitle">{wordmark}</span>
-          <span class="heroOriginium" data-startup-target aria-hidden="true">
-            <Originium reactsToWordmark />
-          </span>
-          <canvas class="wordmarkScene" data-wordmark="Terra Records" aria-hidden="true"></canvas>
-        </h1>
-        <p class="mastheadCaption">“今天有在好好执行源石计划吗？”</p>
+      <div class="homeIntroContent">
+        <div class="heroLight" aria-hidden="true"></div>
+        <div class="homeMasthead">
+          <h1 id="homeTitle">
+            <span class="wordmarkTitle">{wordmark}</span>
+            <span class="heroOriginium" data-startup-target aria-hidden="true">
+              <Originium reactsToWordmark />
+            </span>
+            <canvas class="wordmarkScene" data-wordmark="Terra Records" aria-hidden="true"></canvas>
+          </h1>
+          <p class="mastheadCaption">“今天有在好好执行源石计划吗？”</p>
+        </div>
+        <section id="home-explore" class="homeSearch" aria-label="剧情检索">
+          <form action={sitePath('reader/')} method="get" role="search" aria-label="首页剧情检索">
+            <label class="visuallyHidden" for="homeQuery">
+              剧情关键词
+            </label>
+            <div class="homeSearchControls">
+              <SearchField
+                id="homeQuery"
+                name="q"
+                type="search"
+                placeholder="人物、地名、台词……"
+                autocomplete="off"
+                maxlength="100"
+                required
+              />
+              <button id="homeSearch" class="uiButton" type="submit">
+                <span>检索</span>
+                <ArrowRight class="uiIcon" />
+              </button>
+            </div>
+          </form>
+        </section>
       </div>
-      <section id="home-explore" class="homeSearch" aria-label="剧情检索">
-        <form action={sitePath('reader/')} method="get" role="search" aria-label="首页剧情检索">
-          <label class="visuallyHidden" for="homeQuery">
-            剧情关键词
-          </label>
-          <div class="homeSearchControls">
-            <SearchField
-              id="homeQuery"
-              name="q"
-              type="search"
-              placeholder="人物、地名、台词……"
-              autocomplete="off"
-              maxlength="100"
-              required
-            />
-            <button id="homeSearch" class="uiButton" type="submit">
-              <span>检索</span>
-              <ArrowRight class="uiIcon" />
-            </button>
-          </div>
-        </form>
-      </section>
     </div>
 
     <div class="homeContent">
@@ -118,9 +121,22 @@ const recentOperators = operators
               loading="lazy"
               decoding="async"
             />
+            <div id="homeReadingScene" class="readingScene" aria-hidden="true">
+              <div id="homeReadingStage" class="readingSceneStage">
+                <div id="homeReadingCast" class="storySceneCast"></div>
+              </div>
+            </div>
           </div>
           <div class="readingBody">
-            <h3 id="homeResumeLabel">故事从这里开始</h3>
+            <div class="readingHeading">
+              <p id="homeReadingEvent" class="readingEvent" hidden></p>
+              <h3 id="homeResumeLabel">故事从这里开始</h3>
+              <p id="homeReadingChapterInfo" class="readingChapterInfo" hidden></p>
+            </div>
+            <blockquote id="homeReadingQuote" class="readingQuote" hidden>
+              <span id="homeReadingSpeaker" class="readingQuoteSpeaker" hidden></span>
+              <span id="homeReadingLine"></span>
+            </blockquote>
             <a id="homeRead" class="homeLink" href={sitePath('reader/')}>
               <span id="homeReadLabel">开始阅读</span>
               <ArrowRight class="uiIcon" />
@@ -243,14 +259,18 @@ const recentOperators = operators
     --home-rule: color-mix(in srgb, var(--muted) 25%, transparent);
   }
   .homeIntro {
+    min-height: calc(100dvh - var(--app-header-height));
+  }
+  .homeIntroContent {
+    --wordmark-clearance: clamp(12px, calc(15svh - 48px), 96px);
     position: relative;
     isolation: isolate;
     display: grid;
-    align-content: center;
+    align-content: start;
     justify-items: center;
     gap: clamp(24px, 4.1svh, 40px);
-    min-height: clamp(500px, calc(96svh - var(--app-header-height)), 790px);
-    padding-block: clamp(34px, 9svh, 96px) clamp(40px, 6svh, 88px);
+    min-height: clamp(420px, calc(80svh - var(--app-header-height)), 680px);
+    padding-block: var(--wordmark-clearance) clamp(34px, 5.5svh, 68px);
     overflow: clip;
   }
   .heroLight {
@@ -324,7 +344,7 @@ const recentOperators = operators
     position: relative;
     display: grid;
     align-items: end;
-    min-height: clamp(230px, 41svh, 400px);
+    min-height: max(calc(var(--lens-diameter) * 1.2), clamp(196px, 37svh, 350px));
     margin: 0;
     font: 600 clamp(3.3rem, 10vw, 9rem) / 1.04 var(--display-font);
     letter-spacing: 0.08em;
@@ -374,10 +394,12 @@ const recentOperators = operators
   .mastheadCaption {
     display: grid;
     place-items: center;
-    min-height: 44px;
-    margin: clamp(10px, 2.8svh, 24px) 0 0;
+    margin: var(--wordmark-clearance) 0 0;
     padding-inline: var(--home-gutter);
     color: var(--muted);
+    font-size: clamp(1.0625rem, 1.45vw, 1.375rem);
+    font-weight: 700;
+    line-height: 1.45;
     text-wrap: balance;
   }
   .homeContent {
@@ -387,8 +409,7 @@ const recentOperators = operators
     margin: var(--home-gap) auto 0;
     padding-block-end: 38px;
   }
-  .homeContent h2,
-  .readingBody h3 {
+  .homeContent h2 {
     margin: 0;
     font: 580 var(--home-heading) / 1.3 var(--display-font);
     letter-spacing: -0.025em;
@@ -415,7 +436,7 @@ const recentOperators = operators
   .readingArtwork {
     min-height: clamp(286px, 33vw, 410px);
   }
-  .readingArtwork img,
+  #homeReadingCover,
   .homeCardArtwork img {
     position: absolute;
     inset: 0;
@@ -424,22 +445,78 @@ const recentOperators = operators
     object-fit: contain;
     filter: saturate(0.82);
   }
-  .readingArtwork img {
+  #homeReadingCover {
     padding: clamp(12px, 1.7vw, 24px);
   }
-  .readingArtwork img:is(:not([src]), [data-unavailable]) {
+  #homeReadingCover:is(:not([src]), [data-unavailable]) {
     visibility: hidden;
+  }
+  .readingScene {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    container-type: size;
+    visibility: hidden;
+    background: var(--panel);
+  }
+  .readingScene[data-background-ready]:has(:global(.storySceneActor[data-ready])) {
+    visibility: visible;
+  }
+  .readingSceneStage {
+    position: relative;
+    width: min(82%, 500px, calc(76cqh * var(--reading-scene-ratio, 1.77778)));
+    aspect-ratio: var(--reading-scene-ratio, 16 / 9);
+    overflow: hidden;
+    border-radius: 8px;
+  }
+  .readingSceneStage > :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
   .readingBody {
     display: grid;
     align-content: center;
     justify-items: start;
-    gap: 12px;
+    gap: clamp(14px, 1.6vw, 22px);
     padding: clamp(24px, 3.3vw, 50px);
     padding-inline-start: clamp(17px, 2vw, 32px);
   }
-  .readingBody h3 {
+  .readingHeading {
+    display: grid;
+    gap: 3px;
     overflow-wrap: anywhere;
+  }
+  .readingHeading h3,
+  .readingHeading p {
+    margin: 0;
+  }
+  .readingHeading h3 {
+    font: 580 clamp(1.25rem, 1.9vw, 1.625rem) / 1.32 var(--display-font);
+  }
+  .readingEvent {
+    font-size: var(--text-sm);
+  }
+  .readingChapterInfo {
+    font-size: 0.75rem;
+  }
+  .readingQuote {
+    margin: 0;
+    padding-inline-start: 12px;
+    border-inline-start: 1px solid var(--home-rule);
+    color: color-mix(in srgb, var(--text) 42%, var(--muted));
+    font-size: clamp(0.9375rem, 1.25vw, 1.0625rem);
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  .readingQuoteSpeaker {
+    color: var(--text);
+    font-weight: 650;
+  }
+  #homeReadingLine {
+    white-space: pre-line;
   }
   .homeLink {
     display: inline-flex;
@@ -691,17 +768,15 @@ const recentOperators = operators
     }
   }
   @media (max-width: 600px) {
-    .homeIntro {
-      min-height: clamp(458px, calc(72svh - var(--app-header-height)), 610px);
-      padding-block: clamp(30px, 7svh, 66px) clamp(40px, 8svh, 78px);
+    .homeIntroContent {
+      --wordmark-clearance: clamp(12px, calc(9svh - 30px), 50px);
+      min-height: clamp(390px, calc(60svh - var(--app-header-height)), 540px);
+      padding-block-end: clamp(28px, 5.5svh, 52px);
     }
     .homeMasthead h1 {
       --wordmark-height: min(1.84em, 29svh);
-      min-height: clamp(208px, 62vw, 290px);
+      min-height: max(calc(var(--lens-diameter) * 1.2), clamp(170px, 52vw, 244px));
       font-size: clamp(2.75rem, 14.1vw, 5.4rem);
-    }
-    .mastheadCaption {
-      font-size: var(--text-sm);
     }
   }
   @media (max-width: 360px) {

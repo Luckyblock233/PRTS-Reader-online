@@ -170,6 +170,9 @@ h4 {
   --app-header-size: 72px;
   --app-header-height: var(--app-header-size);
 }
+:root[data-page='home'] {
+  --app-header-size: 56px;
+}
 :root[data-header-hidden='true'],
 :root[data-page='reader'][data-view='reader'] {
   --app-header-height: 0px;
@@ -370,6 +373,9 @@ section[id] {
   }
   :root {
     --app-header-size: 64px;
+  }
+  :root[data-page='home'] {
+    --app-header-size: 52px;
   }
   .pageShell {
     padding: 28px 24px 48px;

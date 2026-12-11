@@ -1,0 +1,71 @@
+.storySceneCast {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.storySceneCast .storySceneActor {
+  position: absolute;
+  bottom: min(var(--actor-y), var(--portrait-rise-limit, var(--actor-y)));
+  left: var(--actor-x);
+  width: 88%;
+  height: 100%;
+  opacity: var(--actor-opacity);
+  transform: translateX(-50%) scale(var(--actor-scale));
+  transform-origin: center var(--portrait-anchor, bottom);
+}
+
+.storySceneCast .storySceneActor img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center var(--portrait-anchor, bottom);
+  transform-origin: center var(--portrait-anchor, bottom);
+  scale: calc(var(--portrait-scale, 1) * var(--portrait-focus-scale, 1));
+  translate: var(--portrait-offset, none);
+}
+
+.storySceneCast[data-half-framing] {
+  --portrait-scale: 2.15;
+  --portrait-anchor: top;
+  --portrait-headroom: 6%;
+  --portrait-offset: 0 var(--portrait-headroom);
+  --portrait-rise-limit: 0%;
+}
+
+.storySceneCast[data-half-framing] .storySceneActor:has(> img[data-portrait-frame]) {
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+.storySceneCast[data-half-framing] img[data-portrait-frame] {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  transform-origin: var(--portrait-frame-center) var(--portrait-frame-top);
+  transform: scale(var(--portrait-frame-scale));
+  scale: var(--portrait-focus-scale, 1);
+  translate: calc(-1 * var(--portrait-frame-center))
+    calc(var(--portrait-headroom) - var(--portrait-frame-top));
+}
+
+.storySceneCast:has([data-speaking][data-ready]) .storySceneActor:not([data-speaking]) {
+  --portrait-focus-scale: 0.96;
+  filter: grayscale(0.9);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .storySceneCast .storySceneActor {
+    transition:
+      opacity 180ms var(--archive-ease),
+      filter 180ms var(--archive-ease);
+  }
+
+  .storySceneCast .storySceneActor img {
+    transition: scale 180ms var(--archive-ease);
+  }
+}
