@@ -107,8 +107,11 @@ function falloff(distance, peak, edge) {
 function mapRefraction(width, height, radius, radiusY, letterHeight, scale) {
   const center = width / 2;
   const reach = 2.55;
-  const start = Math.max(0, Math.floor(center - reach * radius));
-  const limit = Math.min(width, Math.ceil(center + reach * radius));
+  // Keep the affected band within the central 40% of the visible lettering stage.
+  const lensRadius = Math.min(radius, (width * 0.2) / reach);
+  const lensRadiusY = radiusY * (lensRadius / radius);
+  const start = Math.floor(center - reach * lensRadius);
+  const limit = Math.ceil(center + reach * lensRadius);
   const unwarped = new Path2D();
   unwarped.rect(0, 0, start, height);
   unwarped.rect(limit, 0, width - limit, height);
@@ -116,22 +119,22 @@ function mapRefraction(width, height, radius, radiusY, letterHeight, scale) {
   const strips = [];
   const step = Math.max(1, Math.round(2 * scale));
   const sample = (offset) => {
-    const distance = Math.abs(offset) / radius;
+    const distance = Math.abs(offset) / lensRadius;
     const pull = smoothstep(distance / 1.06) * falloff(distance, 1.06, 2.4);
-    return center + offset - Math.sign(offset) * radius * 0.24 * pull;
+    return center + offset - Math.sign(offset) * lensRadius * 0.24 * pull;
   };
   const bend = (offset) => {
-    const distance = Math.abs(offset) / radius;
+    const distance = Math.abs(offset) / lensRadius;
     const peak = offset < 0 ? 1.36 : 1.13;
     const lift = offset < 0 ? -0.23 : 0.18;
-    return radiusY * lift * smoothstep(distance / peak) * falloff(distance, peak, 2.48);
+    return lensRadiusY * lift * smoothstep(distance / peak) * falloff(distance, peak, 2.48);
   };
 
   let sampleX = sample(start - center);
   let shift = bend(start - center);
   for (let x = start; x < limit; x += step) {
     const end = Math.min(limit, x + step);
-    const distance = Math.abs((x + end) / 2 - center) / radius;
+    const distance = Math.abs((x + end) / 2 - center) / lensRadius;
     const nextSample = sample(end - center);
     const nextShift = bend(end - center);
     const stretchWeight = smoothstep((distance - 0.29) / 0.77) * falloff(distance, 1.06, 2.48);
@@ -202,6 +205,8 @@ function mapLightSamples(
   const center = originiumSize / 2;
   const step = originiumSize / 15;
   const samples = [];
+  const atlasHeight = layers[0].height;
+  const letterTop = (height - atlasHeight) / 2;
 
   // Match the inverse of the lettering shear once per layout, in the crystal's SVG coordinates.
   for (let x = step / 2; x < originiumSize; x += step) {
@@ -210,17 +215,21 @@ function mapLightSamples(
     const strip = refraction.strips.find(
       ({ x, width }) => destinationX >= x && destinationX < x + width,
     );
-    if (!strip) continue;
-    const offset = destinationX - strip.x;
-    const sourceX = strip.sampleX + (offset * strip.sampleWidth) / strip.width;
-    const top = strip.y + offset * strip.slope;
+    let sourceX = destinationX;
+    let top = letterTop;
+    const stretch = strip?.stretch ?? 1;
+    if (strip) {
+      const offset = destinationX - strip.x;
+      sourceX = strip.sampleX + (offset * strip.sampleWidth) / strip.width;
+      top = strip.y + offset * strip.slope;
+    }
 
     for (let y = step / 2; y < originiumSize; y += step) {
       const localY = (y - center) / center;
       if (!context.isPointInPath(outline, localX, localY)) continue;
       const destinationY = height / 2 + localY * radiusY;
-      const sourceY = (destinationY - top) / strip.stretch;
-      const row = Math.floor((sourceY / layers[0].height) * coverage.height);
+      const sourceY = (destinationY - top) / stretch;
+      const row = Math.floor((sourceY / atlasHeight) * coverage.height);
       samples.push({ x, y, sourceX, row });
     }
   }
