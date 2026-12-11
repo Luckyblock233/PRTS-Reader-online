@@ -1,5 +1,7 @@
 ---
 import {
+  originiumDiamond,
+  originiumFacetLines,
   originiumIdleLighting,
   originiumLightTransform,
   originiumOutline,
@@ -56,14 +58,10 @@ const lightSize = originiumSize + 2 * bleed;
       </linearGradient>
     )}
     <g id={`${idPrefix}-etching-lines`}>
-      <path
-        d="M34 14 42 32 30 70 44 92 18 102M42 32 72 25 87 39 96 66 85 90 68 103 44 92M87 39l23-3M85 90l15 5m-32 8 6 14"
-        stroke-width="1.22"
-        opacity=".75"
-      />
+      <path d={originiumFacetLines} stroke-width="1.22" opacity=".75" />
       <path d="M42 32 72 25 87 39m8 55 11-17 7-14" stroke-width="1.4" opacity=".72" />
       <path d="M39 30 48 26 73 18 90 28M108 62 97 86 79 102" stroke-width="1.3" opacity=".44" />
-      <path d="M58 44 68 37 78 46 67 55Z" stroke-width="2.15" />
+      <path d={originiumDiamond} stroke-width="2.15" />
       <path
         d="M59 52 53 60 57 64m13-8 6 6-4 5m-25-14-5 12 4 6m21 0 4 4-5 5m10 7-5 4-11-1"
         stroke-width="1.12"

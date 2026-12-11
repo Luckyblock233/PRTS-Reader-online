@@ -22,3 +22,7 @@ export const originiumOutline = [
   [11, 38],
   [34, 14],
 ];
+
+export const originiumFacetLines =
+  'M34 14 42 32 30 70 44 92 18 102M42 32 72 25 87 39 96 66 85 90 68 103 44 92M87 39l23-3M85 90l15 5m-32 8 6 14';
+export const originiumDiamond = 'M58 44 68 37 78 46 67 55Z';

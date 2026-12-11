@@ -303,11 +303,6 @@ const CurrentEntry = record ? 'div' : 'button';
     text-decoration: none;
     font: 750 var(--text-body) / 1.5 var(--ui-font);
   }
-  .railBrand :global(.uiIcon) {
-    color: var(--accent);
-    width: 20px;
-    height: 20px;
-  }
   #readerCatalogHome {
     grid-column: 1 / -1;
   }
@@ -617,9 +612,6 @@ const CurrentEntry = record ? 'div' : 'button';
       margin: 0;
       gap: 8px;
       padding-inline: 6px 0;
-    }
-    .railBrand :global(.uiIcon) {
-      color: var(--muted);
     }
     :global(#readerView) #readerCatalogHome :is(#catalogToggle, #recordReaderBack) {
       border-color: var(--border);

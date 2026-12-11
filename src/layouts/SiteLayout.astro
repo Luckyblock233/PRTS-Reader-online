@@ -28,6 +28,7 @@ const hasStartup = !record && (page === 'home' || page === 'reader');
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="description" content={description} />
     <title>{title}</title>
+    <link rel="icon" type="image/svg+xml" sizes="any" href={sitePath('favicon.svg?v=2')} />
     <script is:inline src={`${sitePath('preferences.js')}?v=archive-10`}></script>
     {hasStartup && <script is:inline src={`${sitePath('startup.js')}?v=2`}></script>}
   </head>
