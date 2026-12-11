@@ -4,7 +4,7 @@ import Originium from './Originium.astro';
 
 <section id="archiveStartup" aria-label="泰拉纪事启动">
   <div id="startupCrystal" aria-hidden="true">
-    <Originium idPrefix="startup-originium" />
+    <Originium idPrefix="startup-originium" filled />
   </div>
   <div class="startupMeter">
     <div
@@ -101,12 +101,21 @@ import Originium from './Originium.astro';
     #archiveStartup::before {
       transition: opacity 520ms ease-out;
     }
+    #startupCrystal :global(.originiumLoadingForm) {
+      transition: opacity 480ms ease-in-out;
+    }
+    #startupCrystal :global(.originiumLoadingLight) {
+      animation: startup-crystal-breathe 2.8s ease-in-out -560ms infinite;
+    }
     .startupMeter {
       transition:
         opacity 210ms ease-out,
         transform 210ms ease-out;
     }
     :global(:root[data-startup='aligning']) #archiveStartup::before {
+      opacity: 0;
+    }
+    :global(:root[data-startup='aligning']) #startupCrystal :global(.originiumLoadingForm) {
       opacity: 0;
     }
     :global(:root[data-startup='aligning']) .startupMeter {
@@ -116,6 +125,15 @@ import Originium from './Originium.astro';
     :global(:root[data-startup='fading']) #archiveStartup {
       pointer-events: none;
       animation: startup-fade 420ms ease-out both;
+    }
+    @keyframes startup-crystal-breathe {
+      0%,
+      100% {
+        opacity: 0.72;
+      }
+      50% {
+        opacity: 1;
+      }
     }
     @keyframes startup-fade {
       to {

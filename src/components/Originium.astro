@@ -10,8 +10,9 @@ import {
 interface Props {
   idPrefix?: string;
   reactsToWordmark?: boolean;
+  filled?: boolean;
 }
-const { idPrefix = 'originium', reactsToWordmark = false } = Astro.props;
+const { idPrefix = 'originium', reactsToWordmark = false, filled = false } = Astro.props;
 const paint = (name: string) => `url(#${idPrefix}-${name})`;
 const outline = originiumOutline.map(([x, y]) => x + ',' + y).join(' ');
 const center = originiumSize / 2;
@@ -40,6 +41,35 @@ const lightSize = originiumSize + 2 * bleed;
     <clipPath id={`${idPrefix}-silhouette`}>
       <polygon points={outline} fill="white" stroke="none" />
     </clipPath>
+    {filled && (
+      <linearGradient
+        id={`${idPrefix}-loading-facet`}
+        x1="39"
+        y1="8"
+        x2="92"
+        y2="98"
+        gradientUnits="userSpaceOnUse"
+      >
+        <stop stop-color="currentColor" stop-opacity=".34" />
+        <stop offset=".48" stop-color="currentColor" stop-opacity=".17" />
+        <stop offset="1" stop-color="currentColor" stop-opacity=".055" />
+      </linearGradient>
+    )}
+    <g id={`${idPrefix}-etching-lines`}>
+      <path
+        d="M34 14 42 32 30 70 44 92 18 102M42 32 72 25 87 39 96 66 85 90 68 103 44 92M87 39l23-3M85 90l15 5m-32 8 6 14"
+        stroke-width="1.22"
+        opacity=".75"
+      />
+      <path d="M42 32 72 25 87 39m8 55 11-17 7-14" stroke-width="1.4" opacity=".72" />
+      <path d="M39 30 48 26 73 18 90 28M108 62 97 86 79 102" stroke-width="1.3" opacity=".44" />
+      <path d="M58 44 68 37 78 46 67 55Z" stroke-width="2.15" />
+      <path
+        d="M59 52 53 60 57 64m13-8 6 6-4 5m-25-14-5 12 4 6m21 0 4 4-5 5m10 7-5 4-11-1"
+        stroke-width="1.12"
+        opacity=".62"
+      />
+    </g>
     <radialGradient
       id={`${idPrefix}-light`}
       gradientUnits="userSpaceOnUse"
@@ -170,6 +200,42 @@ const lightSize = originiumSize + 2 * bleed;
     </filter>
   </defs>
 
+  {filled && (
+    <g class="originiumLoadingForm">
+      <polygon points={outline} stroke="none" style="fill:var(--panel)" />
+      <g class="originiumLoadingLight">
+        <g clip-path={paint('silhouette')} stroke="none">
+          <path d="M65 1 92 13 110 36 87 39 72 25 42 32 34 14Z" fill={paint('loading-facet')} />
+          <path d="M34 14 42 32 30 70 44 92 18 102 1 68 11 38Z" fill="currentColor" opacity=".09" />
+          <path d="M42 32 72 25 87 39 96 66 85 90 68 103 44 92 30 70Z" style="fill:var(--bg)" />
+          <path d="M110 36 119 64 100 95 85 90 96 66 87 39Z" fill="currentColor" opacity=".2" />
+          <path
+            d="M44 92 68 103 85 90 100 95 74 117 45 119 18 102Z"
+            fill="currentColor"
+            opacity=".11"
+          />
+          <path d="M49 30 76 17 94 29 87 39 72 25Z" fill="currentColor" opacity=".24" />
+        </g>
+        <use href={`#${idPrefix}-etching-lines`} opacity=".67" filter={paint('engraving')} />
+        <polygon points={outline} stroke-width="1.3" opacity=".64" />
+        <g mask={paint('arc')}>
+          <polygon
+            points={rim}
+            stroke-width="3.6"
+            opacity=".48"
+            filter={paint('halo')}
+            style="stroke:var(--lens-glow)"
+          />
+          <polygon
+            points={rim}
+            stroke-width="1.45"
+            opacity=".63"
+            style="stroke:var(--lens-highlight)"
+          />
+        </g>
+      </g>
+    </g>
+  )}
   <g class="originiumRimBase" opacity={originiumIdleLighting.rimOpacity}>
     <polygon points={rim} stroke-width="1.15" opacity=".12" style="stroke:var(--lens-glow)" />
     <polygon
@@ -187,19 +253,7 @@ const lightSize = originiumSize + 2 * bleed;
     data-originium-engravings
   >
     <g filter={paint('engraving')} style="opacity:var(--originium-opacity)">
-      <path
-        d="M34 14 42 32 30 70 44 92 18 102M42 32 72 25 87 39 96 66 85 90 68 103 44 92M87 39l23-3M85 90l15 5m-32 8 6 14"
-        stroke-width="1.22"
-        opacity=".75"
-      />
-      <path d="M42 32 72 25 87 39m8 55 11-17 7-14" stroke-width="1.4" opacity=".72" />
-      <path d="M39 30 48 26 73 18 90 28M108 62 97 86 79 102" stroke-width="1.3" opacity=".44" />
-      <path d="M58 44 68 37 78 46 67 55Z" stroke-width="2.15" />
-      <path
-        d="M59 52 53 60 57 64m13-8 6 6-4 5m-25-14-5 12 4 6m21 0 4 4-5 5m10 7-5 4-11-1"
-        stroke-width="1.12"
-        opacity=".62"
-      />
+      <use href={`#${idPrefix}-etching-lines`} />
     </g>
   </g>
   <g class="originiumRimArc" mask={paint('arc')} opacity={originiumIdleLighting.arcOpacity}>

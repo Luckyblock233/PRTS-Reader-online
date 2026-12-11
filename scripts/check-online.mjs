@@ -189,7 +189,9 @@ assert.doesNotMatch(pages.acknowledgements, /id="(?:readerView|homeView|notesPan
 assert.match(pages.home, /id="homePublishedAt"[^>]*datetime=/);
 for (const html of [pages.home, pages.reader]) {
   assert.match(html, /id="archiveStartup"/);
-  assert.match(html, /id="startupCrystal"[^>]*>\s*<svg\b/);
+  const startupCrystal =
+    html.match(/id="startupCrystal"[^>]*>\s*(<svg\b[\s\S]*?<\/svg>)/)?.[1] ?? '';
+  assert.match(startupCrystal, /class="originiumLoadingForm"/);
   assert.match(html, /id="startupProgress"/);
   assert.match(html, /src="\/PRTS-Reader-online\/startup\.js\?v=2"/);
 }
@@ -197,6 +199,7 @@ const homeIntro = pages.home.split('id="home-intro"')[1]?.split('id="home-readin
 assert.match(homeIntro, /<h1\b[^>]*\bid="homeTitle"/);
 assert.match(homeIntro, /<canvas\b[^>]*\bdata-wordmark="Terra Records"/);
 assert.match(homeIntro, /class="heroOriginium"[^>]*>\s*<svg\b/);
+assert.doesNotMatch(homeIntro, /class="originiumLoadingForm"/);
 assert.match(homeIntro, /\bdata-startup-target\b/);
 assert.doesNotMatch(homeIntro, /<(?:img|picture|video)\b/);
 for (const asset of [
