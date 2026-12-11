@@ -6,17 +6,14 @@ import Originium from './Originium.astro';
   <div id="startupCrystal" aria-hidden="true">
     <Originium idPrefix="startup-originium" filled />
   </div>
-  <div class="startupMeter">
-    <div
-      id="startupProgress"
-      role="progressbar"
-      aria-label="启动进度"
-      aria-valuemin="0"
-      aria-valuemax="100"
-      aria-valuenow="0"
-    ></div>
-    <p id="startupStatus">载入界面 · 0%</p>
-  </div>
+  <div
+    id="startupProgress"
+    role="progressbar"
+    aria-label="启动进度"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow="0"
+  ></div>
 </section>
 
 <style>
@@ -64,17 +61,13 @@ import Originium from './Originium.astro';
     width: 100%;
     height: auto;
   }
-  .startupMeter {
+  #startupProgress {
     position: absolute;
     top: calc(50% + var(--startup-crystal-size) / 2 + clamp(24px, 6vmin, 52px));
     inset-inline: 0;
     width: min(64vw, 360px);
-    margin-inline: auto;
-    text-align: center;
-  }
-  #startupProgress {
-    position: relative;
     height: 2px;
+    margin-inline: auto;
     overflow: hidden;
     border-radius: 2px;
     background: var(--border);
@@ -87,12 +80,6 @@ import Originium from './Originium.astro';
     transform: scaleX(var(--startup-progress, 0));
     transform-origin: left;
     content: '';
-  }
-  #startupStatus {
-    margin: 13px 0 0;
-    color: var(--muted);
-    font: 500 var(--text-sm) / 1.4 var(--ui-font);
-    font-variant-numeric: tabular-nums;
   }
   @media (prefers-reduced-motion: no-preference) {
     #startupProgress::after {
@@ -107,7 +94,7 @@ import Originium from './Originium.astro';
     #startupCrystal :global(.originiumLoadingLight) {
       animation: startup-crystal-breathe 2.8s ease-in-out -560ms infinite;
     }
-    .startupMeter {
+    #startupProgress {
       transition:
         opacity 210ms ease-out,
         transform 210ms ease-out;
@@ -118,7 +105,7 @@ import Originium from './Originium.astro';
     :global(:root[data-startup='aligning']) #startupCrystal :global(.originiumLoadingForm) {
       opacity: 0;
     }
-    :global(:root[data-startup='aligning']) .startupMeter {
+    :global(:root[data-startup='aligning']) #startupProgress {
       opacity: 0;
       transform: translateY(-7px);
     }

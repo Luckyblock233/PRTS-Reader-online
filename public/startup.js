@@ -15,14 +15,12 @@
   let transitionTimer;
   let alignment;
 
-  function advance(value, label) {
+  function advance(value) {
     if (value <= progress) return;
     progress = value;
     const bar = document.getElementById('startupProgress');
     bar?.style.setProperty('--startup-progress', String(value / 100));
     bar?.setAttribute('aria-valuenow', String(value));
-    const status = document.getElementById('startupStatus');
-    if (status) status.textContent = `${label} · ${value}%`;
   }
 
   function remember() {
@@ -99,14 +97,14 @@
     if (ready || root.dataset.startup !== 'loading') return;
     ready = true;
     clearTimeout(cutoff);
-    advance(100, '载入完成');
+    advance(100);
     remember();
     if (!motion.matches) return reveal(false);
     transitionTimer = setTimeout(alignCrystal, Math.max(180, 420 - (performance.now() - started)));
   }
 
-  document.addEventListener('DOMContentLoaded', () => advance(35, '载入界面'), { once: true });
-  window.addEventListener('archive:catalog', () => advance(72, '读取剧情档案'), { once: true });
+  document.addEventListener('DOMContentLoaded', () => advance(35), { once: true });
+  window.addEventListener('archive:catalog', () => advance(72), { once: true });
   window.addEventListener('archive:ready', complete, { once: true });
   motion.addEventListener('change', () => {
     if (!motion.matches && ready && root.dataset.startup) {
