@@ -81,6 +81,7 @@ const recentOperators = operators
               <Originium reactsToWordmark />
             </span>
             <canvas class="wordmarkScene" data-wordmark="Terra Records" aria-hidden="true"></canvas>
+            <canvas class="wordmarkLight" aria-hidden="true"></canvas>
           </h1>
           <p class="mastheadCaption">“今天有在好好执行源石计划吗？”</p>
         </div>
@@ -357,7 +358,8 @@ const recentOperators = operators
     --infall: #d4ed9b;
     --outflow: #ffda93;
   }
-  .wordmarkScene {
+  .wordmarkScene,
+  .wordmarkLight {
     --glint: #fcffe4;
     --wordmark-fade: linear-gradient(
       to right,
@@ -377,6 +379,10 @@ const recentOperators = operators
     visibility: hidden;
     pointer-events: none;
     mask-image: var(--wordmark-fade);
+  }
+  /* Keep the title behind the SVG glints, with the flowing light in front. */
+  .wordmarkLight {
+    z-index: 3;
   }
   :global(:root[data-theme='light']) .heroOriginium,
   :global(:root[data-theme='light']) .wordmarkScene {
@@ -672,7 +678,7 @@ const recentOperators = operators
     }
     :global(:root:not([data-startup='loading']):not([data-startup='aligning']))
       .homeMasthead[data-motion-ready]
-      .wordmarkScene {
+      :is(.wordmarkScene, .wordmarkLight) {
       visibility: visible;
     }
     .homeMasthead[data-motion-ready] .heroOriginium {
@@ -683,7 +689,7 @@ const recentOperators = operators
       transform: none;
     }
     @supports (mask-composite: intersect) {
-      :global(:root[data-startup='opening']) .wordmarkScene {
+      :global(:root[data-startup='opening']) :is(.wordmarkScene, .wordmarkLight) {
         mask-image:
           var(--wordmark-fade), radial-gradient(ellipse closest-side, #000 45%, transparent 68%);
         mask-position: center;

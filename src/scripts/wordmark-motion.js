@@ -400,13 +400,13 @@ function makeContactLight(width, height, radius, palette, flow) {
   ctx.globalAlpha = 1;
   ctx.drawImage(disk, (stamp.width - disk.width) / 2, (stamp.height - disk.height) / 2);
   const contact = surface(stamp.width, stamp.height).getContext('2d');
-  const upper = makeUpperLight(stamp.width, stamp.height, radius, palette, flow);
-  return { stamp, contact, upper, left, top };
+  const reflection = makeFlowReflection(stamp.width, stamp.height, radius, palette, flow);
+  return { stamp, contact, reflection, left, top };
 }
 
-// Follow the upper facets exactly and bend into the two escaping rays.
-// Match the rotating arc's core and two soft falloffs in SVG viewBox units.
-function makeUpperLight(width, height, radius, palette, flow) {
+// The rays leave the stone along the tilted sheet. Only a faint reflection
+// should remain on the facets furthest from that sheet.
+function makeFlowReflection(width, height, radius, palette, flow) {
   const layer = surface(width, height);
   const ctx = layer.getContext('2d');
   const unit = (radius * 2) / originiumSize;
@@ -427,15 +427,15 @@ function makeUpperLight(width, height, radius, palette, flow) {
   ctx.lineJoin = 'round';
   const tint = ctx.createLinearGradient(-diskRadius, 0, diskRadius, 0);
   tint.addColorStop(0, palette.outflow + '00');
-  tint.addColorStop(0.22, palette.outflow);
+  tint.addColorStop(0.18, palette.outflow);
   tint.addColorStop(0.5, palette.ambient);
-  tint.addColorStop(0.78, palette.infall);
+  tint.addColorStop(0.82, palette.infall);
   tint.addColorStop(1, palette.infall + '00');
   ctx.strokeStyle = tint;
   ctx.globalAlpha = 0.48;
-  ctx.lineWidth = (4.6 * unit) / radius;
+  ctx.lineWidth = (5.4 * unit) / radius;
   if ('filter' in ctx) {
-    for (const blur of [4.55, 1.3]) {
+    for (const blur of [5.4, 1.5]) {
       ctx.filter = `blur(${blur * unit}px)`;
       ctx.stroke(path);
     }
@@ -445,8 +445,17 @@ function makeUpperLight(width, height, radius, palette, flow) {
   ctx.lineWidth = Math.max(1.25, 1.6 * unit) / radius;
   ctx.stroke(path);
 
-  // The arc is above the letters, so the ordinary 2D ink mask cannot
-  // reach it. Project each column independently, never the whole word.
+  // Set the wing and upper rim intensities independently so a brighter
+  // stream doesn't also reveal the entire top of the crystal.
+  const falloff = ctx.createLinearGradient(0, 0, diskAxis(1), -1);
+  falloff.addColorStop(0.29, 'rgba(255,255,255,0.90)');
+  falloff.addColorStop(0.55, 'rgba(255,255,255,0.136)');
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.fillStyle = falloff;
+  ctx.fillRect(-width / (2 * radius), -height / (2 * radius), width / radius, height / radius);
+
+  // Project each column independently, never the whole word.
   const profile = surface(160, 1).getContext('2d');
   const row = profile.createImageData(profile.canvas.width, 1);
   const columns = Array.from({ length: row.width }, (_, i) =>
@@ -456,10 +465,11 @@ function makeUpperLight(width, height, radius, palette, flow) {
   return { layer, columns, samples, profile, row };
 }
 
-function drawUpperLight(context, { contactLight, ink }, position, strength) {
+function drawFlowReflection(context, { contactLight, ink }, position, strength) {
+  const { reflection, left, top } = contactLight;
+  const { layer, columns, samples, profile, row } = reflection;
+  context.clearRect(left, top, layer.width, layer.height);
   if (!strength) return;
-  const { contact, upper, left, top } = contactLight;
-  const { layer, columns, samples, profile, row } = upper;
   // Filter along the light path only. Five samples of falloff on either
   // side soften the compressed strokes without lighting the opposite side.
   for (let i = 0; i < columns.length; i++) samples[i + 5] = ink(position + columns[i]);
@@ -469,13 +479,12 @@ function drawUpperLight(context, { contactLight, ink }, position, strength) {
     row.data[i * 4 + 3] = 255 * smoothstep((sum / 36 - 0.025) * 1.25);
   }
   profile.putImageData(row, 0, 0);
-  contact.globalCompositeOperation = 'copy';
-  contact.drawImage(layer, 0, 0);
-  contact.globalCompositeOperation = 'destination-in';
-  contact.drawImage(profile.canvas, 0, 0, layer.width, layer.height);
   context.save();
-  context.globalAlpha = 0.68 * smoothstep(strength * 2.5);
-  context.drawImage(contact.canvas, left, top);
+  context.globalAlpha = smoothstep(strength * 2.5);
+  context.drawImage(layer, left, top);
+  context.globalAlpha = 1;
+  context.globalCompositeOperation = 'destination-in';
+  context.drawImage(profile.canvas, left, top, layer.width, layer.height);
   context.restore();
 }
 
@@ -527,8 +536,8 @@ function makeDisk(radius, { infall, outflow, highlight, ambient }) {
   // converge at the edge, the disk dissolves into the lettering.
   const wings = ctx.createLinearGradient(-diskRadius, 0, diskRadius, 0);
   wings.addColorStop(0, highlight + '00');
-  wings.addColorStop(0.24, highlight);
-  wings.addColorStop(0.76, highlight);
+  wings.addColorStop(0.2, highlight);
+  wings.addColorStop(0.8, highlight);
   wings.addColorStop(1, highlight + '00');
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'destination-in';
@@ -541,8 +550,8 @@ function makeDisk(radius, { infall, outflow, highlight, ambient }) {
   soft.drawImage(disk, 0, 0);
   if ('filter' in soft) {
     soft.globalCompositeOperation = 'destination-over';
-    soft.globalAlpha = 0.62;
-    for (const blur of [0.055, 0.1]) {
+    soft.globalAlpha = 0.72;
+    for (const blur of [0.065, 0.12]) {
       soft.filter = `blur(${radius * blur}px)`;
       soft.drawImage(disk, 0, 0);
     }
@@ -578,20 +587,23 @@ function makeTrails(radius) {
   });
 }
 
-function drawFlow(context, scene, elapsed, incoming, outgoing, glow) {
-  const { width, height } = context.canvas;
+function drawFlow(lettering, foreground, scene, elapsed, incoming, outgoing, glow) {
+  const { width, height } = lettering.canvas;
   const { radius, palette, trails, flow } = scene;
   const { infall, outflow, highlight } = palette;
-  context.save();
-  context.translate(width / 2, height / 2);
-  context.scale(radius, radius);
-  context.lineCap = 'round';
-  // Neither the moving rays nor the fragments may add ink in a gap.
-  context.globalCompositeOperation = 'source-atop';
+  for (const context of [lettering, foreground]) {
+    context.save();
+    context.translate(width / 2, height / 2);
+    context.scale(radius, radius);
+    context.lineCap = 'round';
+    context.globalCompositeOperation = 'source-atop';
+  }
 
   for (let i = 0; i < trails.length; i++) {
     const { phase, lane, ray, speed, length, width } = trails[i];
     const t = (phase + elapsed * speed) % 1;
+    // Glints travel over the stone. Pixel fragments remain in the ink.
+    const context = ray ? foreground : lettering;
     context.beginPath();
     if (ray) {
       // Fall in on the right and escape on the left with the title.
@@ -635,13 +647,15 @@ function drawFlow(context, scene, elapsed, incoming, outgoing, glow) {
     context.strokeStyle = i % 4 === 0 ? highlight : side > 0 ? infall : outflow;
     context.stroke();
   }
-  context.restore();
+  lettering.restore();
+  foreground.restore();
 }
 
 export function initWordmarkMotion(masthead) {
   const canvas = masthead.querySelector('.wordmarkScene');
   const context = canvas.getContext('2d');
-  if (!context) return;
+  const foreground = masthead.querySelector('.wordmarkLight').getContext('2d');
+  if (!context || !foreground) return;
 
   const title = masthead.querySelector('.wordmarkTitle');
   const crystal = masthead.querySelector('.heroOriginium');
@@ -691,8 +705,8 @@ export function initWordmarkMotion(masthead) {
     context.clearRect(0, 0, width, height);
     drawWordmark(context, scene, position, lighting.glow);
     drawContactLight(context, scene.contactLight);
-    drawFlow(context, scene, elapsed, incoming, outgoing, lighting.glow);
-    drawUpperLight(context, scene, position, lighting.glow);
+    drawFlowReflection(foreground, scene, position, lighting.glow);
+    drawFlow(context, foreground, scene, elapsed, incoming, outgoing, lighting.glow);
     paintOriginiumLight(lighting, (elapsed % lensPeriod) / lensPeriod, overlap);
   }
 
@@ -725,6 +739,8 @@ export function initWordmarkMotion(masthead) {
     const scale = Math.min(Math.max(devicePixelRatio || 1, 1.4), 1.7, 2100 / width);
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
+    foreground.canvas.width = canvas.width;
+    foreground.canvas.height = canvas.height;
     const type = getComputedStyle(title.parentElement);
     const style = getComputedStyle(canvas);
     const diameter = Number.parseFloat(getComputedStyle(crystal).width);

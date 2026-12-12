@@ -45,7 +45,7 @@ export const outlineVertices = originiumOutline.map(([x, y]) => [
   (2 * x) / originiumSize - 1,
   (2 * y) / originiumSize - 1,
 ]);
-export const diskRadius = 2.32;
+export const diskRadius = 2.78;
 const diskTilt = diskAxis(1);
 const rayHeight = -0.29;
 
