@@ -1,21 +1,29 @@
 import {
-  originiumIdleLighting,
   originiumLightTransform,
-  originiumOutline,
-  originiumRimScale,
   originiumSize,
+  wordmarkArcSpread,
 } from '../lib/originium-shape.js';
+import {
+  createDiskRay,
+  createWordmarkFlow,
+  diskAxis,
+  diskHeight,
+  diskRadius,
+  facetReflection,
+  inkHeightRatio,
+  originiumLightLevels,
+  outlineVertices,
+  reflectedColumn,
+  smoothstep,
+  upperRim,
+} from '../lib/wordmark-flow.js';
 
 const wordmarkPeriod = 17000;
 const lensPeriod = 9700;
-const breathPeriod = 7200;
-const reflectionPeak = 0.39;
-const rimStretch = 0.45;
+const rimPeakGain = 0.7;
+const diskAngle = Math.atan(diskAxis(1));
+const reflectionRotation = `rotate(${(diskAngle * 180) / Math.PI})`;
 const letteringFamily = 'Cinzel';
-const outlineVertices = originiumOutline.map(([x, y]) => [
-  (2 * x) / originiumSize - 1,
-  (2 * y) / originiumSize - 1,
-]);
 
 function surface(width, height) {
   const canvas = document.createElement('canvas');
@@ -24,7 +32,7 @@ function surface(width, height) {
   return canvas;
 }
 
-function renderLettering(text, fallbackFamily, targetInkHeight, color, stageWidth, artScale) {
+function renderLettering(text, fallbackFamily, radius, color, maxWidth, flow) {
   const canvas = surface(1, 1);
   const context = canvas.getContext('2d');
   const setFont = (size) => {
@@ -35,7 +43,7 @@ function renderLettering(text, fallbackFamily, targetInkHeight, color, stageWidt
   setFont(probeSize);
   const probe = context.measureText(text);
   const inkHeight = probe.actualBoundingBoxAscent + probe.actualBoundingBoxDescent;
-  const letterSize = (probeSize * targetInkHeight) / Math.max(inkHeight, 1);
+  const letterSize = (probeSize * radius * inkHeightRatio) / Math.max(inkHeight, 1);
   setFont(letterSize);
   const {
     actualBoundingBoxAscent: ascent,
@@ -43,9 +51,9 @@ function renderLettering(text, fallbackFamily, targetInkHeight, color, stageWidt
     actualBoundingBoxLeft: left,
     actualBoundingBoxRight: right,
   } = context.measureText(text);
-  const horizontalScale = Math.min(1, (stageWidth * 0.88 * artScale) / (left + right));
-  // A viewport spans less than one period, so two complete phrases cannot meet on screen.
-  const period = stageWidth + 1;
+  const horizontalScale = Math.min(1, maxWidth / (left + right));
+  const textWidth = (left + right) * horizontalScale;
+  const period = flow.periodFor(textWidth);
   canvas.width = period * 2;
   canvas.height = Math.ceil(ascent + descent + letterSize * 0.34);
 
@@ -61,11 +69,12 @@ function renderLettering(text, fallbackFamily, targetInkHeight, color, stageWidt
   context.scale(horizontalScale, 1);
   context.fillText(text, start, baseline);
   context.fillText(text, start + period / horizontalScale, baseline);
+
   return { canvas, period, letterSize };
 }
 
 function makeLetteringLayers(atlas, period, letterSize, scale) {
-  const blockSize = Math.min(9 * scale, letterSize * 0.17);
+  const blockSize = Math.min(9 * scale, letterSize * 0.17, period / 88);
   const grid = surface(2 * Math.ceil(period / blockSize), Math.ceil(atlas.height / blockSize));
   const gridContext = grid.getContext('2d');
   gridContext.imageSmoothingQuality = 'high';
@@ -86,7 +95,8 @@ function makeLetteringLayers(atlas, period, letterSize, scale) {
     blurContext.drawImage(grid, 0, 0, blurred.width, blurred.height);
   }
   return {
-    layers: [atlas, blurred, pixels],
+    blurred,
+    pixels,
     coverage: gridContext.getImageData(0, 0, grid.width / 2, grid.height),
   };
 }
@@ -95,157 +105,58 @@ function wrap(value, period) {
   return ((value % period) + period) % period;
 }
 
-function smoothstep(value) {
-  const t = Math.max(0, Math.min(1, value));
-  return t * t * (3 - 2 * t);
-}
-
-function falloff(distance, peak, edge) {
-  return smoothstep((edge - distance) / (edge - peak));
-}
-
-function mapRefraction(width, height, radius, radiusY, letterHeight, scale) {
-  const center = width / 2;
-  const reach = 2.55;
-  // Keep the affected band within the central 40% of the visible lettering stage.
-  const lensRadius = Math.min(radius, (width * 0.2) / reach);
-  const lensRadiusY = radiusY * (lensRadius / radius);
-  const start = Math.floor(center - reach * lensRadius);
-  const limit = Math.ceil(center + reach * lensRadius);
-  const unwarped = new Path2D();
-  unwarped.rect(0, 0, start, height);
-  unwarped.rect(limit, 0, width - limit, height);
-
-  const strips = [];
-  const step = Math.max(1, Math.round(2 * scale));
-  const sample = (offset) => {
-    const distance = Math.abs(offset) / lensRadius;
-    const pull = smoothstep(distance / 1.06) * falloff(distance, 1.06, 2.4);
-    return center + offset - Math.sign(offset) * lensRadius * 0.24 * pull;
-  };
-  const bend = (offset) => {
-    const distance = Math.abs(offset) / lensRadius;
-    const peak = offset < 0 ? 1.36 : 1.13;
-    const lift = offset < 0 ? -0.23 : 0.18;
-    return lensRadiusY * lift * smoothstep(distance / peak) * falloff(distance, peak, 2.48);
-  };
-
-  let sampleX = sample(start - center);
-  let shift = bend(start - center);
-  for (let x = start; x < limit; x += step) {
-    const end = Math.min(limit, x + step);
-    const distance = Math.abs((x + end) / 2 - center) / lensRadius;
-    const nextSample = sample(end - center);
-    const nextShift = bend(end - center);
-    const stretchWeight = smoothstep((distance - 0.29) / 0.77) * falloff(distance, 1.06, 2.48);
-    const stretch = 1 + rimStretch * stretchWeight;
-    const nearRim = smoothstep(distance / 0.88);
-    const pixels = 0.75 * falloff(distance, 0.42, 1.55);
-    const blur = (1 - pixels) * (0.42 + 0.24 * nearRim) * falloff(distance, 1.12, reach);
-
-    strips.push({
-      x,
-      width: end - x,
-      sampleX,
-      sampleWidth: nextSample - sampleX,
-      y: (height - letterHeight * stretch) / 2 + shift,
-      slope: (nextShift - shift) / (end - x),
-      stretch,
-      mix: [1 - blur - pixels, blur, pixels],
-    });
-    sampleX = nextSample;
-    shift = nextShift;
+// Cache a low-resolution ink density profile so the light reacts to passing strokes
+// without sampling the animated canvas or reading back pixels every frame.
+function measureInk({ data, width, height }, period) {
+  const columns = new Float32Array(width);
+  for (let i = 0; i < data.length / 4; i++) {
+    columns[i % width] += data[i * 4 + 3] / (255 * height);
   }
-  return { unwarped, strips };
+  return (position) => {
+    const x = wrap((position * width) / period - 0.5, width);
+    const i = Math.floor(x);
+    const t = x - i;
+    return smoothstep((columns[i] * (1 - t) + columns[(i + 1) % width] * t) * 2.6);
+  };
 }
 
-function drawWordmark(context, width, height, { layers, period, inkOpacity, refraction }, origin) {
-  const [atlas] = layers;
-  const left = wrap(origin, period) - period;
-  const y = (height - atlas.height) / 2;
-
-  context.globalAlpha = inkOpacity;
-  context.save();
-  context.clip(refraction.unwarped);
-  for (let x = left; x < width; x += atlas.width) context.drawImage(atlas, x, y);
-  context.restore();
-
-  // Shear each sample along the curve so adjacent strips trace the same flowing baseline.
-  for (const strip of refraction.strips) {
-    const sampleX = wrap(strip.sampleX - origin, period);
-    context.setTransform(1, strip.slope, 0, strip.stretch, strip.x, strip.y);
-    for (let layer = 0; layer < layers.length; layer++) {
-      const opacity = strip.mix[layer];
-      if (opacity < 0.01) continue;
-      context.globalAlpha = inkOpacity * opacity;
-      context.drawImage(
-        layers[layer],
-        sampleX,
-        0,
-        strip.sampleWidth,
-        atlas.height,
-        0,
-        0,
-        strip.width,
-        atlas.height,
-      );
-    }
+function crystalClip(width, height, radius) {
+  const outline = new Path2D();
+  for (const [x, y] of outlineVertices) {
+    outline.lineTo(width / 2 + x * radius, height / 2 + y * radius);
   }
-  context.resetTransform();
-  context.globalAlpha = 1;
+  outline.closePath();
+  return outline;
 }
 
-function mapLightSamples(
-  context,
-  outline,
-  width,
-  height,
-  { radius, radiusY, refraction, layers, coverage },
-) {
+// Use the same inverse map for the reflected light and the visible letter.
+function mapLightSamples(context, outline, flow, radius, atlasHeight, coverage) {
+  const { width, height } = context.canvas;
   const center = originiumSize / 2;
-  const step = originiumSize / 15;
+  const step = originiumSize / 17;
   const samples = [];
-  const atlasHeight = layers[0].height;
-  const letterTop = (height - atlasHeight) / 2;
-
-  // Match the inverse of the lettering shear once per layout, in the crystal's SVG coordinates.
   for (let x = step / 2; x < originiumSize; x += step) {
-    const localX = (x - center) / center;
-    const destinationX = width / 2 + localX * radius;
-    const strip = refraction.strips.find(
-      ({ x, width }) => destinationX >= x && destinationX < x + width,
-    );
-    let sourceX = destinationX;
-    let top = letterTop;
-    const stretch = strip?.stretch ?? 1;
-    if (strip) {
-      const offset = destinationX - strip.x;
-      sourceX = strip.sampleX + (offset * strip.sampleWidth) / strip.width;
-      top = strip.y + offset * strip.slope;
-    }
-
+    const dx = ((x - center) / center) * radius;
+    if (Math.abs(dx) >= flow.throat) continue;
     for (let y = step / 2; y < originiumSize; y += step) {
-      const localY = (y - center) / center;
-      if (!context.isPointInPath(outline, localX, localY)) continue;
-      const destinationY = height / 2 + localY * radiusY;
-      const sourceY = (destinationY - top) / stretch;
-      const row = Math.floor((sourceY / atlasHeight) * coverage.height);
-      samples.push({ x, y, sourceX, row });
+      const dy = ((y - center) / center) * radius;
+      if (!context.isPointInPath(outline, width / 2 + dx, height / 2 + dy)) continue;
+      const { sourceX, sourceY } = flow.inside(dx, dy);
+      const row = Math.floor((0.5 + sourceY / atlasHeight) * coverage.height);
+      if (row >= 0 && row < coverage.height) samples.push({ x, y, sourceX, row });
     }
   }
-
   return samples;
 }
 
-function measureOverlapLight({ coverage, lightSamples, period }, origin) {
-  const { data, width, height } = coverage;
+function measureOverlapLight({ coverage, lightSamples, period }, position) {
+  const { data, width } = coverage;
   let totalInk = 0;
   let weightedX = 0;
   let weightedY = 0;
   let weightedDistance = 0;
   for (const { x, y, sourceX, row } of lightSamples) {
-    if (row < 0 || row >= height) continue;
-    const column = wrap(((sourceX - origin) * width) / period, width);
+    const column = wrap(((sourceX + position) * width) / period - 0.5, width);
     const left = Math.floor(column);
     const right = (left + 1) % width;
     const rowStart = row * width;
@@ -259,124 +170,470 @@ function measureOverlapLight({ coverage, lightSamples, period }, origin) {
   }
 
   if (!totalInk) return null;
-  const opacity = reflectionPeak * smoothstep((totalInk / lightSamples.length - 0.025) / 0.3);
-  if (!opacity) return null;
+  const strength = smoothstep((totalInk / lightSamples.length - 0.025) / 0.3);
+  if (!strength) return null;
 
   const x = weightedX / totalInk;
   const y = weightedY / totalInk;
   const spread = Math.sqrt(Math.max(0, weightedDistance / totalInk - x * x - y * y));
-  const center = originiumSize / 2;
-  // Let a crossing through the center reach the rim, without forcing its bright spot to one side.
-  const radius = Math.max(25 + 1.25 * spread, 73 - Math.hypot(x - center, y - center));
-  return { x, y, radius, opacity };
+  return { x, y, spread, strength };
 }
 
-function originiumLightLevels(previous, target, frameTime, elapsed) {
-  const responseTime = target > previous ? 130 : 180;
-  const next = target + (previous - target) * Math.exp(-frameTime / responseTime);
-  const presence = target === 0 && next < 0.012 ? 0 : next;
-  const breathPhase = (elapsed % breathPeriod) / breathPeriod;
-  const pulse = 0.32 + 0.68 * ((1 - Math.cos(breathPhase * 2 * Math.PI)) / 2);
-  const exposure = presence * pulse;
-  const { rimOpacity, arcOpacity, arcSpread } = originiumIdleLighting;
+function mapLettering(width, height, atlas, flow) {
+  const center = width / 2;
+  const start = Math.floor(center - flow.edge);
+  const end = width - start;
 
-  return {
-    presence,
-    pulse,
-    exposure,
-    rimOpacity: rimOpacity + (1 - rimOpacity) * exposure,
-    arcOpacity: arcOpacity + (1 - arcOpacity) * exposure,
-    arcSpread: arcSpread + (1.22 - arcSpread) * presence,
-  };
-}
-
-function createOutline() {
-  const path = new Path2D();
-  path.moveTo(...outlineVertices[0]);
-  for (const vertex of outlineVertices.slice(1)) path.lineTo(...vertex);
-  path.closePath();
-  return path;
-}
-
-function makeOverlapMask(outline, radius, radiusY, scale) {
-  const mask = surface(Math.ceil(radius * 2), Math.ceil(radiusY * 2));
-  const context = mask.getContext('2d');
-  context.translate(mask.width / 2, mask.height / 2);
-  context.scale(radius, radiusY);
-  context.clip(outline);
-  if ('filter' in context) {
-    context.filter = `blur(${2 * scale}px)`;
-    context.scale(0.96, 0.96);
+  // One physical pixel per column keeps the two edges of each converging stroke smooth.
+  const strips = [];
+  for (let x = start; x < end; x++) {
+    const offset = x + 0.5 - center;
+    const distance = Math.abs(offset);
+    if (distance < flow.throat) continue;
+    const { sample, height: stretch, opacity, streak, gain, pixels, blur } = flow.at(distance);
+    const stripHeight = atlas.height * stretch;
+    const side = Math.sign(offset);
+    strips.push({
+      x,
+      source: side * sample - 0.5,
+      top: (height - stripHeight) / 2 + flow.centerAt(offset),
+      height: stripHeight,
+      opacity,
+      gain,
+      mix: [1 - blur - pixels, blur, pixels, streak],
+    });
   }
-  context.globalAlpha = 0.35;
-  context.fill(outline);
-  return mask;
+  return { margin: start, strips };
 }
 
-function unitTangent([x, y], [nextX, nextY]) {
-  const dx = nextX - x;
-  const dy = nextY - y;
-  const length = Math.hypot(dx, dy);
-  return [dx / length, dy / length];
+function drawWordmark(context, scene, position, glow) {
+  const { width, height } = context.canvas;
+  const { layers, period, inkOpacity, margin, strips, heat, flow } = scene;
+  const [atlas] = layers;
+  context.globalAlpha = inkOpacity;
+  const top = (height - atlas.height) / 2;
+  for (const side of [-1, 1]) {
+    const x = side < 0 ? 0 : width - margin;
+    const sample = wrap(position + x - width / 2 + side * flow.pull, period);
+    context.drawImage(atlas, sample, 0, margin, atlas.height, x, top, margin, atlas.height);
+  }
+
+  // Add the weighted layers so crossfading to pixel blocks doesn't dim the ink.
+  context.globalCompositeOperation = 'lighter';
+  const boost = (1 - inkOpacity) * (0.78 + 0.22 * glow);
+  for (const strip of strips) {
+    const sample = wrap(strip.source + position, period);
+    const opacity = (inkOpacity + boost * strip.gain) * strip.opacity;
+    for (let i = 0; i < layers.length; i++) {
+      if (strip.mix[i] < 0.01) continue;
+      context.globalAlpha = opacity * strip.mix[i];
+      context.drawImage(layers[i], sample, 0, 1, atlas.height, strip.x, strip.top, 1, strip.height);
+    }
+  }
+  context.globalAlpha = 1;
+  context.globalCompositeOperation = 'source-atop';
+  context.fillStyle = heat;
+  context.fillRect(width / 2 - flow.edge, 0, flow.edge * 2, height);
+  context.globalCompositeOperation = 'source-over';
+  drawLens(context, scene.lens, period, position, inkOpacity + boost);
 }
 
-function facetRay(indices, side, separation) {
-  const [first, next, previous, exit] = indices.map((index) =>
-    outlineVertices[index].map((coordinate) => coordinate * originiumRimScale),
-  );
-  const entryTangent = unitTangent(first, next);
-  const exitTangent = unitTangent(previous, exit);
-  const entryFraction = side > 0 ? 0.14 : 0.44;
-  const entry = first.map(
-    (coordinate, axis) => coordinate + (next[axis] - coordinate) * entryFraction,
-  );
-  const entryHandle = side > 0 ? 0.42 : 0.28;
-  const incomingY = -side * (0.028 + separation * 0.48);
-  const outgoingY = side * (-0.055 - separation * 0.65);
+function alphaMask(context) {
+  const { width, height } = context.canvas;
+  const { data } = context.getImageData(0, 0, width, height);
+  const ink = new Uint8Array(width * height);
+  for (let i = 0; i < ink.length; i++) ink[i] = data[i * 4 + 3];
+  return ink;
+}
+
+// Match the material at the two seams and reuse the blurred lettering for
+// the deeper parts of the lens. Read both textures only on rebuild.
+function lensInk([atlas, blurred, pixels], seam) {
+  const { width, height } = atlas;
+  const copy = surface(width, height).getContext('2d');
+  copy.globalCompositeOperation = 'lighter';
+  copy.globalAlpha = 1 - seam.pixels - seam.blur;
+  copy.drawImage(atlas, 0, 0);
+  copy.globalAlpha = seam.pixels;
+  copy.drawImage(pixels, 0, 0);
+  copy.globalAlpha = seam.blur;
+  copy.drawImage(blurred, 0, 0);
+  return { ink: alphaMask(copy), softInk: alphaMask(blurred.getContext('2d')) };
+}
+
+function makeLens(width, height, layers, flow, radius, color, palette) {
+  const [atlas] = layers;
+  const seam = flow.at(flow.throat);
+  const left = Math.round(width / 2 - flow.throat);
+  const top = Math.floor(height / 2 - radius);
+  const lens = surface(width - 2 * left, height - 2 * top);
+  const ctx = lens.getContext('2d');
+  const tint = ctx.createLinearGradient(0, 0, lens.width, 0);
+  tint.addColorStop(0, palette.outflow);
+  tint.addColorStop(0.41, color);
+  tint.addColorStop(0.59, color);
+  tint.addColorStop(1, palette.infall);
+  ctx.fillStyle = tint;
+  ctx.fillRect(0, 0, lens.width, lens.height);
+  const frame = ctx.getImageData(0, 0, lens.width, lens.height);
+  const index = new Float32Array(lens.width * lens.height);
+  const gain = new Float32Array(index.length);
+  const defocus = new Float32Array(index.length);
+  const verticalMix = new Float32Array(index.length);
+  const pitch = radius * 0.076;
+  const previousY = new Float32Array(lens.width);
+  for (let y = 0; y < lens.height; y++) {
+    for (let x = 0; x < lens.width; x++) {
+      const dx = x + 0.5 - lens.width / 2;
+      const dy = y + 0.5 - lens.height / 2;
+      const { sourceX, sourceY, defocus: blur, transmission } = flow.inside(dx, dy);
+      const sy = atlas.height / 2 + sourceY - 0.5;
+      const row = Math.floor(sy);
+      const i = y * lens.width + x;
+      frame.data[i * 4 + 3] = 0;
+      if (row < 0 || row >= atlas.height - 1) continue;
+      index[i] = row * atlas.width + sourceX - 0.5;
+      verticalMix[i] = sy - row;
+      defocus[i] = blur;
+      // Refract the scanlines too. Fade them where a cycle would occupy
+      // fewer than two pixels, especially near the focus on small screens.
+      const frequency = Math.abs(sourceY - previousY[x]) / pitch;
+      previousY[x] = sourceY;
+      const contrast = 0.24 * (1 - smoothstep((frequency - 0.28) / 0.22));
+      const lines = 0.92 + contrast * Math.cos((2 * Math.PI * sourceY) / pitch);
+      const lip = smoothstep((Math.abs(dx) / flow.throat - 0.76) / 0.24);
+      gain[i] =
+        seam.opacity *
+        transmission *
+        (lines * (1 - lip) + lip) *
+        (1 - smoothstep((Math.abs(dy) / radius - 0.8) / 0.2));
+    }
+  }
+  return { left, top, ctx, frame, index, gain, defocus, verticalMix, ...lensInk(layers, seam) };
+}
+
+function sampleInk(ink, j, k, tx, ty) {
+  const upper = ink[j] + (ink[j + 1] - ink[j]) * tx;
+  const lower = ink[k] + (ink[k + 1] - ink[k]) * tx;
+  return upper + (lower - upper) * ty;
+}
+
+function drawLens(context, lens, period, position, opacity) {
+  const { left, top, ctx, frame, index, gain, defocus, verticalMix, ink, softInk } = lens;
+  // Keep the whole aperture within the two copies of the scrolling texture.
+  const offset = wrap(position - period / 2, period) + period / 2;
+  const stride = 2 * period;
+  const { data } = frame;
+  for (let i = 0; i < index.length; i++) {
+    if (!gain[i]) continue;
+    const x = index[i] + offset;
+    const j = Math.floor(x);
+    const k = j + stride;
+    const sharp = sampleInk(ink, j, k, x - j, verticalMix[i]);
+    const soft = sampleInk(softInk, j, k, x - j, verticalMix[i]);
+    data[i * 4 + 3] = (sharp + (soft - sharp) * defocus[i]) * gain[i] * opacity;
+  }
+  ctx.putImageData(frame, 0, 0);
+  context.drawImage(ctx.canvas, left, top);
+}
+
+// Smear only along the direction of travel. The same sample fans back out on exit.
+function makeStreaks(atlas, radius) {
+  const streaks = surface(atlas.width, atlas.height);
+  const context = streaks.getContext('2d');
+  for (let i = -10; i <= 10; i++) {
+    context.globalAlpha = (1 - Math.abs(i) / 11) * 0.16;
+    context.drawImage(atlas, i * radius * 0.033, 0);
+  }
+  return streaks;
+}
+
+function heatGradient(context, flow, { infall, outflow }) {
+  const center = context.canvas.width / 2;
+  const gradient = context.createLinearGradient(center - flow.edge, 0, center + flow.edge, 0);
+  const lip = (1 - flow.throat / flow.edge) / 2;
+  gradient.addColorStop(0, outflow + '00');
+  gradient.addColorStop(lip * 0.35, outflow + '12');
+  gradient.addColorStop(lip * 0.8, outflow);
+  gradient.addColorStop(1 - lip * 0.8, infall);
+  gradient.addColorStop(1 - lip * 0.35, infall + '12');
+  gradient.addColorStop(1, infall + '00');
+  return gradient;
+}
+
+// Bake the soft edge into the stamp. Blurring after masking would spill
+// the highlight back into gaps between strokes.
+function makeContactLight(width, height, radius, palette, flow) {
+  const disk = makeDisk(radius, palette);
+  // Integer crop coordinates keep the mask aligned even at fractional DPR.
+  const left = Math.floor((width - disk.width) / 2);
+  const top = Math.floor((height - disk.height) / 2);
+  const stamp = surface(width - 2 * left, height - 2 * top);
+  const ctx = stamp.getContext('2d');
+  // Inside the crystal the light only catches the ink. No line spans the
+  // empty aperture when the title has passed.
+  ctx.save();
+  ctx.translate(stamp.width / 2, stamp.height / 2);
+  ctx.scale(radius, radius);
+  ctx.strokeStyle = palette.highlight;
+  ctx.globalAlpha = 0.68;
+  ctx.lineWidth = Math.max(1 / radius, 0.014);
+  ctx.beginPath();
+  for (let i = -48; i <= 48; i++) ctx.lineTo(i / 50, diskHeight(i / 50));
+  ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = palette.highlight;
+  ctx.lineWidth = Math.max(1.5, radius * 0.025);
+  ctx.shadowColor = palette.highlight;
+  ctx.shadowBlur = radius * 0.06;
+  ctx.stroke(crystalClip(stamp.width, stamp.height, radius));
+  ctx.restore();
+
+  // Preserve the original rim response, including its shadow. The rays
+  // get the full range before the two layers share a single ink mask.
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.globalAlpha = rimPeakGain;
+  ctx.fillRect(0, 0, stamp.width, stamp.height);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  ctx.drawImage(disk, (stamp.width - disk.width) / 2, (stamp.height - disk.height) / 2);
+  const contact = surface(stamp.width, stamp.height).getContext('2d');
+  const upper = makeUpperLight(stamp.width, stamp.height, radius, palette, flow);
+  return { stamp, contact, upper, left, top };
+}
+
+// Follow the upper facets exactly and bend into the two escaping rays.
+// Match the rotating arc's core and two soft falloffs in SVG viewBox units.
+function makeUpperLight(width, height, radius, palette, flow) {
+  const layer = surface(width, height);
+  const ctx = layer.getContext('2d');
+  const unit = (radius * 2) / originiumSize;
   const path = new Path2D();
+  const left = createDiskRay(-1);
+  const right = createDiskRay(1);
+  for (let i = 48; i >= 0; i--) {
+    const { x, y } = left(i / 48);
+    path.lineTo(x, y);
+  }
+  for (const [x, y] of upperRim) path.lineTo(x, y);
+  for (let i = 0; i <= 48; i++) {
+    const { x, y } = right(i / 48);
+    path.lineTo(x, y);
+  }
+  ctx.translate(width / 2, height / 2);
+  ctx.scale(radius, radius);
+  ctx.lineJoin = 'round';
+  const tint = ctx.createLinearGradient(-diskRadius, 0, diskRadius, 0);
+  tint.addColorStop(0, palette.outflow + '00');
+  tint.addColorStop(0.22, palette.outflow);
+  tint.addColorStop(0.5, palette.ambient);
+  tint.addColorStop(0.78, palette.infall);
+  tint.addColorStop(1, palette.infall + '00');
+  ctx.strokeStyle = tint;
+  ctx.globalAlpha = 0.48;
+  ctx.lineWidth = (4.6 * unit) / radius;
+  if ('filter' in ctx) {
+    for (const blur of [4.55, 1.3]) {
+      ctx.filter = `blur(${blur * unit}px)`;
+      ctx.stroke(path);
+    }
+    ctx.filter = 'none';
+  }
+  ctx.globalAlpha = 0.63;
+  ctx.lineWidth = Math.max(1.25, 1.6 * unit) / radius;
+  ctx.stroke(path);
 
-  // Meet the straight portions of the first facets so the incoming rays split without crossing.
-  path.moveTo(-3.55, incomingY);
-  path.bezierCurveTo(
-    -2.15,
-    incomingY,
-    entry[0] - entryTangent[0] * entryHandle,
-    entry[1] - entryTangent[1] * entryHandle,
-    ...entry,
+  // The arc is above the letters, so the ordinary 2D ink mask cannot
+  // reach it. Project each column independently, never the whole word.
+  const profile = surface(160, 1).getContext('2d');
+  const row = profile.createImageData(profile.canvas.width, 1);
+  const columns = Array.from({ length: row.width }, (_, i) =>
+    reflectedColumn(flow, ((i + 0.5) / row.width - 0.5) * width),
   );
-  path.moveTo(...exit);
-  path.bezierCurveTo(
-    exit[0] + exitTangent[0] * 0.57,
-    exit[1] + exitTangent[1] * 0.57,
-    2.06,
-    outgoingY,
-    3.55,
-    outgoingY,
-  );
-  return path;
+  const samples = new Float32Array(columns.length + 10);
+  return { layer, columns, samples, profile, row };
 }
 
-function drawLensRays(context, width, height, { radius, radiusY, glow }, rays, exposure) {
-  if (!exposure) return;
+function drawUpperLight(context, { contactLight, ink }, position, strength) {
+  if (!strength) return;
+  const { contact, upper, left, top } = contactLight;
+  const { layer, columns, samples, profile, row } = upper;
+  // Filter along the light path only. Five samples of falloff on either
+  // side soften the compressed strokes without lighting the opposite side.
+  for (let i = 0; i < columns.length; i++) samples[i + 5] = ink(position + columns[i]);
+  for (let i = 0; i < columns.length; i++) {
+    let sum = 0;
+    for (let k = -5; k <= 5; k++) sum += samples[i + 5 + k] * (6 - Math.abs(k));
+    row.data[i * 4 + 3] = 255 * smoothstep((sum / 36 - 0.025) * 1.25);
+  }
+  profile.putImageData(row, 0, 0);
+  contact.globalCompositeOperation = 'copy';
+  contact.drawImage(layer, 0, 0);
+  contact.globalCompositeOperation = 'destination-in';
+  contact.drawImage(profile.canvas, 0, 0, layer.width, layer.height);
+  context.save();
+  context.globalAlpha = 0.68 * smoothstep(strength * 2.5);
+  context.drawImage(contact.canvas, left, top);
+  context.restore();
+}
+
+function drawContactLight(context, { stamp, contact, left, top }) {
+  const { width, height } = stamp;
+  contact.globalCompositeOperation = 'copy';
+  contact.drawImage(stamp, 0, 0);
+  contact.globalCompositeOperation = 'destination-in';
+  contact.drawImage(context.canvas, left, top, width, height, 0, 0, width, height);
+  context.save();
+  // Canvas alpha stops at 1. Reuse the masked image for the extra gain so
+  // the rays stay brighter than the rim and the gaps stay transparent.
+  context.globalCompositeOperation = 'lighter';
+  context.drawImage(contact.canvas, left, top);
+  context.globalAlpha = 0.18;
+  context.drawImage(contact.canvas, left, top);
+  context.restore();
+}
+
+// Bake both the white filaments and their coloured bloom into one stamp.
+// The whole stamp goes through the ink mask, including the blurred edges.
+function makeDisk(radius, { infall, outflow, highlight, ambient }) {
+  const width = 2 * Math.ceil(radius * (diskRadius + 0.12));
+  const height = 2 * Math.ceil(radius * 1.18);
+  const disk = surface(width, height);
+  const ctx = disk.getContext('2d');
+
+  ctx.save();
+  ctx.translate(width / 2, height / 2);
+  ctx.scale(radius, radius);
+  ctx.strokeStyle = highlight;
+  for (const side of [-1, 1]) {
+    for (let i = -14; i <= 14; i++) {
+      const lane = i / 7;
+      const ray = createDiskRay(side, lane);
+      ctx.beginPath();
+      for (let j = 0; j <= 48; j++) {
+        const { x, y } = ray(j / 48);
+        ctx.lineTo(x, y);
+      }
+      const bright = i % 5 === 0;
+      ctx.lineWidth = bright ? Math.max(1.15 / radius, 0.014) : Math.max(0.55 / radius, 0.006);
+      ctx.globalAlpha = (bright ? 1 : 0.12) * Math.exp(-0.5 * Math.abs(lane));
+      ctx.stroke();
+    }
+  }
+
+  // Attenuate the combined light, not each ray. Even where many rays
+  // converge at the edge, the disk dissolves into the lettering.
+  const wings = ctx.createLinearGradient(-diskRadius, 0, diskRadius, 0);
+  wings.addColorStop(0, highlight + '00');
+  wings.addColorStop(0.24, highlight);
+  wings.addColorStop(0.76, highlight);
+  wings.addColorStop(1, highlight + '00');
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.fillStyle = wings;
+  ctx.fillRect(-diskRadius, -1.5, 2 * diskRadius, 3);
+  ctx.restore();
+
+  const bloom = surface(width, height);
+  const soft = bloom.getContext('2d');
+  soft.drawImage(disk, 0, 0);
+  if ('filter' in soft) {
+    soft.globalCompositeOperation = 'destination-over';
+    soft.globalAlpha = 0.62;
+    for (const blur of [0.055, 0.1]) {
+      soft.filter = `blur(${radius * blur}px)`;
+      soft.drawImage(disk, 0, 0);
+    }
+    soft.filter = 'none';
+    soft.globalAlpha = 1;
+  }
+  const tint = soft.createLinearGradient(0, 0, width, 0);
+  tint.addColorStop(0.3, outflow);
+  tint.addColorStop(0.5, ambient);
+  tint.addColorStop(0.7, infall);
+  soft.globalCompositeOperation = 'source-in';
+  soft.fillStyle = tint;
+  soft.fillRect(0, 0, width, height);
+
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.drawImage(bloom, 0, 0);
+  return disk;
+}
+
+// Fixed seeds keep the trails stable across resizes and theme changes.
+function makeTrails(radius) {
+  const count = Math.round(Math.min(128, radius * 1.05));
+  return Array.from({ length: count }, (_, i) => {
+    const lane = Math.sin(i * 317.4) * (0.15 + 1.9 * ((i * 0.733) % 1));
+    return {
+      phase: (i * 0.618034) % 1,
+      lane,
+      ray: i % 3 === 0 ? createDiskRay(i % 2 ? 1 : -1, lane) : null,
+      speed: 0.00022 + 0.00024 * ((i * 0.343) % 1),
+      length: 0.006 + 0.085 * ((i * 0.76) % 1) ** 3,
+      width: Math.max(0.75 / radius, 0.004 + (i % 5) * 0.002),
+    };
+  });
+}
+
+function drawFlow(context, scene, elapsed, incoming, outgoing, glow) {
+  const { width, height } = context.canvas;
+  const { radius, palette, trails, flow } = scene;
+  const { infall, outflow, highlight } = palette;
   context.save();
   context.translate(width / 2, height / 2);
-  context.scale(radius, radiusY);
+  context.scale(radius, radius);
   context.lineCap = 'round';
+  // Neither the moving rays nor the fragments may add ink in a gap.
+  context.globalCompositeOperation = 'source-atop';
 
-  const taper = context.createLinearGradient(-3.55, 0, 3.55, 0);
-  taper.addColorStop(0, glow + '00');
-  taper.addColorStop(0.25, glow + '30');
-  taper.addColorStop(0.39, glow + '16');
-  taper.addColorStop(0.61, glow + '16');
-  taper.addColorStop(0.74, glow + '30');
-  taper.addColorStop(1, glow + '00');
-  context.strokeStyle = taper;
-  context.shadowColor = glow;
-  context.shadowBlur = radius * 0.026;
-  context.lineWidth = Math.max(0.0072, 0.65 / radius);
-  for (const { path, weight } of rays) {
-    context.globalAlpha = weight * exposure;
-    context.stroke(path);
+  for (let i = 0; i < trails.length; i++) {
+    const { phase, lane, ray, speed, length, width } = trails[i];
+    const t = (phase + elapsed * speed) % 1;
+    context.beginPath();
+    if (ray) {
+      // Fall in on the right and escape on the left with the title.
+      const fade = smoothstep(t / 0.3) * smoothstep((1 - t) / 0.18);
+      context.lineWidth = Math.max(0.85 / radius, width * 1.2);
+      let head, point;
+      for (let j = 0; j <= 10; j++) {
+        const u = Math.max(0, t - ((0.04 + length * 1.6) * j) / 10);
+        point = ray(i % 2 ? 1 - u : u);
+        if (j === 0) head = point;
+        context.lineTo(point.x, point.y);
+      }
+      const tail = context.createLinearGradient(head.x, head.y, point.x, point.y);
+      tail.addColorStop(0, highlight + '00');
+      tail.addColorStop(0.16, highlight);
+      tail.addColorStop(1, highlight + '00');
+      context.globalAlpha = fade;
+      context.strokeStyle = tail;
+      context.stroke();
+      continue;
+    }
+
+    // Scatter fragments along the same pinched baseline as the letter they leave.
+    const side = i % 2 ? 1 : -1;
+    const travel = side > 0 ? t : 1 - t;
+    const distance = flow.edge - (flow.edge - flow.throat) * (0.3 * travel + 0.7 * travel ** 2);
+    const next = Math.min(flow.edge, distance + length * radius);
+    context.lineWidth = width;
+    context.moveTo(
+      (side * distance) / radius,
+      flow.centerAt(side * distance) / radius + lane * flow.at(distance).height * 0.47,
+    );
+    context.lineTo(
+      (side * next) / radius,
+      flow.centerAt(side * next) / radius + lane * flow.at(next).height * 0.47,
+    );
+    const fade = smoothstep(t * 5) * smoothstep((1 - t) * 5);
+    const strength = side > 0 ? incoming : outgoing;
+    const alpha = glow * fade * (0.4 + strength * 0.6);
+    context.globalAlpha = alpha;
+    context.strokeStyle = i % 4 === 0 ? highlight : side > 0 ? infall : outflow;
+    context.stroke();
   }
   context.restore();
 }
@@ -384,81 +641,59 @@ function drawLensRays(context, width, height, { radius, radiusY, glow }, rays, e
 export function initWordmarkMotion(masthead) {
   const canvas = masthead.querySelector('.wordmarkScene');
   const context = canvas.getContext('2d');
-  const lettering = surface(1, 1);
-  const letteringContext = lettering.getContext('2d');
-  if (!context || !letteringContext) return;
+  if (!context) return;
 
   const title = masthead.querySelector('.wordmarkTitle');
   const crystal = masthead.querySelector('.heroOriginium');
   const light = crystal.querySelector('[data-originium-light]');
+  const core = crystal.querySelector('[data-originium-core]');
   const rimBase = crystal.querySelector('.originiumRimBase');
-  const rimArc = crystal.querySelector('.originiumRimArc');
   const engravings = crystal.querySelector('[data-originium-engravings]');
   const reflection = crystal.querySelector('[data-originium-reflection]');
-  const reflectionStrength = crystal.querySelector('[data-originium-reflection-strength]');
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   const wordmark = (canvas.dataset.wordmark ?? title.textContent.trim()).toUpperCase();
-  const outline = createOutline();
-  const crown = [9, 10, 1, 2];
-  const base = [8, 7, 5, 4];
-  const rays = [
-    { path: facetRay(crown, 1, 0.05), weight: 0.67 },
-    { path: facetRay(crown, 1, 0.18), weight: 0.32 },
-    { path: facetRay(base, -1, 0.05), weight: 0.54 },
-    { path: facetRay(base, -1, 0.16), weight: 0.27 },
-  ];
   let scene;
   let visible = false;
   let elapsed = 0;
   let frameId = 0;
   let lastTime = 0;
   let presence = 0;
+  let incoming = 0;
+  let outgoing = 0;
 
-  function paintOriginiumLight(lighting, phase, reflectedOpacity) {
-    light.setAttribute('gradientTransform', originiumLightTransform(phase, lighting.arcSpread));
-    rimBase.setAttribute('opacity', String(lighting.rimOpacity));
-    rimArc.setAttribute('opacity', String(lighting.arcOpacity));
-    engravings.setAttribute('opacity', String(lighting.exposure));
-    reflectionStrength.setAttribute('opacity', String(reflectedOpacity));
+  function paintOriginiumLight(lighting, phase, overlap) {
+    // The arc keeps orbiting even when the text covers both edges.
+    light.setAttribute('gradientTransform', originiumLightTransform(phase, wordmarkArcSpread));
+    rimBase.setAttribute('opacity', String(lighting.engravingOpacity));
+    core.setAttribute('opacity', String(lighting.presence));
+    engravings.setAttribute('opacity', String(lighting.facetGlow));
+    if (overlap) {
+      const { x, y, spread } = overlap;
+      const { rx, ry } = facetReflection(spread);
+      reflection.setAttribute(
+        'gradientTransform',
+        `translate(${x} ${y}) ${reflectionRotation} scale(${rx} ${ry})`,
+      );
+    }
   }
 
   function draw(frameTime = 0) {
     const { width, height } = canvas;
-    const { overlapMask, period } = scene;
-    const wordmarkPhase = (elapsed % wordmarkPeriod) / wordmarkPeriod;
-    const origin = width / 2 - period * (0.5 + wordmarkPhase);
-    const overlap = measureOverlapLight(scene, origin);
-    const overlapOpacity = overlap?.opacity ?? 0;
-    const lighting = originiumLightLevels(
-      presence,
-      overlapOpacity / reflectionPeak,
-      frameTime,
-      elapsed,
-    );
+    const { period, flow, ink } = scene;
+    const phase = (elapsed % wordmarkPeriod) / wordmarkPeriod;
+    const position = period * (0.43 + phase);
+    const overlap = measureOverlapLight(scene, position);
+    const lighting = originiumLightLevels(presence, overlap?.strength ?? 0, frameTime);
     presence = lighting.presence;
-
-    // Attenuate the letters in their own layer so the light can show through the overlap.
-    letteringContext.clearRect(0, 0, width, height);
-    drawWordmark(letteringContext, width, height, scene, origin);
-    letteringContext.globalCompositeOperation = 'destination-out';
-    letteringContext.drawImage(
-      overlapMask,
-      (width - overlapMask.width) / 2,
-      (height - overlapMask.height) / 2,
-    );
-    letteringContext.globalCompositeOperation = 'source-over';
-
+    const response = frameTime ? 1 - Math.exp(-frameTime / 118) : 1;
+    incoming += (ink(position + flow.innerSpan) - incoming) * response;
+    outgoing += (ink(position - flow.innerSpan) - outgoing) * response;
     context.clearRect(0, 0, width, height);
-    drawLensRays(context, width, height, scene, rays, lighting.exposure);
-    context.drawImage(lettering, 0, 0);
-    if (overlap) {
-      reflection.setAttribute(
-        'gradientTransform',
-        `translate(${overlap.x} ${overlap.y}) scale(${overlap.radius})`,
-      );
-    }
-    const reflectedOpacity = Math.min(overlapOpacity, presence * reflectionPeak) * lighting.pulse;
-    paintOriginiumLight(lighting, (elapsed % lensPeriod) / lensPeriod, reflectedOpacity);
+    drawWordmark(context, scene, position, lighting.glow);
+    drawContactLight(context, scene.contactLight);
+    drawFlow(context, scene, elapsed, incoming, outgoing, lighting.glow);
+    drawUpperLight(context, scene, position, lighting.glow);
+    paintOriginiumLight(lighting, (elapsed % lensPeriod) / lensPeriod, overlap);
   }
 
   function tick(time) {
@@ -487,44 +722,54 @@ export function initWordmarkMotion(masthead) {
     const { width, height } = canvas.getBoundingClientRect();
     if (!width || !height) return;
 
-    const scale = Math.min(devicePixelRatio || 1, 1.7, 2100 / width);
+    const scale = Math.min(Math.max(devicePixelRatio || 1, 1.4), 1.7, 2100 / width);
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
-    lettering.width = canvas.width;
-    lettering.height = canvas.height;
     const type = getComputedStyle(title.parentElement);
-    const palette = getComputedStyle(canvas);
-    const glow = palette.getPropertyValue('--lens-glow').trim();
+    const style = getComputedStyle(canvas);
     const diameter = Number.parseFloat(getComputedStyle(crystal).width);
     const radius = (diameter * canvas.width) / (2 * width);
-    const radiusY = (diameter * canvas.height) / (2 * height);
-    const crystalScale = Number.parseFloat(type.getPropertyValue('--originium-scale'));
     const artScale = Number.parseFloat(type.getPropertyValue('--masthead-art-scale'));
-    // Match the ratio to the visible letter height at maximum refraction.
-    const inkHeight = (radiusY * 2) / (crystalScale * (1 + rimStretch));
-    const ink = palette.getPropertyValue('--wordmark-ink').trim();
+    const inkOpacity = Number.parseFloat(style.getPropertyValue('--wordmark-opacity'));
+    const palette = {
+      infall: style.getPropertyValue('--infall').trim(),
+      outflow: style.getPropertyValue('--outflow').trim(),
+      highlight: style.getPropertyValue('--glint').trim(),
+      ambient: style.getPropertyValue('--lens-highlight').trim(),
+    };
+    const color = style.getPropertyValue('--wordmark-ink').trim();
+    const flow = createWordmarkFlow(canvas.width, radius);
     const {
       canvas: atlas,
       period,
       letterSize,
-    } = renderLettering(wordmark, type.fontFamily, inkHeight, ink, canvas.width, artScale);
-    scene = {
-      ...makeLetteringLayers(atlas, period, letterSize, scale),
-      period,
-      inkOpacity: Number.parseFloat(palette.getPropertyValue('--wordmark-opacity')),
+    } = renderLettering(
+      wordmark,
+      type.fontFamily,
       radius,
-      radiusY,
-      refraction: mapRefraction(canvas.width, canvas.height, radius, radiusY, atlas.height, scale),
-      overlapMask: makeOverlapMask(outline, radius, radiusY, scale),
-      glow,
-    };
-    scene.lightSamples = mapLightSamples(
-      letteringContext,
-      outline,
-      canvas.width,
-      canvas.height,
-      scene,
+      color,
+      canvas.width * 0.88 * artScale,
+      flow,
     );
+    const outline = crystalClip(canvas.width, canvas.height, radius);
+    const { pixels, blurred, coverage } = makeLetteringLayers(atlas, period, letterSize, scale);
+    const layers = [atlas, blurred, pixels, makeStreaks(atlas, radius)];
+    scene = {
+      ...mapLettering(canvas.width, canvas.height, atlas, flow),
+      layers,
+      lens: makeLens(canvas.width, canvas.height, layers, flow, radius, color, palette),
+      coverage,
+      lightSamples: mapLightSamples(context, outline, flow, radius, atlas.height, coverage),
+      period,
+      radius,
+      inkOpacity,
+      flow,
+      palette,
+      ink: measureInk(coverage, period),
+      heat: heatGradient(context, flow, palette),
+      contactLight: makeContactLight(canvas.width, canvas.height, radius, palette, flow),
+      trails: makeTrails(radius),
+    };
 
     draw();
     masthead.setAttribute('data-motion-ready', '');
@@ -548,7 +793,7 @@ export function initWordmarkMotion(masthead) {
   motion.addEventListener('change', () => {
     if (!motion.matches) {
       presence = 0;
-      paintOriginiumLight(originiumLightLevels(0, 0, 0, 0), 0, 0);
+      paintOriginiumLight(originiumLightLevels(0, 0, 0), 0, null);
     }
     prepareLettering();
     syncPlayback();

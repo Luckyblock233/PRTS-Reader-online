@@ -334,14 +334,11 @@ const recentOperators = operators
   .homeMasthead h1 {
     --wordmark-height: min(1.61em, 29svh);
     --masthead-art-scale: 0.9;
-    --originium-scale: 1.32;
-    --lens-diameter: calc(
-      var(--wordmark-height) * var(--originium-scale) * var(--masthead-art-scale)
-    );
+    --lens-diameter: min(21vw, calc(var(--wordmark-height) * 1.02));
     position: relative;
     display: grid;
     align-items: end;
-    min-height: max(calc(var(--lens-diameter) * 1.2), clamp(196px, 37svh, 350px));
+    min-height: max(calc(var(--lens-diameter) * 1.4), clamp(196px, 37svh, 350px));
     margin: 0;
     font: 900 clamp(3.3rem, 10vw, 9rem) / 1.04 var(--display-font);
     letter-spacing: 0.08em;
@@ -354,7 +351,13 @@ const recentOperators = operators
     padding-inline: var(--home-gutter);
     font-size: calc(0.54em * var(--masthead-art-scale));
   }
+  .heroOriginium,
   .wordmarkScene {
+    --infall: #d4ed9b;
+    --outflow: #ffda93;
+  }
+  .wordmarkScene {
+    --glint: #fcffe4;
     --wordmark-fade: linear-gradient(
       to right,
       transparent,
@@ -365,14 +368,22 @@ const recentOperators = operators
     );
     position: absolute;
     z-index: 1;
-    inset: 0;
+    inset: -10% 0;
     display: block;
     width: min(100%, 1840px);
-    height: 100%;
+    height: 120%;
     margin-inline: auto;
     visibility: hidden;
     pointer-events: none;
     mask-image: var(--wordmark-fade);
+  }
+  :global(:root[data-theme='light']) .heroOriginium,
+  :global(:root[data-theme='light']) .wordmarkScene {
+    --infall: #526f27;
+    --outflow: #956026;
+  }
+  :global(:root[data-theme='light']) .heroOriginium :global([data-originium-core]) {
+    fill: none;
   }
   .heroOriginium {
     position: absolute;
@@ -381,12 +392,17 @@ const recentOperators = operators
     margin-inline: auto;
     color: var(--wordmark-ink);
     pointer-events: none;
-    transform: translateY(-65%) scale(0.51);
+    transform: translateY(-65%) scale(0.64);
   }
   .heroOriginium :global(svg) {
     display: block;
     width: 100%;
     height: auto;
+  }
+  .heroOriginium :global([data-originium-glow]) {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
   }
   .mastheadCaption {
     display: grid;
@@ -659,7 +675,11 @@ const recentOperators = operators
       visibility: visible;
     }
     .homeMasthead[data-motion-ready] .heroOriginium {
-      transform: translateY(-50%);
+      /* Keep the two SVGs on opposite sides of the wordmark's stacking layer. */
+      inset: 0;
+      height: var(--lens-diameter);
+      margin: auto;
+      transform: none;
     }
     @supports (mask-composite: intersect) {
       :global(:root[data-startup='opening']) .wordmarkScene {
@@ -771,8 +791,7 @@ const recentOperators = operators
       padding-block-end: clamp(28px, 5.5svh, 52px);
     }
     .homeMasthead h1 {
-      --wordmark-height: min(1.84em, 29svh);
-      min-height: max(calc(var(--lens-diameter) * 1.2), clamp(170px, 52vw, 244px));
+      min-height: max(calc(var(--lens-diameter) * 1.4), clamp(170px, 52vw, 244px));
       font-size: clamp(2.75rem, 14.1vw, 5.4rem);
     }
   }
