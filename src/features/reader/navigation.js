@@ -6,7 +6,8 @@ export function showView(view) {
   document.documentElement.dataset.view = view;
   $('readerView').hidden = view !== 'reader';
   $('searchView').hidden = view !== 'search';
-  $('openGlobalSearch').classList.toggle('active', view === 'search');
+  $('readerNav').ariaCurrent = view === 'reader' ? 'page' : null;
+  $('openGlobalSearch').ariaCurrent = view === 'search' ? 'page' : null;
 }
 
 function followsLink(event) {
@@ -27,8 +28,10 @@ export function initReaderNavigation({ read, search, leave }) {
       search();
     } else leave();
   });
-  $('topSearchForm').addEventListener('submit', (event) => {
+  $('openGlobalSearch').addEventListener('click', (event) => {
+    if (!followsLink(event)) return;
     event.preventDefault();
-    search($('topSearchQuery').value.trim());
+    if (document.documentElement.dataset.view === 'search') $('globalQuery').focus();
+    else search();
   });
 }

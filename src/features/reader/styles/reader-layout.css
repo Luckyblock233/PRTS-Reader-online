@@ -1,5 +1,5 @@
 #readerView {
-  --reader-rail-width: clamp(224px, 18vw, 256px);
+  --reader-rail-width: clamp(252px, 19vw, 280px);
   --reader-inset-start: clamp(20px, 3vw, 42px);
   --reader-inset-end: var(--reader-inset-start);
   --reader-text-width: 820px;
@@ -18,6 +18,7 @@
   width: 100%;
   max-width: none;
   height: 100%;
+  overflow-y: auto;
   margin: 0;
   padding: 0 var(--reader-inset-end) 56px var(--reader-inset-start);
   scroll-behavior: auto;
@@ -125,11 +126,6 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-#readerView .readingPosition {
-  border: 0;
-  padding: 0;
-  margin-block: 12px;
-}
 #readerView .notice {
   padding: 8px 10px;
   background: transparent;
@@ -144,15 +140,6 @@
 }
 #readerView .line p {
   max-width: 65ch;
-}
-#readerView .inspector {
-  grid-column: auto;
-  overflow: auto;
-  padding: 20px 16px;
-}
-#readerView .selection {
-  background: transparent;
-  padding: 8px;
 }
 @media (width > 850px) {
   #readerView[data-rail='collapsed'] {
@@ -186,111 +173,10 @@
   }
 }
 /* Quiet scroll areas retain wheel, touch and keyboard scrolling. */
-#readerView main,
-#readerView .inspector {
+#readerView main {
   scrollbar-width: none;
 }
-#readerView main::-webkit-scrollbar,
-#readerView .inspector::-webkit-scrollbar {
+#readerView main::-webkit-scrollbar {
   width: 0;
   height: 0;
-}
-#readerView .inspector {
-  display: none;
-}
-#readerView[data-panel='notes'] .inspector {
-  display: block;
-  position: fixed;
-  top: var(--app-header-height);
-  bottom: var(--reader-bottom-inset);
-  right: 0;
-  width: min(360px, 94vw);
-  height: auto;
-  z-index: 12;
-  overflow: auto;
-  box-shadow: -12px 0 32px #0002;
-  animation: reader-inspector-in var(--archive-slide-time) var(--archive-ease) both;
-}
-@keyframes reader-inspector-in {
-  from {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-#readerView .inspector .panelClose {
-  display: block;
-  margin: 0 0 12px auto;
-}
-.updateHeadingActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-#readerView .notesHeading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-  padding-block-end: 11px;
-  border-bottom: 1px solid var(--line-accent);
-}
-#readerView .notesHeading h2 {
-  margin: 0;
-  font: 730 var(--text-heading) / 1.25 var(--display-font);
-}
-#readerView .notesHeading .panelClose {
-  margin: 0;
-  font-size: var(--text-sm);
-}
-#readerView #notesPane h3 {
-  margin: 12px 0 8px;
-}
-#readerView #selectedQuote {
-  margin: 0;
-  padding: 0 0 0 10px;
-  border-left: 2px solid var(--border);
-  font-size: var(--text-sm);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-#readerView #notesPane .actions {
-  margin-top: 10px;
-  flex-wrap: wrap;
-}
-#readerView .sourceDetails,
-#readerView .savedNotes {
-  border: 0;
-  border-top: 1px solid var(--border);
-  padding: 12px 0 0;
-  margin: 16px 0;
-}
-#readerView .noteTransfer {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 12px;
-}
-#readerView .noteItem {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  gap: 6px 10px;
-  align-items: start;
-  padding: 12px;
-}
-#readerView .noteItem small {
-  grid-column: 2;
-}
-#readerView .noteItem > .uiIcon {
-  margin-top: 2px;
-  color: var(--accent);
-}
-#readerView .noteTransfer > * {
-  margin: 0;
-  font-size: var(--text-sm);
 }

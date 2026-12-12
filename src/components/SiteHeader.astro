@@ -1,73 +1,50 @@
 ---
 import { sitePath } from '../lib/routes.js';
-import { Search, Sun, Moon, BookOpen, Users, Heart, ArrowRight } from '@lucide/astro';
-import SearchField from './ui/SearchField.astro';
+import { Search, Sun, Moon } from '@lucide/astro';
 import BrandMark from './ui/BrandMark.astro';
 interface Props {
   currentPage: 'home' | 'reader' | 'operators' | 'acknowledgements';
+  record?: boolean;
 }
-const { currentPage } = Astro.props;
+const { currentPage, record } = Astro.props;
+const target = record ? '_blank' : undefined;
 const links = [
-  { page: 'reader', id: 'readerNav', label: '阅读', path: 'reader/', icon: BookOpen },
-  { page: 'operators', id: 'operatorNav', label: '干员资料', path: 'operators/', icon: Users },
-  {
-    page: 'acknowledgements',
-    id: 'thanksNav',
-    label: '致谢',
-    path: 'acknowledgements/',
-    icon: Heart,
-  },
+  { page: 'reader', id: 'readerNav', label: '阅读', path: 'reader/' },
+  { page: 'operators', id: 'operatorNav', label: '干员资料', path: 'operators/' },
+  { page: 'acknowledgements', id: 'thanksNav', label: '致谢', path: 'acknowledgements/' },
 ];
 ---
 
 <header class="appHeader">
-  <a class="brand" href={sitePath()} aria-label="泰拉纪事首页">
+  <a class="brand" href={sitePath()} target={target} aria-label="泰拉纪事首页">
     <BrandMark />
     <span>泰拉纪事</span>
   </a>
   <nav class="appNav" aria-label="应用导航">
-    {links.map(({ page, id, label, path, icon: Icon }) => (
-      <a id={id} href={sitePath(path)} aria-current={currentPage === page ? 'page' : undefined}>
-        <Icon class="uiIcon navIcon" />
-        <span>{label}</span>
+    {links.map(({ page, id, label, path }) => (
+      <a
+        id={id}
+        href={sitePath(path)}
+        target={target}
+        aria-current={currentPage === page ? 'page' : undefined}
+      >
+        {label}
       </a>
     ))}
   </nav>
-  {currentPage !== 'home' && (
-    <form
-      id="topSearchForm"
-      class="topSearch"
-      role="search"
-      action={sitePath('reader/')}
-      method="get"
-    >
-      <SearchField
-        id="topSearchQuery"
-        name="q"
-        type="search"
-        aria-label="全文检索关键词"
-        placeholder="检索剧情或发言"
-        maxlength="80"
-      />
-      <button id="openGlobalSearch" class="uiButton" type="submit">
-        <span>全文检索</span>
-        <ArrowRight class="uiIcon" />
-      </button>
-    </form>
-  )}
-  {currentPage !== 'home' && (
-    <a
-      class="mobileSearch iconButton"
-      href={`${sitePath('reader/')}#search`}
-      aria-label="全文检索"
-      title="全文检索"
-    >
-      <Search class="uiIcon" />
-    </a>
-  )}
+  <a
+    id="openGlobalSearch"
+    class="headerAction iconButton"
+    href={sitePath('reader/#search')}
+    target={target}
+    aria-label="全文检索"
+    title="全文检索"
+  >
+    <Search class="uiIcon" />
+  </a>
   <button
     id="themeToggle"
-    class="iconButton"
+    class="headerAction iconButton"
     type="button"
     aria-label="切换到白天模式"
     title="切换到白天模式"
@@ -76,9 +53,6 @@ const links = [
     <Moon class="uiIcon themeMoon" />
   </button>
 </header>
-<script>
-  import '../scripts/site-header.js';
-</script>
 <style>
   .appHeader {
     position: fixed;
@@ -86,43 +60,23 @@ const links = [
     left: 0;
     right: 0;
     z-index: 15;
-    height: var(--app-header-size);
-    display: flex;
+    height: var(--app-header-height);
+    display: grid;
+    grid-template-columns: 1fr auto repeat(2, 44px);
     align-items: center;
     gap: 24px;
     padding: 0 max(24px, calc((100vw - 1160px) / 2));
-    border-bottom: 1px solid var(--border);
-    background: var(--header);
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+    background: var(--bg);
     font-family: var(--ui-font);
     white-space: nowrap;
-    transition: transform 160ms ease;
-  }
-  :global(:root[data-header-hidden='true']) .appHeader {
-    transform: translateY(-100%);
-    visibility: hidden;
   }
   :global(:root[data-page='reader'][data-view='reader']) .appHeader {
     display: none;
   }
-  :global(:root[data-page='home']) .appHeader {
-    border-color: color-mix(in srgb, var(--border) 65%, transparent);
-    background: var(--bg);
-  }
-  :global(:root[data-page='home']) .appNav {
-    margin-inline: auto 0;
-  }
-  :global(:root[data-page='home']) .appNav :global(.navIcon) {
-    display: none;
-  }
-  :global(:root[data-page='home']) #themeToggle {
-    border-color: transparent;
-    background: transparent;
-  }
-  .mobileSearch {
-    display: none;
-  }
   .brand {
     display: flex;
+    justify-self: start;
     align-items: center;
     gap: 11px;
     color: var(--text);
@@ -136,13 +90,11 @@ const links = [
     align-items: center;
     height: 100%;
     gap: 2px;
-    margin-inline-end: auto;
   }
   .appNav a {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 7px;
     color: var(--muted);
     text-decoration: none;
     padding-inline: 13px;
@@ -164,31 +116,19 @@ const links = [
     background: var(--accent);
     content: '';
   }
-  .topSearch {
-    display: flex;
-    max-width: 460px;
-    flex: 1;
-    margin-left: auto;
-  }
-  .topSearch :global(input) {
-    border-radius: var(--corner) 0 0 var(--corner);
-    min-width: 0;
-    font-size: var(--text-sm);
-  }
-  .topSearch button {
-    border-radius: 0 var(--corner) var(--corner) 0;
-    white-space: nowrap;
-    border-left: 0;
-    color: var(--accent);
-  }
-  .topSearch button.active {
-    background: var(--active);
-  }
-  #themeToggle {
-    flex-shrink: 0;
-    width: 44px;
+  .headerAction {
+    width: 100%;
     height: 44px;
     padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    background: transparent;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .headerAction:is(:hover, [aria-current='page']) {
+    background: var(--active);
+    color: var(--accent);
   }
   @media (max-width: 1150px) {
     .appHeader {
@@ -197,50 +137,22 @@ const links = [
     }
   }
   @media (max-width: 850px) {
-    .appNav :global(.navIcon) {
-      display: none;
-    }
     .appHeader {
-      flex-wrap: nowrap;
       gap: 8px;
       padding-inline: 16px;
     }
     .brand {
-      flex: 1 0 auto;
-      gap: 5px;
       font-size: 20px;
       letter-spacing: 0;
     }
     .brand :global(.brandMark) {
       display: none;
     }
-    .appNav {
-      flex-shrink: 0;
-    }
     .appNav a {
-      font-size: var(--text-sm);
       padding-inline: 8px;
     }
     .appNav a[aria-current]::after {
       inset-inline: 7px;
-    }
-    #themeToggle {
-      width: 44px;
-      height: 44px;
-    }
-    .topSearch {
-      display: none;
-    }
-    .mobileSearch {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      width: 44px;
-      min-height: 44px;
-      color: var(--text);
-      font-size: var(--text-sm);
-      text-decoration: none;
     }
   }
   @media (max-width: 500px) {
@@ -251,17 +163,10 @@ const links = [
     .appNav {
       gap: 0;
     }
-    .appNav a {
-      font-size: var(--text-sm);
-    }
   }
   @media (max-width: 380px) {
     #thanksNav {
       display: none;
-    }
-    .appHeader {
-      gap: 4px;
-      padding-inline: 8px;
     }
     .brand {
       font-size: 18px;
@@ -271,11 +176,6 @@ const links = [
     }
     .appNav a[aria-current]::after {
       inset-inline: 5px;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .appHeader {
-      transition: none;
     }
   }
 </style>

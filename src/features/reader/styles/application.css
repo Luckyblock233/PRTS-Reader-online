@@ -148,17 +148,6 @@
   width: auto;
   margin: 12px 0 0;
 }
-.workspace {
-  height: calc(100dvh - var(--app-header-height));
-}
-@media (max-width: 1150px) {
-  .workspace {
-    height: auto;
-  }
-  main {
-    height: calc(100dvh - var(--app-header-height));
-  }
-}
 @media (max-width: 850px) {
   .appPage {
     padding: 28px 24px 48px;

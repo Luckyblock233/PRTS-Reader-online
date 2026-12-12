@@ -88,14 +88,6 @@ def main():
     for r in search:
         assert r["chapter"] in lookup and 0 <= r["index"] < lookup[r["chapter"]]["lineCount"]
         assert r["text"]
-    first = catalog["chapters"][0]
-    notes = {
-        "schemaVersion": "reader-notes/v1",
-        "snapshotId": catalog["snapshot"]["id"],
-        "exportedAt": "2026-10-28T00:00:00Z",
-        "records": [],
-    }
-    validator("reader-notes.schema.json").validate(notes)
     print(
         json.dumps(
             {
@@ -105,7 +97,6 @@ def main():
                 "catalogSchemaValidated": True,
                 "operatorProfilesValidated": len(operators),
                 "searchRecordsChecked": len(search),
-                "notesEnvelopeValidated": True,
             }
         )
     )

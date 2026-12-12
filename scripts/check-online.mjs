@@ -20,6 +20,10 @@ assert.match(page, /import.*reader\/app\.js/);
 for (const [name, html] of Object.entries(pages)) {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, `${name}: duplicate component IDs`);
+  assert.doesNotMatch(
+    html,
+    /id="(?:inspectorToggle|notesPanel|notesPane|saveNote|bookmark|exportExcerpt|readerFiltersToggle)"|data-excerpt-base/,
+  );
   assert.ok(ids.includes('themeToggle'), `${name}: missing theme control`);
   for (const [, attributes, content] of html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
     const label = attributes.match(/\bid="([^"]+)"/)?.[1] ?? content.replace(/<[^>]*>/g, '').trim();
@@ -39,22 +43,21 @@ for (const [name, html] of Object.entries(pages)) {
     assert.ok(ids.includes(id), `${name}: missing #${id}`);
   }
   assert.ok(!ids.includes('homeNav'), `${name}: unexpected #homeNav`);
-  assert.equal(ids.includes('topSearchForm'), name !== 'home', `${name}: unexpected top search`);
-  if (name !== 'home') {
-    assert.match(
-      html,
-      /<a\b[^>]*\bid="operatorNav"[^>]*\bhref="\/PRTS-Reader-online\/operators\/"/,
-    );
-  }
-  assert.match(html, /src="\/PRTS-Reader-online\/preferences\.js\?v=/);
+  const header = html.match(/<header\b[^>]*\bappHeader\b[^>]*>([\s\S]*?)<\/header>/)?.[1] ?? '';
+  assert.match(
+    header,
+    /<a\b[^>]*\bid="operatorNav"[^>]*\bhref="\/PRTS-Reader-online\/operators\/"/,
+  );
+  const searchLinks =
+    header.match(/<a\b[^>]*\bhref="\/PRTS-Reader-online\/reader\/#search"[^>]*>/g) ?? [];
+  assert.equal(searchLinks.length, 1, `${name}: expected one header search link`);
+  assert.match(searchLinks[0], /\bid="openGlobalSearch"/);
+  assert.match(searchLinks[0], /\baria-label="全文检索"/);
+  assert.doesNotMatch(header, /<(?:form|input)\b/, `${name}: unexpected header search form`);
+  assert.match(html, /src="\/PRTS-Reader-online\/preferences\.js\?v=archive-14"/);
   assert.ok(html.includes(`href="${fontStylesheet.pathname}"`), `${name}: missing font stylesheet`);
-  assert.match(html, /action="\/PRTS-Reader-online\/reader\/"/);
-  assert.match(html, /name="q"/);
   assert.match(html, /href="\/PRTS-Reader-online\/acknowledgements\/"/);
 }
-assert.match(pages.home, /<header\b[^>]*\bappHeader\b/);
-const homeQuery = pages.home.match(/<input\b[^>]*\bid="homeQuery"[^>]*>/)?.[0] ?? '';
-assert.match(homeQuery, /\bautocomplete="off"/);
 for (const [scene, pattern] of [
   ['home-reading', /id="homeRead"[^>]*href="\/PRTS-Reader-online\/reader\/"/],
   ['home-explore', /<form\b[^>]*action="\/PRTS-Reader-online\/reader\/"[\s\S]*id="homeQuery"/],
@@ -65,24 +68,40 @@ for (const [scene, pattern] of [
   );
   assert.match(section?.[1] ?? '', pattern, `home: unexpected entry points in #${scene}`);
 }
-assert.doesNotMatch(pages.home, /id="(?:readerView|searchView|notesPanel)"/);
+assert.doesNotMatch(pages.home, /id="(?:readerView|searchView)"/);
 assert.doesNotMatch(pages.reader, /id="homeView"/);
-assert.match(pages.reader, /<button\b[^>]*id="readerSiteToggle"[^>]*aria-controls="readerSiteNav"/);
-const readerSiteNav = pages.reader.match(/<nav\b[^>]*id="readerSiteNav"[^>]*>([\s\S]*?)<\/nav>/);
-assert.deepEqual(
-  [...(readerSiteNav?.[1] ?? '').matchAll(/href="([^"]+)"/g)].map((match) => match[1]),
-  ['reader/#search', 'operators/', '', 'acknowledgements/'].map(
-    (path) => '/PRTS-Reader-online/' + path,
-  ),
-);
-assert.match(
-  pages.reader,
-  /<button\b[^>]*id="readerFiltersToggle"[^>]*aria-controls="readerFilters"/,
-);
-const filtersPanel = pages.reader.match(
-  /<section\b[^>]*id="readerFilters"[^>]*role="dialog"[^>]*>([\s\S]*?)<\/section>/,
-);
-assert.match(filtersPanel?.[1] ?? '', /id="mode"/);
+for (const html of [pages.reader, pages.record]) {
+  assert.match(html, /id="readerRailClose"[^>]*aria-controls="readerRailTools"/);
+  assert.deepEqual(
+    [...html.matchAll(/<h2\b[^>]*\bclass="railSectionLabel"[^>]*>\s*([^<]+?)\s*<\/h2>/g)].map(
+      ([, heading]) => heading,
+    ),
+    ['当前阅读', '筛选与原文', '显示', '文字排版'],
+  );
+  assert.match(html, /<button\b[^>]*id="readerSiteToggle"[^>]*aria-controls="readerSiteNav"/);
+  const readerSiteNav =
+    html.match(/<nav\b[^>]*id="readerSiteNav"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? '';
+  const links = [...readerSiteNav.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
+  assert.deepEqual(
+    links.map(([, href]) => href),
+    ['reader/#search', 'operators/', 'acknowledgements/'].map(
+      (path) => '/PRTS-Reader-online/' + path,
+    ),
+  );
+  for (const [, , content] of links) {
+    assert.match(content, /<svg\b[^>]*aria-hidden="true"/);
+  }
+  const filters = html.match(
+    /<div\b[^>]*id="readerRailTools"[^>]*>[\s\S]*?<section\b[^>]*id="readerFilters"([^>]*)>([\s\S]*?)<\/section>/,
+  );
+  assert.ok(filters, 'reader: missing inline filters in the sidebar');
+  assert.doesNotMatch(filters[1], /\bhidden\b|role="dialog"/);
+  assert.doesNotMatch(filters[2], /id="subtitle"/);
+  assert.match(filters[2], /<h2\b[^>]*id="readerFiltersTitle"[^>]*>\s*筛选与原文\s*<\/h2>/);
+  assert.match(filters[2], /<select\b[^>]*id="mode"/);
+  assert.match(filters[2], /<select\b[^>]*id="speaker"/);
+  assert.match(filters[2], /<button\b[^>]*id="clearFilters"/);
+}
 assert.doesNotMatch(pages.reader, /id="(?:readingSettings|readingSettingsToggle)"/);
 assert.match(pages.reader, /<dialog\b[^>]*\bid="operatorDialog"/);
 assert.match(pages.operators, /<main\b[^>]*\bid="operatorPage"/);
@@ -106,7 +125,7 @@ const railContext =
   readerRail.match(
     /<section\b[^>]*\bid="railContext"[^>]*\baria-labelledby="railCurrentTitle"[^>]*>([\s\S]*?)<\/section>/,
   )?.[1] ?? '';
-assert.match(readerRail, /<h3\b[^>]*\bid="readerDisplayTitle"[^>]*>\s*显示\s*<\/h3>/);
+assert.match(readerRail, /<h2\b[^>]*\bid="readerDisplayTitle"[^>]*>\s*显示\s*<\/h2>/);
 const displayControls =
   readerRail.match(
     /<div\b[^>]*\baria-labelledby="readerDisplayTitle"[^>]*>([\s\S]*?)<\/div>/,
@@ -181,7 +200,6 @@ for (const id of [
   'storyScene',
   'storyScenePortraitMode',
   'mobileReaderBar',
-  'notesPanel',
   'content',
   'readingProgressBar',
 ]) {
@@ -197,11 +215,7 @@ assert.doesNotMatch(
   /id="(?:catalogToggle|chapterPanel|recordReader|archiveStartup)"/,
 );
 assert.match(pages.reader, /<\/main>\s*<div\b[^>]*id="readingProgress"/);
-assert.match(
-  pages.reader,
-  /data-excerpt-base="(?:https?:\/\/[^/"]+)?\/PRTS-Reader-online\/reader\/"/,
-);
-assert.doesNotMatch(pages.acknowledgements, /id="(?:readerView|homeView|notesPanel)"/);
+assert.doesNotMatch(pages.acknowledgements, /id="(?:readerView|homeView)"/);
 assert.match(pages.home, /id="homePublishedAt"[^>]*datetime=/);
 for (const html of [pages.home, pages.reader]) {
   assert.match(html, /id="archiveStartup"/);
@@ -218,6 +232,10 @@ assert.match(homeIntro, /class="heroOriginium"[^>]*>\s*<svg\b/);
 assert.doesNotMatch(homeIntro, /class="originiumLoadingForm"/);
 assert.match(homeIntro, /\bdata-startup-target\b/);
 assert.doesNotMatch(homeIntro, /<(?:img|picture|video)\b/);
+const homeQuery = homeIntro.match(/<input\b[^>]*\bid="homeQuery"[^>]*>/)?.[0] ?? '';
+assert.match(homeQuery, /\bname="q"/);
+assert.match(homeQuery, /\bautocomplete="off"/);
+assert.match(homeIntro, /<button\b[^>]*\bid="homeSearch"[^>]*\btype="submit"/);
 const fontCss = await read('dist/assets/fonts/fonts.css');
 const fontUrls = [...fontCss.matchAll(/url\(['"]?([^'")]+)['"]?\)/g)].map(
   ([, src]) => new URL(src, fontStylesheet).href,
@@ -239,7 +257,6 @@ for (const file of [
   'src/features/catalog/catalog-groups.js',
   'src/features/catalog/chapter-catalog.js',
   'src/features/search/corpus-search.js',
-  'src/features/reader/excerpt-export.js',
   'src/features/operators/operator-library.js',
   'src/features/operators/operator-card.js',
   'src/features/operators/record-reader.js',

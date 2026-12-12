@@ -11,8 +11,7 @@ body {
 }
 button,
 input,
-select,
-textarea {
+select {
   font: inherit;
 }
 ::selection {
@@ -26,8 +25,7 @@ textarea {
 button,
 a,
 input,
-select,
-textarea {
+select {
   outline-offset: 4px;
 }
 button,
@@ -60,8 +58,7 @@ a {
   color: var(--accent);
 }
 input,
-select,
-textarea {
+select {
   border: 1px solid var(--border);
   border-radius: var(--control-radius);
   color: var(--text);
@@ -71,13 +68,11 @@ textarea {
   box-shadow: inset 0 1px 2px #00000005;
 }
 input:enabled:hover,
-select:enabled:hover,
-textarea:enabled:hover {
+select:enabled:hover {
   border-color: var(--line-accent);
 }
 input:focus,
-select:focus,
-textarea:focus {
+select:focus {
   border-color: var(--accent);
   outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
   outline-offset: 2px;
@@ -96,13 +91,9 @@ input[type='radio'] {
   accent-color: var(--accent);
 }
 input:disabled,
-select:disabled,
-textarea:disabled {
+select:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-}
-textarea {
-  resize: vertical;
 }
 ::placeholder {
   color: var(--muted);
@@ -114,8 +105,7 @@ label {
   font-size: var(--text-sm);
   margin: 14px 0 8px;
 }
-label input,
-label textarea {
+label input {
   margin-top: 7px;
 }
 small {
@@ -167,15 +157,12 @@ h4 {
   display: none !important;
 }
 :root {
-  --app-header-size: 72px;
-  --app-header-height: var(--app-header-size);
+  --app-header-height: 56px;
+  scrollbar-gutter: stable;
 }
-:root[data-page='home'] {
-  --app-header-size: 56px;
-}
-:root[data-header-hidden='true'],
 :root[data-page='reader'][data-view='reader'] {
   --app-header-height: 0px;
+  scrollbar-gutter: auto;
 }
 .button {
   display: inline-flex;
@@ -220,10 +207,6 @@ h4 {
   border-color: var(--line-accent);
   background: var(--active);
   color: var(--accent);
-}
-.uiButton[aria-pressed='true'] .bookmarkIcon {
-  fill: currentColor;
-  fill-opacity: 0.2;
 }
 .uiSearchField {
   position: relative;
@@ -322,7 +305,6 @@ input[type='range'] {
   .button,
   input,
   select,
-  textarea,
   .uiSwitchTrack {
     transition:
       background-color 160ms ease-out,
@@ -372,10 +354,7 @@ section[id] {
     font-size: var(--text-body);
   }
   :root {
-    --app-header-size: 64px;
-  }
-  :root[data-page='home'] {
-    --app-header-size: 52px;
+    --app-header-height: 52px;
   }
   .pageShell {
     padding: 28px 24px 48px;

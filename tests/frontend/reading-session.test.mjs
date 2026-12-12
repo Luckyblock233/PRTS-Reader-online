@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   firstFullyVisibleReadingIndex,
+  readReadingHistory,
   stepReadingIndex,
   resolveReadingPosition,
   saveReadingPosition,
@@ -124,6 +125,31 @@ test('malformed and out-of-bounds deep links do not become an invalid selection'
 });
 test('old chapter-only history still works',()=>{
   assert.deepEqual(resolveReadingPosition(chapters,'',null,'two'),{chapterId:'two',index:null});
+});
+test('reading history uses the saved position and only the last chapter from legacy storage', () => {
+  const entries = new Map([
+    ['terra-source-notes-snapshot-last', 'one'],
+    ['terra-reading-position-snapshot', JSON.stringify(saved)],
+  ]);
+  const reads = new Set();
+  globalThis.localStorage = {
+    getItem(key) {
+      reads.add(key);
+      return entries.get(key) ?? null;
+    },
+  };
+  try {
+    const { previous, last } = readReadingHistory('snapshot');
+    assert.deepEqual(resolveReadingPosition(chapters, '', previous, last), {
+      chapterId: 'two',
+      index: 9,
+    });
+    entries.set('terra-reading-position-snapshot', '{');
+    assert.equal(readReadingHistory('snapshot').last, 'one');
+    assert.deepEqual(reads, new Set(entries.keys()));
+  } finally {
+    delete globalThis.localStorage;
+  }
 });
 test('selection is persisted immediately with snapshot and source hash',()=>{
   let written;

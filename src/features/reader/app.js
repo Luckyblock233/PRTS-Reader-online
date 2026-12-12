@@ -3,8 +3,6 @@ import { initReaderNavigation, showView } from './navigation.js';
 import { createCharacterMatcher } from './character-mentions.js';
 import { initChapterCatalog } from '../catalog/chapter-catalog.js';
 import { initCorpusSearch, setSearchSnapshot } from '../search/corpus-search.js';
-import { formatExcerptMarkdown } from './excerpt-export.js';
-import { createLineNote, notesStorageKey, readLineNotes, writeLineNotes } from './line-notes.js';
 import { initOperatorLibrary } from '../operators/operator-library.js';
 import { legacyOperatorPath, operatorPagePath } from '../../lib/routes.js';
 import { initFigureViewer } from '../figures/figure-viewer.js';
@@ -16,7 +14,7 @@ import {
   recordReaderRequest,
 } from '../operators/operator-records.js';
 import { initReaderScenePreview } from '../scenes/scene-preview.js';
-import { createIcon, setControlLabel } from '../../lib/ui-controls.js';
+import { createIcon } from '../../lib/ui-controls.js';
 import {
   createStoryLine,
   hasStoryContent,
@@ -50,10 +48,7 @@ let catalog,
   current,
   selected,
   selectedByScroll = false,
-  request = 0,
-  records = [],
-  storageKey,
-  dirty = false;
+  request = 0;
 const byId = new Map();
 const eventsById = new Map();
 const chaptersByEvent = new Map();
@@ -84,65 +79,6 @@ async function json(url) {
   if (!r.ok) throw Error(`${r.status} ${await r.text()}`);
   return r.json();
 }
-function persist() {
-  try {
-    writeLineNotes(catalog.snapshot.id, records);
-    return true;
-  } catch {
-    toast('浏览器存储失败，请导出笔记备份');
-    return false;
-  }
-}
-function stamp() {
-  return new Date().toISOString();
-}
-function rec() {
-  return (
-    selected && records.find((r) => r.chapterId === current.meta.id && r.index === selected.index)
-  );
-}
-function syncBookmark() {
-  const saved = Boolean(rec()?.bookmark);
-  $('bookmark').setAttribute('aria-pressed', String(saved));
-  setControlLabel($('bookmark'), saved ? '已收藏' : '收藏段落');
-}
-function saveDraft() {
-  if (!dirty || !selected) return;
-  let r = rec();
-  if (!r) {
-    r = createLineNote(current.meta, selected);
-    records.push(r);
-  }
-  r.note = $('note').value;
-  r.updatedAt = stamp();
-  dirty = false;
-  persist();
-  renderNotes();
-}
-function renderNotes() {
-  const saved = records.filter((r) => r.note || r.bookmark);
-  $('noteCount').textContent = saved.length;
-  $('exportSavedExcerpts').disabled = !saved.length;
-  const list = $('noteList');
-  const focusedKey = document.activeElement?.dataset.noteKey;
-  let focusedButton;
-  list.replaceChildren();
-  for (const r of saved.reverse()) {
-    const c = byId.get(r.chapterId);
-    const b = make('button', 'noteItem');
-    b.type = 'button';
-    b.dataset.noteKey = `${r.chapterId}/${r.index}`;
-    if (b.dataset.noteKey === focusedKey) focusedButton = b;
-    b.append(
-      createIcon(r.bookmark ? 'bookmark' : 'notebook-pen'),
-      make('span', 'noteItemText', (r.note || plain(r.quote) || '已收藏段落').slice(0, 70)),
-    );
-    b.append(make('small', '', `${c?.title || r.chapterId} · #${r.index}`));
-    b.onclick = () => navigate(r.chapterId, r.index);
-    list.append(b);
-  }
-  focusedButton?.focus({ preventScroll: true });
-}
 function renderContent() {
   if (!current) return;
   updateSearchHighlight();
@@ -157,8 +93,9 @@ function renderContent() {
     scenePreview.setChapter(nextScene);
   }
   if (recordRequest) {
-    $('speaker').closest('label').hidden = mode === 'raw' || !current.meta.speakers.length;
-    $('clearFilters').hidden = !q && !speaker;
+    const hideSpeaker = mode === 'raw' || !current.meta.speakers.length;
+    $('speaker').hidden = hideSpeaker;
+    $('speakerLabel').hidden = hideSpeaker;
   }
   const filterStatus = [
     q && `匹配「${q}」的段落`,
@@ -166,6 +103,7 @@ function renderContent() {
     mode === 'all' && '含脚本指令',
     mode === 'raw' && '源 JSON',
   ].filter(Boolean);
+  $('clearFilters').disabled = !filterStatus.length;
   $('readerFindToggle').toggleAttribute('data-query-active', Boolean(q));
   $('readerFilterBar').hidden = !filterStatus.length;
   $('filterStatus').textContent = filterStatus.join(' · ');
@@ -241,29 +179,15 @@ function rememberPosition(index, anchorIndex, anchorOffset) {
   if (!recordRequest)
     saveReadingPosition(catalog.snapshot.id, current.meta, index, anchorIndex, anchorOffset);
 }
-function renderLineSelection() {
-  $('selection').textContent = selected
-    ? `${current.meta.member}\n${selected.pointer} · sourceId=${selected.sourceId}`
-    : '请选择段落';
-  $('selectedQuote').textContent = selected
-    ? plain(selected.text).slice(0, 240) || '此段为脚本指令'
-    : '请选择段落';
-  $('exportExcerpt').disabled = !selected;
-  $('lineRaw').textContent = selected ? JSON.stringify(selected.raw, null, 2) : '';
-  $('note').value = rec()?.note || '';
-  syncBookmark();
-}
 function selectLine(index, { preserveLocation = false, fromScroll = false } = {}) {
   const line = index === null ? null : current.lines[index];
   if (!line && !(fromScroll && index === null)) return null;
   const previousRow = selected && $('line-' + selected.index);
   const row = line && $('line-' + index);
-  saveDraft();
   previousRow?.classList.remove('selected');
   selected = line;
   selectedByScroll = Boolean(line && fromScroll);
   row?.classList.add('selected');
-  renderLineSelection();
   if (fromScroll) return selected;
   if (!recordRequest && !preserveLocation)
     history.replaceState(history.state, '', `${location.pathname}#${current.meta.id}/${index}`);
@@ -292,7 +216,6 @@ function renderChapterContext(meta) {
   phase.hidden = meta.tag !== '行动前' && meta.tag !== '行动后';
   phase.textContent = phase.hidden ? '' : `· ${meta.tag}`;
   $('chapterEvent').textContent = event;
-  $('subtitle').textContent = `${meta.textCount} 条含文本记录 · ${meta.speakers.length} 个发言标签`;
 
   const currentTitle = $('railCurrentTitle');
   currentTitle.textContent = meta.title;
@@ -355,7 +278,6 @@ async function navigate(
   }
   if (openRecordChapter(id, index, { keyword })) return;
   readingProgress.flush();
-  saveDraft();
   showView('reader');
   $('backToSearch').hidden = !fromSearch;
   if (!recordRequest && !preserveLocation && !fromSearch && history.state?.searchResult)
@@ -372,7 +294,6 @@ async function navigate(
     searchHighlight = typeof keyword === 'string' ? keyword.trim() : '';
     $('brief').open = false;
     if (recordRequest) $('brief').hidden = !c.brief && !c.summary;
-    renderLineSelection();
     $('speaker').replaceChildren(make('option', '', '全部说话人'));
     $('speaker').firstChild.value = '';
     for (const s of c.meta.speakers) {
@@ -406,11 +327,6 @@ async function navigate(
       scenePreview.refresh();
       rememberPosition(selected?.index ?? null, anchorIndex, anchorOffset);
     }
-    if (!recordRequest) {
-      try {
-        localStorage.setItem(storageKey + '-last', id);
-      } catch {}
-    }
   } catch (e) {
     toast('读取章节失败：' + e.message);
   } finally {
@@ -420,168 +336,25 @@ async function navigate(
 for (const id of ['mode', 'speaker', 'find'])
   $(id).addEventListener(id === 'find' ? 'input' : 'change', renderContent);
 function clearFilters() {
+  const index = resumePosition?.anchorIndex ?? selected?.index ?? null;
+  $('mode').value = 'read';
   $('speaker').value = '';
   $('find').value = '';
   renderContent();
-}
-$('clearFilters').onclick = clearFilters;
-$('readerResetView').onclick = () => {
-  const index = resumePosition?.anchorIndex ?? selected?.index ?? null;
-  $('mode').value = 'read';
-  clearFilters();
   readingProgress.restore(index);
+  return index;
+}
+$('clearFilters').onclick = () => {
+  clearFilters();
+  $('mode').focus({ preventScroll: true });
+};
+$('readerResetView').onclick = () => {
+  const index = clearFilters();
   const target = Number.isInteger(index) ? $('line-' + index) : $('readerFindToggle');
   (target?.getClientRects().length ? target : $('readerRailToggle')).focus({ preventScroll: true });
 };
-$('note').oninput = () => (dirty = true);
-$('note').onblur = saveDraft;
-$('saveNote').onclick = () => {
-  if (!selected) return toast('请先选择段落');
-  saveDraft();
-  toast('观察已保存到当前浏览器');
-};
-$('bookmark').onclick = () => {
-  if (!selected) return toast('请先选择段落');
-  dirty = true;
-  saveDraft();
-  const r = rec();
-  r.bookmark = !r.bookmark;
-  r.updatedAt = stamp();
-  persist();
-  renderNotes();
-  syncBookmark();
-};
-function downloadFile(content, filename, type) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const a = make('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-$('export').onclick = () => {
-  if (!catalog) return;
-  saveDraft();
-  const content = JSON.stringify(
-    {
-      schemaVersion: 'reader-notes/v1',
-      snapshotId: catalog.snapshot.id,
-      exportedAt: stamp(),
-      records,
-    },
-    null,
-    2,
-  );
-  downloadFile(content, 'terra-notes.json', 'application/json');
-};
-function exportExcerpts(entries, filename) {
-  const link = new URL($('notesPane').dataset.excerptBase, location.origin);
-  const cited = entries.map(({ chapter, ...entry }) => {
-    link.hash = `${chapter.id}/${entry.index}`;
-    return { ...entry, chapter, eventName: eventsById.get(chapter.eventId)?.name, href: link.href };
-  });
-  downloadFile(
-    formatExcerptMarkdown(catalog.snapshot, cited),
-    filename,
-    'text/markdown;charset=utf-8',
-  );
-}
-$('exportExcerpt').onclick = () => {
-  if (!selected) return;
-  const { index, sourceId, pointer, speaker, text } = selected;
-  exportExcerpts(
-    [
-      {
-        chapter: current.meta,
-        index,
-        sourceId,
-        pointer,
-        speaker,
-        quote: text,
-        note: $('note').value,
-      },
-    ],
-    `terra-excerpt-${current.meta.id}-${index}.md`,
-  );
-};
-$('exportSavedExcerpts').onclick = () => {
-  saveDraft();
-  const entries = [];
-  for (const record of records) {
-    if (!record.note && !record.bookmark) continue;
-    const chapter = byId.get(record.chapterId);
-    if (chapter) entries.push({ ...record, chapter });
-  }
-  if (entries.length) exportExcerpts(entries, 'terra-excerpts.md');
-};
-$('import').onchange = async (e) => {
-  const f = e.target.files[0];
-  if (!f || !catalog) return;
-  try {
-    if (f.size > 5e6) throw Error('文件超过 5 MB');
-    const data = JSON.parse(await f.text());
-    if (
-      data.schemaVersion !== 'reader-notes/v1' ||
-      data.snapshotId !== catalog.snapshot.id ||
-      !Array.isArray(data.records)
-    )
-      throw Error('格式或数据快照不匹配');
-    const imported = [];
-    for (const r of data.records) {
-      const c = byId.get(r.chapterId);
-      if (
-        !c ||
-        !Number.isInteger(r.index) ||
-        r.index < 0 ||
-        r.index >= c.lineCount ||
-        r.sha256 !== c.sha256 ||
-        r.member !== c.member ||
-        r.pointer !== `/storyList/${r.index}` ||
-        typeof r.note !== 'string' ||
-        typeof r.bookmark !== 'boolean' ||
-        typeof r.updatedAt !== 'string' ||
-        !Number.isFinite(Date.parse(r.updatedAt))
-      )
-        throw Error('存在无效的段落记录');
-      imported.push(r);
-    }
-    saveDraft();
-    for (const r of imported) {
-      const i = records.findIndex((x) => x.chapterId === r.chapterId && x.index === r.index);
-      if (i < 0) records.push(r);
-      else if (Date.parse(r.updatedAt) > Date.parse(records[i].updatedAt)) records[i] = r;
-    }
-    persist();
-    renderNotes();
-    if (selected) selectLine(selected.index);
-    toast('已按段落合并笔记');
-  } catch (e) {
-    toast('导入失败：' + e.message);
-  } finally {
-    $('import').value = '';
-  }
-};
-window.addEventListener('beforeunload', saveDraft);
-window.addEventListener('pagehide', saveDraft);
 const openImage = initFigureViewer();
-function syncStoredNotes() {
-  if (!catalog || dirty) return;
-  try {
-    const saved = readLineNotes(catalog.snapshot.id);
-    if (JSON.stringify(records) === JSON.stringify(saved)) return;
-    records = saved;
-    renderNotes();
-    if (current) renderLineSelection();
-  } catch {
-    toast('无法读取浏览器笔记，请从导出文件恢复');
-  }
-}
-const recordReader = recordRequest
-  ? null
-  : initRecordReader({ beforeOpen: saveDraft, afterClose: syncStoredNotes });
-window.addEventListener('storage', (event) => {
-  if (event.key === storageKey && !recordReader?.isOpen()) syncStoredNotes();
-});
+const recordReader = recordRequest ? null : initRecordReader();
 const isProse = () => $('mode').value === 'read' && !$('speaker').value && !$('find').value.trim();
 const isReading = () =>
   !loadingChapter &&
@@ -653,7 +426,6 @@ function pushReaderLocation(hash) {
 }
 function openPage(view, push = true) {
   readingProgress.flush();
-  saveDraft();
   if (push && view === 'search' && isReading() && current) {
     readerReturn = { address: location.href, chapter: current, scrollTop: readingMain.scrollTop };
   }
@@ -772,7 +544,6 @@ function openSpeakerFromUrl(route) {
 }
 $('backToSearch').onclick = () => history.back();
 function returnFromRecord(event) {
-  saveDraft();
   if (window.parent === window) {
     location.assign(operatorPagePath(recordOwner?.id, recordOwner ? 'records' : undefined));
     return;
@@ -862,13 +633,6 @@ async function loadReader() {
     for (const id of operator.recordChapters ?? [])
       if (byId.has(id)) recordOwners.set(id, operator);
   chapterCatalog?.setData(catalog);
-  storageKey = notesStorageKey(catalog.snapshot.id);
-  try {
-    records = readLineNotes(catalog.snapshot.id);
-  } catch {
-    toast('无法读取浏览器笔记，请从导出文件恢复');
-  }
-  renderNotes();
   if (recordRequest) {
     const { chapterId, index, keyword } = recordRequest;
     recordOwner = recordOwners.get(chapterId);

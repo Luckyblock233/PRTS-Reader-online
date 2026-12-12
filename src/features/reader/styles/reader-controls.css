@@ -19,10 +19,6 @@
   display: none;
 }
 
-#readerView[data-panel] .readerHeader {
-  z-index: 5;
-}
-
 .readerDock {
   position: absolute;
   inset: var(--reader-header-inset) 0 auto;
@@ -379,6 +375,7 @@
     font-size: var(--text-sm);
   }
   #mobileReaderBar #readerRailToggle {
+    width: auto;
     border-inline-start: 1px solid var(--border);
   }
   #mobileReaderBar #readerRailToggle :is(.railCollapseIcon, .railExpandIcon) {

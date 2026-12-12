@@ -1,5 +1,3 @@
-import { notesStorageKey } from './line-notes.js';
-
 const readingPositionKey = (snapshotId) => 'terra-reading-position-' + snapshotId;
 
 // Source indices stay independent of upstream sourceId and of the filtered DOM order.
@@ -74,7 +72,8 @@ export function resolveReadingPosition(
 export function readReadingHistory(snapshotId) {
   let last, previous;
   try {
-    last = localStorage.getItem(notesStorageKey(snapshotId) + '-last');
+    // Older versions kept the last chapter separately from the paragraph position.
+    last = localStorage.getItem(`terra-source-notes-${snapshotId}-last`);
     previous = JSON.parse(localStorage.getItem(readingPositionKey(snapshotId)) || 'null');
   } catch {
     // A chapter-only entry can still be used if the saved position is malformed.
@@ -353,7 +352,6 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify,
   const rail = document.getElementById('readerRail');
   const railTools = document.getElementById('readerRailTools');
   const railToggle = document.getElementById('readerRailToggle');
-  const inspectorToggle = document.getElementById('inspectorToggle');
   const catalog = document.getElementById('catalogToggle');
   const mobileBar = document.getElementById('mobileReaderBar');
   const siteHome = document.getElementById('readerSiteHome');
@@ -368,45 +366,6 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify,
     railToggle,
   ].map((control) => ({ control, home: control.parentElement }));
   const narrow = matchMedia('(max-width: 850px)');
-  let railPopover;
-  function placeRailPopover() {
-    if (!railPopover || narrow.matches) return;
-    const { trigger, panel } = railPopover;
-    const edge = rail.getBoundingClientRect();
-    const top = trigger.getBoundingClientRect().top - edge.top;
-    const inset = 8;
-    const offset = Math.max(inset, Math.min(top, edge.height - panel.offsetHeight - inset));
-    panel.style.setProperty('--rail-popover-top', `${offset}px`);
-  }
-  function closeRailPopover(restoreFocus = false) {
-    if (!railPopover) return false;
-    const { trigger, panel } = railPopover;
-    railPopover = undefined;
-    panel.hidden = true;
-    trigger.setAttribute('aria-expanded', 'false');
-    if (restoreFocus) trigger.focus({ preventScroll: true });
-    return true;
-  }
-  for (const trigger of rail.querySelectorAll('.railPopoverToggle')) {
-    const panel = document.getElementById(trigger.getAttribute('aria-controls'));
-    const body = panel.querySelector('.railPopoverBody');
-    const close = panel.querySelector('.railPopoverClose');
-    trigger.onclick = () => {
-      if (railPopover?.trigger === trigger) return closeRailPopover(true);
-      closeRailPopover();
-      closeSiteNav();
-      railPopover = { trigger, panel };
-      panel.hidden = false;
-      trigger.setAttribute('aria-expanded', 'true');
-      body.scrollTop = 0;
-      placeRailPopover();
-      close.focus({ preventScroll: true });
-    };
-    close.onclick = () => closeRailPopover(true);
-  }
-  window.addEventListener('resize', placeRailPopover);
-  railTools.addEventListener('scroll', placeRailPopover, { passive: true });
-
   function closeSiteNav(restoreFocus = false) {
     if (narrow.matches || siteNav.hidden) return false;
     siteNav.hidden = true;
@@ -415,21 +374,16 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify,
     return true;
   }
   function setRailCollapsed(collapsed) {
-    const focused = document.activeElement;
-    const restoreFocus =
-      collapsed && (railTools.contains(focused) || railPopover?.panel.contains(focused));
-    if (collapsed) closeRailPopover();
+    const restoreFocus = collapsed && railTools.contains(document.activeElement);
     view.dataset.rail = collapsed ? 'collapsed' : 'expanded';
     railTools.hidden = collapsed;
     const label = `${collapsed ? '展开' : '收起'}${narrow.matches ? '阅读工具' : '侧栏'}`;
     railToggle.setAttribute('aria-label', label);
     railToggle.setAttribute('aria-expanded', String(!collapsed));
     railToggle.title = label;
-    railToggle.querySelector('.railToggleLabel').textContent = narrow.matches ? '工具' : label;
     if (restoreFocus) railToggle.focus({ preventScroll: true });
   }
   function syncToolLocations() {
-    closeRailPopover(true);
     const focused = document.activeElement;
     const wasMovable = movableControls.some(({ control }) => control.contains(focused));
     const wasSiteControl = siteHome.contains(focused) || siteNav.contains(focused);
@@ -448,6 +402,11 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify,
   }
   syncToolLocations();
   narrow.addEventListener('change', syncToolLocations);
+  function closeMobileTools() {
+    setRailCollapsed(true);
+    railToggle.focus({ preventScroll: true });
+  }
+  document.getElementById('readerRailClose').onclick = closeMobileTools;
   railToggle.onclick = () => {
     const collapsed = !railTools.hidden;
     if (narrow.matches) {
@@ -463,7 +422,6 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify,
   };
   siteToggle.onclick = () => {
     if (closeSiteNav(true)) return;
-    closeRailPopover();
     siteNav.hidden = false;
     siteToggle.setAttribute('aria-expanded', 'true');
     firstSiteLink.focus({ preventScroll: true });
@@ -480,22 +438,12 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify,
     closeSiteNav();
     closeFind(false);
     if (narrow.matches) setRailCollapsed(true);
-    else closeRailPopover();
   });
-  catalog?.addEventListener('click', () => {
-    closeSiteNav();
-    closeRailPopover();
-  });
-  railTools.addEventListener('click', (event) => {
-    const button = event.target.closest('button');
-    if (button && !button.matches('.railPopoverToggle')) closeRailPopover();
-    if (narrow.matches && button?.matches('#storySceneToggle')) setRailCollapsed(true);
+  catalog?.addEventListener('click', () => closeSiteNav());
+  document.getElementById('storySceneToggle').addEventListener('click', () => {
+    if (narrow.matches) setRailCollapsed(true);
   });
 
-  const notesClose = document.querySelector('#notesPanel [data-close-panel]');
-  function syncPanels() {
-    inspectorToggle.setAttribute('aria-expanded', String(view.dataset.panel === 'notes'));
-  }
   window.addEventListener('reader:appearance', async () => {
     const position = anchor;
     restorePosition(position);
@@ -508,40 +456,10 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify,
     }
     anchor = null;
   });
-  syncPanels();
-  function closePanel(restoreFocus = true) {
-    const position = capturePosition();
-    const wasOpen = view.dataset.panel === 'notes' || notesClose === document.activeElement;
-    delete view.dataset.panel;
-    syncPanels();
-    if (wasOpen && restoreFocus)
-      (railTools.hidden ? railToggle : inspectorToggle).focus({ preventScroll: true });
-    restorePosition(position);
-  }
-  notesClose.onclick = () => closePanel();
-  inspectorToggle.onclick = () => {
-    if (view.dataset.panel === 'notes') return notesClose.click();
-    const position = capturePosition();
-    view.dataset.panel = 'notes';
-    syncPanels();
-    if (narrow.matches) setRailCollapsed(true);
-    notesClose.focus({ preventScroll: true });
-    restorePosition(position);
-  };
-  document.addEventListener('pointerdown', (event) => {
+  function dismissOutsideRail(event) {
     if (document.querySelector('dialog[open]')) return;
     if (!(event.target instanceof Element)) return;
     if (!siteHome.contains(event.target)) closeSiteNav();
-    if (
-      railPopover &&
-      ![railPopover.panel, railPopover.trigger].some((el) => el.contains(event.target))
-    )
-      closeRailPopover();
-    if (
-      view.dataset.panel === 'notes' &&
-      !event.target.closest('#notesPanel, #readerRail, #mobileReaderBar')
-    )
-      closePanel(false);
     if (
       narrow.matches &&
       !railTools.hidden &&
@@ -549,7 +467,9 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify,
       !railToggle.contains(event.target)
     )
       setRailCollapsed(true);
-  });
+  }
+  document.addEventListener('pointerdown', dismissOutsideRail);
+  document.addEventListener('focusin', dismissOutsideRail);
   document.addEventListener('keydown', (event) => {
     if (
       event.key !== 'Escape' ||
@@ -558,15 +478,12 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify,
       document.querySelector('dialog[open]')
     )
       return;
-    if (closeRailPopover(true) || closeSiteNav(true)) {
+    if (closeSiteNav(true)) {
       event.preventDefault();
       return;
     }
-    if (narrow.matches && !railTools.hidden) {
-      setRailCollapsed(true);
-      railToggle.focus({ preventScroll: true });
-    } else if (!findPanel.hidden) closeFind();
-    else if (view.dataset.panel === 'notes') closePanel();
+    if (narrow.matches && !railTools.hidden) closeMobileTools();
+    else if (!findPanel.hidden) closeFind();
     else return;
     event.preventDefault();
   });

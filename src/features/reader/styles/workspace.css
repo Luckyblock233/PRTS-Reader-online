@@ -1,20 +1,7 @@
-.workspace {
-  display: grid;
-  grid-template-columns: 285px minmax(350px, 1fr) 320px;
-  height: calc(100vh - 86px);
-}
 aside {
   padding: 25px 20px;
   overflow-y: auto;
   background: var(--panel);
-}
-.inspector {
-  border-left: 1px solid var(--border);
-}
-main {
-  padding: 28px 40px;
-  overflow-y: auto;
-  scroll-behavior: smooth;
 }
 .notice {
   border-left: 3px solid var(--gold);
@@ -44,21 +31,6 @@ pre {
     var(--text-sm) / 1.6 Consolas,
     monospace;
   color: #b3c9cb;
-}
-nav details {
-  padding: 0;
-  border: 0;
-  margin: 6px 0;
-}
-nav summary {
-  padding: 10px 4px;
-  color: #cbd6d6;
-  font-size: var(--text-sm);
-}
-nav summary span {
-  float: right;
-  color: var(--muted);
-  font-size: var(--text-sm);
 }
 article.line {
   position: relative;
@@ -95,9 +67,6 @@ article.line:hover {
   font-size: var(--text-body);
   line-height: 2;
 }
-.large .line p {
-  font-size: var(--text-heading);
-}
 .line.narration p {
   color: #b5c0c3;
 }
@@ -121,52 +90,6 @@ article.line:hover {
   text-align: left;
   border-color: #4a4934;
 }
-.tabs {
-  display: flex;
-  gap: 5px;
-  margin: 16px 0;
-}
-.tabs button {
-  flex: 1;
-  font-size: var(--text-sm);
-}
-.tabs .active {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.selection {
-  font-size: var(--text-sm);
-  border-left: 2px solid var(--gold);
-  padding: 10px;
-  background: #1d292c;
-  overflow-wrap: anywhere;
-}
-.actions {
-  display: flex;
-  gap: 5px;
-}
-.actions button {
-  font-size: var(--text-sm);
-}
-.fileLabel {
-  position: relative;
-  cursor: pointer;
-  border: 1px solid var(--border);
-  border-radius: var(--control-radius);
-  background: var(--surface);
-  color: var(--text);
-  padding: 8px 13px;
-}
-.fileLabel:hover {
-  background: var(--hover);
-  border-color: var(--line-accent);
-  color: var(--accent);
-}
-.fileLabel:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-.noteItem,
 .result {
   display: block;
   width: 100%;
@@ -175,7 +98,6 @@ article.line:hover {
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
-.noteItem small,
 .result small {
   font-size: var(--text-sm);
   letter-spacing: 0;
@@ -208,44 +130,4 @@ footer {
 mark {
   background: #66572c;
   color: #fff0b9;
-}
-@media (min-width: 1700px) {
-  .workspace {
-    grid-template-columns: 310px minmax(350px, 1fr) 350px;
-  }
-  main {
-    padding: 30px max(40px, 6vw);
-  }
-}
-@media (max-width: 1150px) {
-  .workspace {
-    grid-template-columns: 245px minmax(300px, 1fr);
-  }
-  .inspector {
-    grid-column: 1/-1;
-    border-top: 1px solid var(--border);
-    overflow: visible;
-  }
-  .workspace {
-    height: auto;
-  }
-  main {
-    height: calc(100vh - 86px);
-  }
-}
-@media (max-width: 650px) {
-  .workspace {
-    display: block;
-  }
-  main {
-    height: auto;
-    min-height: 70vh;
-    padding: 22px 16px;
-  }
-  h1 {
-    font-size: var(--text-heading);
-  }
-  .inspector {
-    padding: 25px 16px;
-  }
 }

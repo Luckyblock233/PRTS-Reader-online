@@ -16,7 +16,7 @@ function captureOriginScroll(trigger) {
   }));
 }
 
-export function initRecordReader({ beforeOpen, afterClose } = {}) {
+export function initRecordReader() {
   const dialog = document.getElementById('recordReader');
   const title = document.getElementById('recordReaderTitle');
   const waiting = document.getElementById('recordReaderWaiting');
@@ -29,7 +29,6 @@ export function initRecordReader({ beforeOpen, afterClose } = {}) {
   let sequence = 0;
 
   function show(entry) {
-    beforeOpen?.();
     active = entry;
     entry.returning = false;
     entry.originScroll = captureOriginScroll(entry.trigger);
@@ -72,7 +71,6 @@ export function initRecordReader({ beforeOpen, afterClose } = {}) {
     active = null;
     dialog.close();
     if (restoreOrigin && entry.trigger?.isConnected) entry.trigger.focus({ preventScroll: true });
-    afterClose?.();
     if (restoreOrigin) {
       for (const { element, top, left } of entry.originScroll) {
         if (element.isConnected) element.scrollTo({ top, left, behavior: 'instant' });

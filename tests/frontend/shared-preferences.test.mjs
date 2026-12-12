@@ -3,6 +3,63 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
+test('startup deletes retired notes for every snapshot while preserving progress and settings', () => {
+  const first = 'a'.repeat(64);
+  const second = '12'.repeat(32);
+  const prefs = 'terra-reading-preferences-v1';
+  const settings = { theme: 'light', font: 'huiwen', density: 'compact' };
+  const retained = new Map([
+    [`terra-source-notes-${first}-last`, 'chapter'],
+    [`terra-reading-position-${second}`, '{"chapterId":"another","index":6}'],
+    ['terra-reader-panels-v1', '{"railCollapsed":true}'],
+    [`terra-source-notes-${first}-unrelated`, 'keep'],
+    ['other-app', 'keep'],
+    [prefs, JSON.stringify(settings)],
+  ]);
+  const stored = new Map([
+    [`terra-source-notes-${first}`, '[{"note":"sample","bookmark":true}]'],
+    [`terra-source-notes-${second}`, 'malformed'],
+    ...retained,
+  ]);
+  stored.set(prefs, JSON.stringify({ ...settings, notes: 'pinned' }));
+  const removed = [];
+  const localStorage = {
+    get length() {
+      return stored.size;
+    },
+    key: (index) => [...stored.keys()][index],
+    getItem: (key) => stored.get(key) ?? null,
+    setItem: (key, value) => stored.set(key, value),
+    removeItem(key) {
+      removed.push(key);
+      stored.delete(key);
+    },
+  };
+  const script = readFileSync('public/preferences.js', 'utf8');
+  for (let visit = 0; visit < 2; visit++) {
+    const dataset = {};
+    vm.runInNewContext(script, {
+      document: { documentElement: { dataset }, addEventListener() {} },
+      localStorage,
+    });
+    assert.deepEqual(stored, retained);
+    assert.equal(removed.length, 2);
+    assert.equal(dataset.theme, 'light');
+  }
+});
+
+test('unavailable browser storage does not prevent the site from loading', () => {
+  const dataset = {};
+  vm.runInNewContext(readFileSync('public/preferences.js', 'utf8'), {
+    document: { documentElement: { dataset }, addEventListener() {} },
+    get localStorage() {
+      throw new Error('access denied');
+    },
+  });
+  assert.equal(dataset.theme, 'dark');
+  assert.equal(dataset.font, 'noto');
+});
+
 test('the first paint restores supported reading fonts and falls back to Noto for retired ones', () => {
   const script = readFileSync('public/preferences.js', 'utf8');
   for (const [font, expected] of [
@@ -25,35 +82,19 @@ test('the first paint restores supported reading fonts and falls back to Noto fo
   }
 });
 
-for (const [name, controls] of [
-  ['header icon', [['themeToggle', false]]],
-  ['home text button', [['themeToggle', true]]],
-  [
-    'search header and reading settings',
-    [
-      ['themeToggle', false],
-      ['readerThemeToggle', true],
-    ],
-  ],
+for (const [name, controls, trigger] of [
+  ['header', ['themeToggle'], 'themeToggle'],
+  ['search header', ['themeToggle', 'readerThemeToggle'], 'themeToggle'],
+  ['reader sidebar', ['themeToggle', 'readerThemeToggle'], 'readerThemeToggle'],
 ]) {
-  test(`${name} reflect the theme and retain reading preferences`, () => {
+  test(`${name} updates the theme and retains reading preferences`, () => {
     const handlers = {};
     const attributes = {};
     const buttons = Object.fromEntries(
-      controls.map(([id, showText]) => [
+      controls.map((id) => [
         id,
         {
-          hasAttribute(name) {
-            return name === 'data-theme-static'
-              ? id === 'readerThemeToggle'
-              : showText && name === 'data-theme-text';
-          },
           textContent: id === 'readerThemeToggle' ? '切换主题' : 'SVG icon',
-          label: showText && id !== 'readerThemeToggle' ? { textContent: '' } : null,
-          querySelector(selector) {
-            assert.equal(selector, '[data-theme-label]');
-            return this.label;
-          },
           setAttribute(name, value) {
             attributes[id] = { [name]: value };
           },
@@ -65,7 +106,7 @@ for (const [name, controls] of [
       ]),
     );
     const dataset = {};
-    let saved = JSON.stringify({ theme: 'light', font: 'huiwen', focus: 'on', notes: 'pinned' });
+    let saved = JSON.stringify({ theme: 'light', font: 'huiwen', focus: 'on' });
     const context = {
       document: {
         documentElement: { dataset },
@@ -83,22 +124,18 @@ for (const [name, controls] of [
     };
     vm.runInNewContext(readFileSync('public/preferences.js', 'utf8'), context);
     assert.equal(dataset.focus, undefined);
-    for (const [id, showText] of controls) {
+    for (const id of controls) {
       assert.equal(buttons[id].textContent, id === 'readerThemeToggle' ? '切换主题' : 'SVG icon');
-      if (buttons[id].label) assert.equal(buttons[id].label.textContent, '切换到夜间模式');
       assert.equal(attributes[id]['aria-label'], '切换到夜间模式');
     }
-    handlers[controls.at(-1)[0]]();
+    handlers[trigger]();
     assert.equal(dataset.theme, 'dark');
-    for (const [id, showText] of controls) {
+    for (const id of controls) {
       assert.equal(buttons[id].textContent, id === 'readerThemeToggle' ? '切换主题' : 'SVG icon');
-      if (buttons[id].label) assert.equal(buttons[id].label.textContent, '切换到白天模式');
       assert.equal(attributes[id]['aria-label'], '切换到白天模式');
     }
     assert.equal(JSON.parse(saved).font, 'huiwen');
     assert.equal(JSON.parse(saved).focus, undefined);
-    assert.equal(dataset.notes, undefined);
-    assert.equal(JSON.parse(saved).notes, undefined);
   });
 }
 

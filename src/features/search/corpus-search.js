@@ -126,7 +126,6 @@ export function initCorpusSearch(navigate) {
     if (newQuery) {
       active = { q, field: $('searchField').value };
       $('searchChapter').value = '';
-      $('topSearchQuery').value = q;
     }
     const ticket = ++version;
     const selectedChapter = $('searchChapter').value;

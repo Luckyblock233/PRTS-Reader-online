@@ -1,4 +1,4 @@
-/* Apply before first paint; this key contains appearance only, never notes or API keys. */
+/* Shared by every page. Apply appearance before first paint. */
 (() => {
   const key = 'terra-reading-preferences-v1';
   const defaults = {
@@ -15,6 +15,17 @@
     size: ['small', 'standard', 'large'],
     spacing: ['comfortable', 'close', 'loose'],
   };
+  function removeRetiredNotes() {
+    try {
+      // Only snapshot hashes store notes and bookmarks. The -last keys store reading progress.
+      const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+      for (const name of keys) {
+        if (/^terra-source-notes-[0-9a-f]{64}$/.test(name)) localStorage.removeItem(name);
+      }
+    } catch {
+      // Storage may be blocked. Retry when the site next loads.
+    }
+  }
   function readPreferences() {
     try {
       const saved = JSON.parse(localStorage.getItem(key) || '{}');
@@ -22,11 +33,20 @@
       for (const name of Object.keys(options)) {
         if (options[name].includes(saved?.[name])) prefs[name] = saved[name];
       }
+      if (saved && Object.hasOwn(saved, 'notes')) {
+        delete saved.notes;
+        try {
+          localStorage.setItem(key, JSON.stringify(saved));
+        } catch {
+          // A read-only store can still supply appearance settings.
+        }
+      }
       return prefs;
     } catch {
       return null;
     }
   }
+  removeRetiredNotes();
   let prefs = readPreferences() ?? { ...defaults };
   function apply() {
     Object.assign(document.documentElement.dataset, {
@@ -53,8 +73,6 @@
         const light = prefs.theme === 'light';
         const themeAction = light ? '切换到夜间模式' : '切换到白天模式';
         for (const button of themeButtons) {
-          const label = button.querySelector('[data-theme-label]');
-          if (label && !button.hasAttribute('data-theme-static')) label.textContent = themeAction;
           button.setAttribute('aria-label', themeAction);
           button.title = themeAction;
         }

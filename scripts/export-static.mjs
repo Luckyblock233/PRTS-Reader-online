@@ -6,7 +6,7 @@ import { createStoryCoverResolver } from '../src/features/scenes/story-covers.js
 import { readStoryCatalog } from '../src/lib/story-catalog.js';
 const read = async (p) => JSON.parse(await readFile(p, 'utf8'));
 const write = async (p, data) => writeFile(p, JSON.stringify(data));
-// Export only public, reproducible content, never local notes or configuration.
+// Export only public, reproducible content.
 const out = 'public/data';
 const { catalog, directory: source } = await readStoryCatalog();
 const lock = await read('config/data-source.json');

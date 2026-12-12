@@ -3,13 +3,11 @@ import SiteLayout from '../../layouts/SiteLayout.astro';
 import ChapterLibrary from './ChapterLibrary.astro';
 import ReaderRail from './ReaderRail.astro';
 import ReadingDesk from './ReadingDesk.astro';
-import NotesPanel from './NotesPanel.astro';
 import SearchPanel from './SearchPanel.astro';
 import FigureViewer from '../FigureViewer.astro';
 import OperatorLibrary from '../operators/OperatorLibrary.astro';
 import RecordReader from '../operators/RecordReader.astro';
 import '../../features/reader/styles/workspace.css';
-import '../../features/reader/styles/features.css';
 import '../../features/reader/styles/reading.css';
 import '../../features/reader/styles/application.css';
 import '../../features/reader/styles/reader-layout.css';
@@ -24,10 +22,9 @@ const { record = false } = Astro.props;
   title={record ? '干员秘录 · 泰拉纪事' : '阅读 · 泰拉纪事'}
   record={record}
 >
-  <div id="readerView" class="workspace" data-record-reader={record || undefined}>
+  <div id="readerView" data-record-reader={record || undefined}>
     <ReaderRail record={record} />
     <ReadingDesk record={record} />
-    <NotesPanel />
     <nav id="mobileReaderBar" aria-label="手机阅读快捷操作" hidden></nav>
   </div>
   {!record && <ChapterLibrary />}
