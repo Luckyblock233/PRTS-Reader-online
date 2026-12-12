@@ -75,14 +75,22 @@ const recentOperators = operators
       <div class="homeIntroContent">
         <div class="heroLight" aria-hidden="true"></div>
         <div class="homeMasthead">
-          <h1 id="homeTitle">
-            <span class="wordmarkTitle">{wordmark}</span>
-            <span class="heroOriginium" data-startup-target aria-hidden="true">
+          <div class="wordmark">
+            <h1 id="homeTitle" class="wordmarkTitle">
+              {wordmark}
+            </h1>
+            <button
+              class="heroOriginium"
+              type="button"
+              data-startup-target
+              aria-label="切换为英文标题"
+              disabled
+            >
               <Originium reactsToWordmark />
-            </span>
+            </button>
             <canvas class="wordmarkScene" data-wordmark="Terra Records" aria-hidden="true"></canvas>
             <canvas class="wordmarkLight" aria-hidden="true"></canvas>
-          </h1>
+          </div>
           <p class="mastheadCaption">“今天有在好好执行源石计划吗？”</p>
         </div>
         <section id="home-explore" class="homeSearch" aria-label="剧情检索">
@@ -333,7 +341,7 @@ const recentOperators = operators
     min-width: 0;
     text-align: center;
   }
-  .homeMasthead h1 {
+  .wordmark {
     --wordmark-height: min(1.61em, 29svh);
     --masthead-art-scale: 0.9;
     --lens-diameter: min(21vw, calc(var(--wordmark-height) * 1.02));
@@ -350,8 +358,11 @@ const recentOperators = operators
     position: relative;
     z-index: 1;
     display: block;
+    margin: 0;
     padding-inline: var(--home-gutter);
+    font: inherit;
     font-size: calc(0.54em * var(--masthead-art-scale));
+    letter-spacing: inherit;
   }
   .heroOriginium,
   .wordmarkScene {
@@ -392,13 +403,22 @@ const recentOperators = operators
   :global(:root[data-theme='light']) .heroOriginium :global([data-originium-core]) {
     fill: none;
   }
-  .heroOriginium {
+  .wordmark .heroOriginium {
     position: absolute;
     inset: 50% 0 auto;
     width: var(--lens-diameter);
     margin-inline: auto;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    font: inherit;
     color: var(--wordmark-ink);
+    opacity: 1;
+    appearance: none;
     pointer-events: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     transform: translateY(-65%) scale(0.64);
   }
   .heroOriginium :global(svg) {
@@ -410,6 +430,18 @@ const recentOperators = operators
     position: absolute;
     inset: 0;
     z-index: 2;
+  }
+  /* Only the centre responds to a tap, leaving both sides of the light path alone. */
+  .heroOriginium:enabled::after {
+    content: '';
+    position: absolute;
+    z-index: 4;
+    inset: 0;
+    width: max(44px, 56%);
+    height: max(44px, 56%);
+    margin: auto;
+    border-radius: 50%;
+    pointer-events: auto;
   }
   .mastheadCaption {
     display: grid;
@@ -797,7 +829,7 @@ const recentOperators = operators
       min-height: clamp(390px, calc(60svh - var(--app-header-height)), 540px);
       padding-block-end: clamp(28px, 5.5svh, 52px);
     }
-    .homeMasthead h1 {
+    .wordmark {
       min-height: max(calc(var(--lens-diameter) * 1.4), clamp(170px, 52vw, 244px));
       font-size: clamp(2.75rem, 14.1vw, 5.4rem);
     }

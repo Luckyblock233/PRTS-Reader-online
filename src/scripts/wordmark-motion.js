@@ -32,12 +32,15 @@ function surface(width, height) {
   return canvas;
 }
 
-function renderLettering(text, fallbackFamily, radius, color, maxWidth, flow) {
+function renderLettering(text, fallbackFamily, radius, color, maxWidth, flow, track) {
   const canvas = surface(1, 1);
   const context = canvas.getContext('2d');
+  // Give the four Chinese glyphs more room as they converge at the lens.
+  const spacing = track ? 0.28 : 0.025;
+  const stretch = track ? 1.12 : 1;
   const setFont = (size) => {
     context.font = `700 ${size}px ${letteringFamily}, ${fallbackFamily}`;
-    if ('letterSpacing' in context) context.letterSpacing = `${size * 0.025}px`;
+    if ('letterSpacing' in context) context.letterSpacing = `${size * spacing}px`;
   };
   const probeSize = 100;
   setFont(probeSize);
@@ -51,11 +54,12 @@ function renderLettering(text, fallbackFamily, radius, color, maxWidth, flow) {
     actualBoundingBoxLeft: left,
     actualBoundingBoxRight: right,
   } = context.measureText(text);
-  const horizontalScale = Math.min(1, maxWidth / (left + right));
+  // Share the moving centre, but measure each title at its own width.
+  const horizontalScale = Math.min(stretch, maxWidth / (left + right));
   const textWidth = (left + right) * horizontalScale;
-  const period = flow.periodFor(textWidth);
+  const period = track?.period ?? flow.periodFor(textWidth);
   canvas.width = period * 2;
-  canvas.height = Math.ceil(ascent + descent + letterSize * 0.34);
+  canvas.height = track?.canvas.height ?? Math.ceil(ascent + descent + letterSize * 0.34);
 
   setFont(letterSize);
   const ink = context.createLinearGradient(0, 0, 0, canvas.height);
@@ -261,8 +265,7 @@ function lensInk([atlas, blurred, pixels], seam) {
   return { ink: alphaMask(copy), softInk: alphaMask(blurred.getContext('2d')) };
 }
 
-function makeLens(width, height, layers, flow, radius, color, palette) {
-  const [atlas] = layers;
+function makeLens(width, height, atlas, flow, radius, color, palette) {
   const seam = flow.at(flow.throat);
   const left = Math.round(width / 2 - flow.throat);
   const top = Math.floor(height / 2 - radius);
@@ -309,7 +312,7 @@ function makeLens(width, height, layers, flow, radius, color, palette) {
         (1 - smoothstep((Math.abs(dy) / radius - 0.8) / 0.2));
     }
   }
-  return { left, top, ctx, frame, index, gain, defocus, verticalMix, ...lensInk(layers, seam) };
+  return { left, top, ctx, frame, index, gain, defocus, verticalMix };
 }
 
 function sampleInk(ink, j, k, tx, ty) {
@@ -665,8 +668,10 @@ export function initWordmarkMotion(masthead) {
   const engravings = crystal.querySelector('[data-originium-engravings]');
   const reflection = crystal.querySelector('[data-originium-reflection]');
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-  const wordmark = (canvas.dataset.wordmark ?? title.textContent.trim()).toUpperCase();
-  let scene;
+  const english = canvas.dataset.wordmark;
+  const chinese = title.textContent.trim();
+  let wordmark = motion.matches ? english : chinese;
+  let sceneFor;
   let visible = false;
   let elapsed = 0;
   let frameId = 0;
@@ -693,13 +698,14 @@ export function initWordmarkMotion(masthead) {
 
   function draw(frameTime = 0) {
     const { width, height } = canvas;
+    const scene = sceneFor(wordmark);
     const { period, flow, ink } = scene;
     const phase = (elapsed % wordmarkPeriod) / wordmarkPeriod;
     const position = period * (0.43 + phase);
     const overlap = measureOverlapLight(scene, position);
     const lighting = originiumLightLevels(presence, overlap?.strength ?? 0, frameTime);
     presence = lighting.presence;
-    const response = frameTime ? 1 - Math.exp(-frameTime / 118) : 1;
+    const response = elapsed ? 1 - Math.exp(-frameTime / 118) : 1;
     incoming += (ink(position + flow.innerSpan) - incoming) * response;
     outgoing += (ink(position - flow.innerSpan) - outgoing) * response;
     context.clearRect(0, 0, width, height);
@@ -721,7 +727,7 @@ export function initWordmarkMotion(masthead) {
   function syncPlayback() {
     const stage = document.documentElement.dataset.startup;
     const loading = stage === 'loading' || stage === 'aligning';
-    const running = scene && motion.matches && visible && !document.hidden && !loading;
+    const running = sceneFor && motion.matches && visible && !document.hidden && !loading;
     if (!running) {
       cancelAnimationFrame(frameId);
       frameId = 0;
@@ -755,36 +761,51 @@ export function initWordmarkMotion(masthead) {
     };
     const color = style.getPropertyValue('--wordmark-ink').trim();
     const flow = createWordmarkFlow(canvas.width, radius);
-    const {
-      canvas: atlas,
-      period,
-      letterSize,
-    } = renderLettering(
-      wordmark,
-      type.fontFamily,
-      radius,
-      color,
-      canvas.width * 0.88 * artScale,
-      flow,
-    );
+    const maxWidth = canvas.width * 0.88 * artScale;
+    const render = (text, track) =>
+      renderLettering(text, type.fontFamily, radius, color, maxWidth, flow, track);
+    const track = render(english.toUpperCase());
+    const { canvas: atlas, period, letterSize } = track;
     const outline = crystalClip(canvas.width, canvas.height, radius);
-    const { pixels, blurred, coverage } = makeLetteringLayers(atlas, period, letterSize, scale);
-    const layers = [atlas, blurred, pixels, makeStreaks(atlas, radius)];
-    scene = {
+    const lens = makeLens(canvas.width, canvas.height, atlas, flow, radius, color, palette);
+    const shared = {
       ...mapLettering(canvas.width, canvas.height, atlas, flow),
-      layers,
-      lens: makeLens(canvas.width, canvas.height, layers, flow, radius, color, palette),
-      coverage,
-      lightSamples: mapLightSamples(context, outline, flow, radius, atlas.height, coverage),
       period,
       radius,
       inkOpacity,
       flow,
       palette,
-      ink: measureInk(coverage, period),
       heat: heatGradient(context, flow, palette),
       contactLight: makeContactLight(canvas.width, canvas.height, radius, palette, flow),
       trails: makeTrails(radius),
+    };
+
+    // Reuse the lens geometry and clock. Only the glyphs and their light masks change.
+    const scenes = new Map();
+    sceneFor = (text) => {
+      if (scenes.has(text)) return scenes.get(text);
+      const inkCanvas = text === english ? atlas : render(text, track).canvas;
+      const { pixels, blurred, coverage } = makeLetteringLayers(
+        inkCanvas,
+        period,
+        letterSize,
+        scale,
+      );
+      const layers = [inkCanvas, blurred, pixels, makeStreaks(inkCanvas, radius)];
+      const scene = {
+        ...shared,
+        layers,
+        lens: { ...lens, ...lensInk(layers, flow.at(flow.throat)) },
+        coverage,
+        lightSamples: mapLightSamples(context, outline, flow, radius, atlas.height, coverage),
+        ink: measureInk(coverage, period),
+      };
+      scenes.set(text, scene);
+      if (text === chinese && document.fonts.status === 'loading') {
+        // Discard a fallback rendering if the first click beat the Chinese font.
+        document.fonts.ready.then(() => scenes.delete(text));
+      }
+      return scene;
     };
 
     draw();
@@ -795,8 +816,22 @@ export function initWordmarkMotion(masthead) {
   function prepareLettering() {
     if (!motion.matches) return;
     rebuild();
-    return document.fonts.load(`700 16px ${letteringFamily}`, wordmark).then(rebuild, () => {});
+    return document.fonts.load(`700 16px ${letteringFamily}`, english).then(rebuild, () => {});
   }
+
+  function syncTitle() {
+    title.textContent = wordmark;
+    title.lang = wordmark === english ? 'en' : 'zh-CN';
+    crystal.setAttribute('aria-label', wordmark === english ? '切换为中文标题' : '切换为英文标题');
+  }
+
+  syncTitle();
+  crystal.disabled = false;
+  crystal.addEventListener('click', () => {
+    wordmark = wordmark === english ? chinese : english;
+    syncTitle();
+    if (motion.matches && sceneFor) draw();
+  });
 
   const layout = new ResizeObserver(rebuild);
   layout.observe(canvas);
