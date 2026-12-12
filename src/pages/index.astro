@@ -255,8 +255,9 @@ const recentOperators = operators
     --home-gap: clamp(64px, 8.25vw, 116px);
     --home-rule: color-mix(in srgb, var(--muted) 25%, transparent);
   }
-  .homeIntro {
+  .homeShell:not([data-zoomed]) .homeIntro {
     min-height: calc(100dvh - var(--app-header-height));
+    margin-block-end: var(--home-gap);
   }
   .homeIntroContent {
     --wordmark-clearance: clamp(12px, calc(15svh - 48px), 96px);
@@ -419,7 +420,7 @@ const recentOperators = operators
     display: grid;
     gap: var(--home-gap);
     width: min(1120px, 100% - 2 * var(--home-gutter));
-    margin: var(--home-gap) auto 0;
+    margin-inline: auto;
     padding-block-end: 38px;
   }
   .homeContent h2 {

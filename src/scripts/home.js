@@ -10,6 +10,7 @@ import {
   measurePortraitFraming,
 } from '../features/figures/portrait-framing.js';
 import { readData } from '../lib/static-data.js';
+import { createPageZoomDetector } from '../lib/page-zoom.js';
 import { initWordmarkMotion } from './wordmark-motion.js';
 
 const home = document.getElementById('homeView');
@@ -31,6 +32,13 @@ const firstVisitLabel = resumeLabel.textContent;
 const readingExcerptLength = 36;
 let readingChapters;
 let cardRequest = 0;
+
+const isPageZoomed = createPageZoomDetector();
+function syncIntroLayout() {
+  home.toggleAttribute('data-zoomed', isPageZoomed(window));
+}
+syncIntroLayout();
+window.addEventListener('resize', syncIntroLayout);
 
 function routeLegacyLink() {
   if (localHashes.has(location.hash)) return;
