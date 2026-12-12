@@ -1,8 +1,37 @@
 {
-  "source": "https://github.com/lxgw/LxgwWenKai-Lite/releases/download/v1.530/LXGWWenKaiLite-Regular.ttf",
-  "sha256": "f799a538a3355877e597a0ae04050e897932c9ae7689eb9227c2953c5dd549ea",
-  "bytes": 13949472,
-  "license": "SIL Open Font License 1.1",
-  "name": "LXGW WenKai Lite Regular",
-  "version": "v1.530"
+  "NotoSerifSC.woff2": {
+    "name": "Noto Serif SC",
+    "version": "2.003",
+    "source": "https://github.com/google/fonts/tree/main/ofl/notoserifsc",
+    "license": "OFL-NotoSerifSC.txt",
+    "sha256": "ce5735daa74096a0d35763ae4b6f0552806ce76c953259eed0af7dc440410f8b"
+  },
+  "Cinzel-Bold.woff2": {
+    "name": "Cinzel",
+    "version": "2.000",
+    "source": "https://github.com/google/fonts/tree/main/ofl/cinzel",
+    "license": "OFL-Cinzel.txt",
+    "sha256": "9e5a341d6b2559da2d5c557bab03cc6f76e6bc6c56e942f524d4936921071a3f"
+  },
+  "SmileySans-Oblique.woff2": {
+    "name": "得意黑",
+    "version": "2.0.1",
+    "source": "https://github.com/atelier-anchor/smiley-sans/releases/tag/v2.0.1",
+    "license": "OFL-SmileySans.txt",
+    "sha256": "731f22973349404b15a88a99ef3b5dd4104c0965c23b7e485c1f11e84fea99e2"
+  },
+  "HuiwenMincho.woff2": {
+    "name": "汇文明朝",
+    "version": "1.00",
+    "source": "https://github.com/bosswnx/huiwenmincho-improved",
+    "license": "CC0-HuiwenMincho.txt",
+    "sha256": "38f5dcc5e33ba10e95904a8dcfea6fae05c56883d178cd77f57fba408e653da3"
+  },
+  "XiangcuiDazijiti-W40.woff2": {
+    "name": "香萃打字机体",
+    "version": "1.000",
+    "source": "https://github.com/Miiiller/Xiangcui-Dazijiti",
+    "license": "OFL-XiangcuiDazijiti.txt",
+    "sha256": "77a8c0b1125eec8774e81c2612f37673161c4d49894820ca526437dbed6a1779"
+  }
 }

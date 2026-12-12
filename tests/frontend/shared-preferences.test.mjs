@@ -3,15 +3,25 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-test('the first paint uses Glow Sans by default and restores saved reading fonts', () => {
+test('the first paint restores supported reading fonts and falls back to Noto for retired ones', () => {
   const script = readFileSync('public/preferences.js', 'utf8');
-  for (const font of [undefined, 'glow', 'wenkai', 'serif', 'sans']) {
+  for (const [font, expected] of [
+    [undefined, 'noto'],
+    ['glow', 'noto'],
+    ['noto', 'noto'],
+    ['wenkai', 'noto'],
+    ['serif', 'noto'],
+    ['smiley', 'smiley'],
+    ['huiwen', 'huiwen'],
+    ['xiangcui', 'xiangcui'],
+    ['sans', 'sans'],
+  ]) {
     const dataset = {};
     vm.runInNewContext(script, {
       document: { documentElement: { dataset }, addEventListener() {} },
       localStorage: { getItem: () => (font ? JSON.stringify({ font }) : null) },
     });
-    assert.equal(dataset.font, font ?? 'glow');
+    assert.equal(dataset.font, expected);
   }
 });
 
@@ -55,7 +65,7 @@ for (const [name, controls] of [
       ]),
     );
     const dataset = {};
-    let saved = JSON.stringify({ theme: 'light', font: 'wenkai', focus: 'on', notes: 'pinned' });
+    let saved = JSON.stringify({ theme: 'light', font: 'huiwen', focus: 'on', notes: 'pinned' });
     const context = {
       document: {
         documentElement: { dataset },
@@ -85,7 +95,7 @@ for (const [name, controls] of [
       if (buttons[id].label) assert.equal(buttons[id].label.textContent, '切换到白天模式');
       assert.equal(attributes[id]['aria-label'], '切换到白天模式');
     }
-    assert.equal(JSON.parse(saved).font, 'wenkai');
+    assert.equal(JSON.parse(saved).font, 'huiwen');
     assert.equal(JSON.parse(saved).focus, undefined);
     assert.equal(dataset.notes, undefined);
     assert.equal(JSON.parse(saved).notes, undefined);

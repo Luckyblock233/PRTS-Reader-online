@@ -11,7 +11,7 @@ const lensPeriod = 9700;
 const breathPeriod = 7200;
 const reflectionPeak = 0.39;
 const rimStretch = 0.45;
-const letteringFamily = 'Oxanium';
+const letteringFamily = 'Cinzel';
 const outlineVertices = originiumOutline.map(([x, y]) => [
   (2 * x) / originiumSize - 1,
   (2 * y) / originiumSize - 1,

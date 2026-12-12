@@ -26,9 +26,9 @@
 }
 #readerView .line .lineHead .speakerName {
   color: var(--speaker-color, var(--accent));
-  font-family: var(--reading-font);
+  font-family: var(--display-font);
   font-size: calc(var(--reading-size) - 2px);
-  font-weight: 500;
+  font-weight: 900;
   line-height: var(--reader-leading, 1.9);
   letter-spacing: 0.015em;
   font-kerning: normal;
@@ -54,6 +54,7 @@
 }
 #readerView .line button.characterMention {
   color: inherit;
+  font-family: var(--display-font);
   font-weight: 700;
   letter-spacing: inherit;
   text-decoration-color: currentColor;

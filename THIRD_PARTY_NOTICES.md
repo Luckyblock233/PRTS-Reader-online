@@ -4,17 +4,21 @@
 
 ## 界面与默认正文字体
 
-感谢 Celestial Phineas 和 Project Wêlai 开发「未来荧黑」（Glow Sans SC）。本站界面与默认剧情正文使用 v0.93 简体普宽版，常规和粗体两个字重均取自官方发行包，经字符子集化后以 WOFF2 随站点分发，采用 SIL Open Font License 1.1。[字体项目](https://github.com/welai/glow-sans) · [官方发行版](https://github.com/welai/glow-sans/releases/tag/v0.93) · [版权与许可原文](https://github.com/welai/glow-sans/blob/v0.93/OFL.txt)
+感谢 Google、Adobe 和 Noto CJK 字体项目的贡献者。泰拉纪事使用 Noto Serif SC（Noto 宋体）排印中文界面和角色名。主标题和发言人使用 Black 字重，剧情正文默认使用 Medium 字重。本站将简体中文可变字体制作为 WOFF2 子集，按 SIL Open Font License 1.1 分发。完整许可随站点保存在 `assets/fonts/OFL-NotoSerifSC.txt`。[字体来源](https://github.com/google/fonts/tree/main/ofl/notoserifsc) · [版权与许可原文](https://github.com/google/fonts/blob/main/ofl/notoserifsc/OFL.txt)
 
-## 阅读字体
+## 可选阅读字体
 
-感谢 [LXGW / 霞鹜文楷 Lite](https://github.com/lxgw/LxgwWenKai-Lite) 和 [The Klee Project Authors](https://github.com/fontworks-fonts/Klee)。阅读器内附未经修改的 LXGW WenKai Lite Regular v1.530，可在阅读设置中选用，采用 SIL Open Font License 1.1。
+感谢以下字体的设计者和维护者。读者可以在阅读设置中切换正文字体，发言人和正文中可点击的角色名始终使用 Noto 宋体。
 
-仓库保留完整的 [字体许可与版权声明](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/public/assets/fonts/OFL.txt) 和 [发行文件信息](https://github.com/Luckyblock233/PRTS-Reader-online/blob/main/public/assets/fonts/source.json)。字体未改名、未子集化、未以 MIT 重新许可。
+- **得意黑**（Smiley Sans）由 atelierAnchor 设计。本站使用 [v2.0.1 发行包](https://github.com/atelier-anchor/smiley-sans/releases/tag/v2.0.1) 中的原版网页字体。[SIL Open Font License 1.1](https://github.com/atelier-anchor/smiley-sans/blob/main/LICENSE)
+- **汇文明朝**由特里王制作，感谢 bosswnx 修正中文标点的宽度与位置。本站采用[符号修正版](https://github.com/bosswnx/huiwenmincho-improved)，并制作为 WOFF2 子集。[CC0 1.0](https://github.com/bosswnx/huiwenmincho-improved/blob/main/LICENSE)
+- **香萃打字机体**由香萃（Miiiller）基于思源宋体制作。本站采用 [W40 字重](https://github.com/Miiiller/Xiangcui-Dazijiti)，将原字体转换为 WOFF2 格式。[SIL Open Font License 1.1](https://github.com/Miiiller/Xiangcui-Dazijiti/blob/main/License)
 
-## 首页字标
+三款字体的许可原文随站点保存在 `assets/fonts/` 目录下，文件名分别为 `OFL-SmileySans.txt`、`CC0-HuiwenMincho.txt` 和 `OFL-XiangcuiDazijiti.txt`。
 
-感谢 [The Oxanium Project Authors](https://github.com/sevmeyer/oxanium) 提供 Oxanium。首页使用官方发布的 Oxanium Bold 拉丁字母 WOFF2，采用 SIL Open Font License 1.1。完整版权与许可声明随站点保存在 `assets/fonts/OFL-Oxanium.txt`。
+## 首页字标与章节编号
+
+感谢 Natanael Gama 和 The Cinzel Project Authors。首页的「TERRA RECORDS」字标和目录中的章节编号采用 Cinzel Bold。本站从可变字体中提取粗体字重，以 WOFF2 格式按 SIL Open Font License 1.1 分发。完整许可随站点保存在 `assets/fonts/OFL-Cinzel.txt`。[字体项目](https://github.com/NDISCOVER/Cinzel) · [版权与许可原文](https://github.com/google/fonts/blob/main/ofl/cinzel/OFL.txt)
 
 ## 界面图标
 
@@ -48,6 +52,6 @@
 
 - 游戏文本、图片、音频和相关角色等内容的权利归原权利人所有。第三方下载或缓存仓库的代码许可不等于游戏素材许可。
 - 源码仓库不提交剧情发布包、生成的剧情全文、图片缓存或个人笔记。在线站点的发布构建包含用于阅读的剧情数据，剧情图片从上游资源按需加载。使用、下载或再分发第三方内容时，应遵守其适用的许可与使用条件。
-- 应用代码的 MIT 许可不授予游戏文本、图片、音频、角色或 Wiki 内容的额外使用权。字体单独遵循 SIL Open Font License 1.1。
+- 应用代码的 MIT 许可不授予游戏文本、图片、音频、角色或 Wiki 内容的额外使用权。汇文明朝采用 CC0 1.0，其余随站点分发的字体遵循 SIL Open Font License 1.1。
 
 本项目为非官方阅读工具，不代表游戏官方或数据源维护者；列出来源与致谢不表示获得其背书。

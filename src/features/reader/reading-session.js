@@ -496,8 +496,16 @@ export function initReadingSession({ getSelected, selectLine, isLoading, notify,
   function syncPanels() {
     inspectorToggle.setAttribute('aria-expanded', String(view.dataset.panel === 'notes'));
   }
-  window.addEventListener('reader:appearance', () => {
-    restorePosition(anchor);
+  window.addEventListener('reader:appearance', async () => {
+    const position = anchor;
+    restorePosition(position);
+    // A downloaded face can rewrap earlier lines after the fallback layout.
+    if (position?.row && document.fonts?.status === 'loading') {
+      const top = main.scrollTop;
+      await document.fonts.ready;
+      if (position !== anchor) return;
+      if (position.row.isConnected && main.scrollTop === top) restorePosition(position);
+    }
     anchor = null;
   });
   syncPanels();

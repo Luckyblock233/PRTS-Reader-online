@@ -59,9 +59,9 @@
 }
 #readerView #title {
   margin: 7px 0;
-  font: 750 clamp(28px, 3vw, 42px) / 1.25 var(--display-font);
+  font: 900 clamp(28px, 3vw, 42px) / 1.25 var(--display-font);
   overflow-wrap: anywhere;
-  letter-spacing: -0.025em;
+  letter-spacing: 0.04em;
 }
 #readerView #brief {
   margin-block: 0 10px;

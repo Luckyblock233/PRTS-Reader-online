@@ -13,6 +13,7 @@ const pages = {
 };
 const app = await read('src/features/reader/app.js');
 const config = await read('astro.config.mjs');
+const fontStylesheet = new URL('https://example.org/PRTS-Reader-online/assets/fonts/fonts.css');
 assert.match(config, /base:\s*['"]\/PRTS-Reader-online['"]/);
 assert.match(config, /output:\s*['"]static['"]/);
 assert.match(page, /import.*reader\/app\.js/);
@@ -46,6 +47,7 @@ for (const [name, html] of Object.entries(pages)) {
     );
   }
   assert.match(html, /src="\/PRTS-Reader-online\/preferences\.js\?v=/);
+  assert.ok(html.includes(`href="${fontStylesheet.pathname}"`), `${name}: missing font stylesheet`);
   assert.match(html, /action="\/PRTS-Reader-online\/reader\/"/);
   assert.match(html, /name="q"/);
   assert.match(html, /href="\/PRTS-Reader-online\/acknowledgements\/"/);
@@ -123,6 +125,20 @@ assert.doesNotMatch(readerRail, /<h2\b[^>]*>\s*(?:显示与阅读|阅读显示|�
 for (const id of ['readingFont', 'lineSpacing', 'compactToggle']) {
   assert.match(readingControls, new RegExp(`id="${id}"`));
 }
+const fontSelector =
+  readingControls.match(/<select\b[^>]*\bid="readingFont"[^>]*>([\s\S]*?)<\/select>/)?.[1] ?? '';
+assert.deepEqual(
+  [...fontSelector.matchAll(/<option\b[^>]*value="([^"]+)"[^>]*>\s*([^<]+?)\s*<\/option>/g)].map(
+    ([, value, label]) => [value, label],
+  ),
+  [
+    ['noto', 'Noto 宋体'],
+    ['smiley', '得意黑'],
+    ['huiwen', '汇文明朝'],
+    ['xiangcui', '香萃打字机体'],
+    ['sans', '清晰黑体'],
+  ],
+);
 assert.match(readingControls, /<select\b[^>]*\bid="size"/);
 assert.match(
   railContext,
@@ -202,18 +218,19 @@ assert.match(homeIntro, /class="heroOriginium"[^>]*>\s*<svg\b/);
 assert.doesNotMatch(homeIntro, /class="originiumLoadingForm"/);
 assert.match(homeIntro, /\bdata-startup-target\b/);
 assert.doesNotMatch(homeIntro, /<(?:img|picture|video)\b/);
-for (const asset of [
-  'startup.js',
-  'assets/fonts/GlowSansSC-Regular.woff2',
-  'assets/fonts/GlowSansSC-Bold.woff2',
-  'assets/fonts/OFL-GlowSans.txt',
-  'assets/fonts/Oxanium-Bold.woff2',
-  'assets/fonts/OFL-Oxanium.txt',
-  'assets/fonts/LXGWWenKaiLite-Regular.ttf',
-  'assets/fonts/OFL.txt',
-  'data/reading-covers.json',
-])
-  await access(`dist/${asset}`);
+const fontCss = await read('dist/assets/fonts/fonts.css');
+const fontUrls = [...fontCss.matchAll(/url\(['"]?([^'")]+)['"]?\)/g)].map(
+  ([, src]) => new URL(src, fontStylesheet).href,
+);
+const fontSources = JSON.parse(await read('dist/assets/fonts/source.json'));
+assert.equal(fontUrls.length, Object.keys(fontSources).length);
+for (const [font, { name, license }] of Object.entries(fontSources)) {
+  assert.ok(fontUrls.includes(new URL(font, fontStylesheet).href), `Invalid font URL: ${font}`);
+  assert.ok(pages.acknowledgements.includes(name), `Missing font credit: ${name}`);
+  await access(`dist/assets/fonts/${font}`);
+  await access(`dist/assets/fonts/${license}`);
+}
+for (const asset of ['startup.js', 'data/reading-covers.json']) await access(`dist/${asset}`);
 assert.match(app, /siteUrl\(url\)/);
 for (const file of [
   'src/features/reader/app.js',

@@ -5,5 +5,5 @@
 *.jpg binary
 *.ps1 text eol=crlf
 # Preserve upstream license text verbatim, including its original whitespace.
-public/assets/fonts/OFL.txt -whitespace
-public/assets/fonts/OFL-GlowSans.txt -text -whitespace
+public/assets/fonts/OFL-*.txt -text -whitespace
+public/assets/fonts/CC0-*.txt -text -whitespace

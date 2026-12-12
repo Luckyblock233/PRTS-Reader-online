@@ -3,14 +3,14 @@
   const key = 'terra-reading-preferences-v1';
   const defaults = {
     theme: 'dark',
-    font: 'glow',
+    font: 'noto',
     density: 'comfortable',
     size: 'standard',
     spacing: 'comfortable',
   };
   const options = {
     theme: ['light', 'dark'],
-    font: ['glow', 'wenkai', 'serif', 'sans'],
+    font: ['noto', 'smiley', 'huiwen', 'xiangcui', 'sans'],
     density: ['comfortable', 'compact'],
     size: ['small', 'standard', 'large'],
     spacing: ['comfortable', 'close', 'loose'],

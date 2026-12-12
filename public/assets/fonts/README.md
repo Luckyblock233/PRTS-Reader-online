@@ -2,23 +2,20 @@
 
 ## 界面与默认正文
 
-未来荧黑（Glow Sans SC）由 Celestial Phineas 开发。站点使用 v0.93 简体普宽版的 Regular 与 Bold，两个字重均以 WOFF2 本地提供。[官方发行包](https://github.com/welai/glow-sans/releases/download/v0.93/GlowSansSC-Normal-v0.93.zip) · [SIL Open Font License 1.1](OFL-GlowSans.txt)
+Noto Serif SC（Noto 宋体）2.003 是简体中文可变字体。主标题和发言人使用 Black（900），默认正文使用 Medium（500）。各字重共用一个本地 WOFF2 文件。发言人和正文中可点击的角色名始终使用 Noto 宋体。[Google Fonts 原始字体](https://github.com/google/fonts/blob/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf) · [SIL Open Font License 1.1](OFL-NotoSerifSC.txt)
 
-网页子集保留原字体覆盖的 GB2312 字符，以及 U+0000–024F、U+2000–206F、U+3000–30FF 和 U+FF00–FFEF 中的字符。两个字重都包含 7,691 个码点，生僻字由系统字体补齐。
+网页子集保留原字体覆盖的 GB2312 字符、U+0000–024F、U+2000–206F、U+3000–30FF 和 U+FF00–FFEF 中的字符，并补入界面、目录、剧情搜索索引与干员资料中的用字。共 8,042 个码点，字重范围为 200–900，缺字由系统字体补齐。
 
-| 站点文件 | SHA-256 |
-| --- | --- |
-| `GlowSansSC-Regular.woff2` | `5126a0b6824f61fd8f95fd459bca6e0eac4d675f77dfde9075326f320930ebc4` |
-| `GlowSansSC-Bold.woff2` | `a92f9cea282badab33a7eb54876d9d232ad05908b94af35660fa072d1d39cb44` |
+## 首页字标与章节编号
+
+Cinzel 2.000 由 Natanael Gama 设计。站点从可变字体中提取 Bold（700）字重，保留全部 367 个码点。[Google Fonts 原始字体](https://github.com/google/fonts/blob/main/ofl/cinzel/Cinzel%5Bwght%5D.ttf) · [SIL Open Font License 1.1](OFL-Cinzel.txt)
 
 ## 可选阅读字体
 
-项目内附 LXGW WenKai Lite Regular v1.530（霞鹜文楷轻便版），以 `Reader WenKai` 为本地 Web Font 家族名引用，无需安装系统字体、无需运行时请求第三方字体服务。
+| 字体 | 来源与处理 | 许可 |
+| --- | --- | --- |
+| 得意黑 | [atelierAnchor 的 Smiley Sans v2.0.1](https://github.com/atelier-anchor/smiley-sans/releases/tag/v2.0.1)。将发行包中的 `SmileySans-Oblique.ttf.woff2` 保存为 `SmileySans-Oblique.woff2`，内容未修改。 | [SIL OFL 1.1](OFL-SmileySans.txt) |
+| 汇文明朝 | 特里王制作，bosswnx [修正标点](https://github.com/bosswnx/huiwenmincho-improved)。保留原字库与站点 Noto 宋体共有的字符，制成含 7,714 个码点的 WOFF2 子集。 | [CC0 1.0](CC0-HuiwenMincho.txt) |
+| 香萃打字机体 | [香萃（Miiiller）](https://github.com/Miiiller/Xiangcui-Dazijiti)基于思源宋体制作的 W40 字重。转换为 WOFF2，保留原字体的 7,297 个码点。 | [SIL OFL 1.1](OFL-XiangcuiDazijiti.txt) |
 
-来源：https://github.com/lxgw/LxgwWenKai-Lite/releases/tag/v1.530
-
-原字体未修改。发行版下载地址、文件长度和 SHA-256 见 source.json；许可证原文见 OFL.txt。缺少的生僻字由系统宋体等后备字体补齐。
-
-## 首页字标
-
-首页使用 Oxanium Bold 的官方拉丁字母 WOFF2，由站点本地提供。字体采用 SIL Open Font License 1.1。[字体文件来源](https://fonts.gstatic.com/s/oxanium/v21/RrQPboN_4yJ0JmiMUW7sIGjd1IA9G82ueUiLD3U.woff2) · [许可证](OFL-Oxanium.txt)
+这三款字体随站点按需加载，缺字由 Noto 宋体补齐。「清晰黑体」使用设备上的字体。[source.json](source.json) 记录所有随站点分发的字体版本、来源、许可文件及 SHA-256。

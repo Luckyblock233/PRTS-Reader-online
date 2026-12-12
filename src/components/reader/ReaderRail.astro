@@ -179,11 +179,12 @@ const CurrentEntry = record ? 'div' : 'button';
       <div class="readingControls" role="group" aria-label="阅读设置">
         <label for="readingFont">字体</label>
         <select id="readingFont" aria-label="正文字体">
-          <option value="glow" selected>
-            未来荧黑
+          <option value="noto" selected>
+            Noto 宋体
           </option>
-          <option value="wenkai">霞鹜文楷</option>
-          <option value="serif">书卷宋体</option>
+          <option value="smiley">得意黑</option>
+          <option value="huiwen">汇文明朝</option>
+          <option value="xiangcui">香萃打字机体</option>
           <option value="sans">清晰黑体</option>
         </select>
         <label for="size">字号</label>
@@ -304,7 +305,8 @@ const CurrentEntry = record ? 'div' : 'button';
     padding-inline: 10px;
     color: var(--text);
     text-decoration: none;
-    font: 750 var(--text-body) / 1.5 var(--ui-font);
+    font: 900 var(--text-body) / 1.5 var(--display-font);
+    letter-spacing: 0.035em;
   }
   #readerCatalogHome {
     grid-column: 1 / -1;

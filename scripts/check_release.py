@@ -44,10 +44,18 @@ def main():
             if SECRETS.search(text):
                 failures.append(name + " (possible credential)")
     fonts = ROOT / "public/assets/fonts"
-    source = json.loads((fonts / "source.json").read_text(encoding="utf-8"))
-    font = fonts / "LXGWWenKaiLite-Regular.ttf"
-    if hashlib.sha256(font.read_bytes()).hexdigest() != source["sha256"]:
-        failures.append("Font SHA-256 mismatch")
+    sources = json.loads((fonts / "source.json").read_text(encoding="utf-8"))
+    bundled = {path.name for path in fonts.iterdir() if path.suffix in (".ttf", ".woff2")}
+    if not sources or set(sources) != bundled:
+        failures.append("Bundled fonts do not match public/assets/fonts/source.json")
+    for name, source in sources.items():
+        if (
+            name in bundled
+            and hashlib.sha256((fonts / name).read_bytes()).hexdigest() != source["sha256"]
+        ):
+            failures.append(f"Font SHA-256 mismatch: {name}")
+        if not (fonts / source["license"]).is_file():
+            failures.append(f"Missing font license: {name}")
     if failures:
         raise SystemExit("Release audit failed:\n" + "\n".join(failures))
     print(

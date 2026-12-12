@@ -20,7 +20,7 @@
 }
 .searchPageHead h1 {
   margin: 0;
-  font: 760 clamp(30px, 5vw, 54px) / 1.15 var(--display-font);
+  font: 900 clamp(30px, 5vw, 54px) / 1.15 var(--display-font);
   overflow-wrap: anywhere;
 }
 .searchPageHead p {
